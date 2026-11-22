@@ -1,0 +1,306 @@
+"""Gemini LLM synthesizer for grounded RAG query responses.
+
+Synthesizes answers grounded strictly in retrieved job posting citations using
+Google Gemini API (via direct REST / HTTPX), with auto-discovery of active models
+and offline extractive fallback.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from collections import Counter
+from typing import Any
+
+import httpx
+
+from careerpilot.config import get_settings
+from careerpilot.cv_matcher import TECHNICAL_SKILLS_TAXONOMY
+from careerpilot.retriever import SourceCitation
+
+logger = logging.getLogger(__name__)
+
+
+class GeminiSynthesizer:
+    """Synthesizes structured career advice and requirement summaries using Gemini."""
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model_name: str | None = None,
+        http_client: httpx.Client | None = None,
+    ) -> None:
+        settings = get_settings()
+        if api_key is not None:
+            self.api_key = api_key
+        else:
+            self.api_key = settings.gemini_api_key
+        raw_model = model_name or settings.gemini_model or "gemini-3.8-flash"
+        if raw_model and not raw_model.startswith("gemini-"):
+            raw_model = f"gemini-{raw_model}"
+        self.model_name = raw_model
+        self._http_client = http_client
+        self._cached_endpoint: str | None = None
+        self._cached_model: str | None = None
+
+    @property
+    def is_configured(self) -> bool:
+        """Check if a Gemini API key is configured."""
+        return bool(self.api_key and self.api_key.strip())
+
+    def _execute_gemini_call(
+        self,
+        client: httpx.Client,
+        payload: dict[str, Any],
+    ) -> tuple[int, dict[str, Any] | str]:
+        """Execute Gemini request with automatic version and model fallback."""
+        candidates: list[str] = []
+        if self.model_name:
+            candidates.append(self.model_name)
+        for m in ("gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"):
+            if m not in candidates:
+                candidates.append(m)
+
+        versions = ("v1beta", "v1")
+        last_error_code = 500
+        last_error_text = ""
+
+        # 1. Try cached endpoint & model if already discovered
+        if self._cached_endpoint and self._cached_model:
+            cached_url = f"https://generativelanguage.googleapis.com/{self._cached_endpoint}/models/{self._cached_model}:generateContent?key={self.api_key}"
+            try:
+                r = client.post(cached_url, json=payload)
+                if r.status_code == 200:
+                    return 200, r.json()
+            except Exception:
+                self._cached_endpoint = None
+                self._cached_model = None
+
+        # 2. Try auto-discovery via ListModels to find active models supported by this key
+        for ver in versions:
+            try:
+                list_url = f"https://generativelanguage.googleapis.com/{ver}/models?key={self.api_key}"
+                probe = client.get(list_url, timeout=6.0)
+                if probe.status_code == 200:
+                    models_data = probe.json().get("models", [])
+                    available = [
+                        m["name"].replace("models/", "")
+                        for m in models_data
+                        if "generateContent" in m.get("supportedGenerationMethods", [])
+                    ]
+                    # Check candidates in available list
+                    for cand in candidates:
+                        if cand in available:
+                            call_url = f"https://generativelanguage.googleapis.com/{ver}/models/{cand}:generateContent?key={self.api_key}"
+                            call_res = client.post(call_url, json=payload)
+                            if call_res.status_code == 200:
+                                self._cached_endpoint = ver
+                                self._cached_model = cand
+                                logger.info("Using Gemini model '%s' on API '%s'", cand, ver)
+                                return 200, call_res.json()
+                    # If candidates not found, pick first available flash model
+                    if available:
+                        flash_avail = [m for m in available if "flash" in m]
+                        best = flash_avail[0] if flash_avail else available[0]
+                        call_url = f"https://generativelanguage.googleapis.com/{ver}/models/{best}:generateContent?key={self.api_key}"
+                        call_res = client.post(call_url, json=payload)
+                        if call_res.status_code == 200:
+                            self._cached_endpoint = ver
+                            self._cached_model = best
+                            logger.info("Auto-selected Gemini model '%s' on API '%s'", best, ver)
+                            return 200, call_res.json()
+            except Exception as e:
+                logger.debug("ListModels discovery probe on %s failed: %s", ver, e)
+
+        # 3. Fallback to direct candidate attempts
+        for ver in versions:
+            for cand in candidates:
+                trial_url = f"https://generativelanguage.googleapis.com/{ver}/models/{cand}:generateContent?key={self.api_key}"
+                try:
+                    res = client.post(trial_url, json=payload)
+                    if res.status_code == 200:
+                        self._cached_endpoint = ver
+                        self._cached_model = cand
+                        return 200, res.json()
+                    last_error_code = res.status_code
+                    last_error_text = res.text
+                except Exception as ex:
+                    last_error_text = str(ex)
+
+        return last_error_code, last_error_text
+
+    def extract_offline_summary(
+        self,
+        query: str,
+        citations: list[SourceCitation],
+        warning_message: str | None = None,
+    ) -> str:
+        """Extract key skills, qualifications, and structured summary without external LLM."""
+        if not citations:
+            return "No matching job postings found in the knowledge base."
+
+        # Aggregate skills across retrieved citations
+        all_skills: list[str] = []
+        for cite in citations:
+            text = f"{cite.title} {cite.section_title} {cite.content}"
+            for skill, patterns in TECHNICAL_SKILLS_TAXONOMY.items():
+                for pat in patterns:
+                    if re.search(pat, text, re.IGNORECASE):
+                        all_skills.append(skill)
+                        break
+
+        skill_counts = Counter(all_skills)
+        top_skills = [skill for skill, _ in skill_counts.most_common(12)]
+        top_skills_str = (
+            ", ".join(top_skills)
+            if top_skills
+            else "General software engineering and analytical skills"
+        )
+
+        titles = list(dict.fromkeys(c.title for c in citations if c.title))[:4]
+        titles_str = ", ".join(titles)
+
+        notice = warning_message or (
+            "⚠️ **Gemini API Key Not Configured**\n"
+            "To enable natural language AI synthesis, please add `GEMINI_API_KEY=your_key` "
+            "to your `.env` file or environment variables."
+        )
+
+        lines: list[str] = []
+        if notice:
+            lines.extend([notice, ""])
+
+        lines.append(f"**Takeaway:** Analyzed {len(citations)} top postings for *\"{query}\"*; core employer demand prioritizes **{top_skills_str}**.")
+        lines.append("")
+
+        for idx, cite in enumerate(citations[:4], start=1):
+            sec = cite.section_title or cite.section_type.capitalize()
+            snippet = cite.content.strip().replace("\n", " ")
+            if len(snippet) > 130:
+                snippet = snippet[:127] + "..."
+            lines.append(f"• **{cite.title}** ({cite.company_name}) [{sec}]: {snippet} [{idx}]")
+
+        return "\n".join(lines)
+
+    def transcribe_pdf_multimodal(self, pdf_bytes: bytes) -> str:
+        """Transcribe a scanned or complex PDF resume into text using Gemini Multimodal Vision."""
+        if not self.is_configured:
+            return ""
+
+        import base64
+
+        b64_data = base64.b64encode(pdf_bytes).decode("utf-8")
+        prompt = (
+            "You are an expert technical resume parser. Transcribe this candidate CV into clean, "
+            "structured markdown text preserving all sections: Summary, Experience, Technical Skills, "
+            "Education, and Projects. Extract all text accurately without commentary."
+        )
+
+        payload = {
+            "contents": [
+                {
+                    "parts": [
+                        {
+                            "inline_data": {
+                                "mime_type": "application/pdf",
+                                "data": b64_data,
+                            }
+                        },
+                        {"text": prompt},
+                    ]
+                }
+            ],
+            "generationConfig": {
+                "temperature": 0.1,
+                "maxOutputTokens": 2048,
+            },
+        }
+
+        try:
+            client = self._http_client or httpx.Client(timeout=30.0)
+            status_code, data = self._execute_gemini_call(client, payload)
+            if status_code == 200 and isinstance(data, dict):
+                candidates = data.get("candidates", [])
+                if candidates:
+                    parts = candidates[0].get("content", {}).get("parts", [])
+                    if parts and "text" in parts[0]:
+                        return parts[0]["text"].strip()
+            logger.warning("Gemini multimodal transcription failed (status %d)", status_code)
+        except Exception as e:
+            logger.warning("Failed calling Gemini multimodal vision for PDF: %s", e)
+        return ""
+
+    def synthesize_response(
+        self,
+        query: str,
+        grounded_context: str,
+        citations: list[SourceCitation],
+    ) -> str:
+        """Synthesize a grounded answer using Gemini LLM, or fallback to offline extraction."""
+        if not self.is_configured:
+            logger.info("Gemini API key not configured. Using offline extraction.")
+            return self.extract_offline_summary(query, citations)
+
+        prompt = (
+            "You are CareerPilot, a focused career intelligence engine analyzing verified LinkedIn job postings.\n"
+            f"The candidate asked: \"{query}\"\n\n"
+            f"--- Job Postings Context ---\n{grounded_context}\n----------------------------\n\n"
+            "Format Instructions (STRICT):\n"
+            "1. First line: A concise, bold one-line takeaway answering the question directly (e.g., '**Takeaway:** Employers primarily demand...').\n"
+            "2. Follow with 3 to 5 concise bullet points (max ~150 words total) detailing core technical skills, required frameworks, education, and key responsibilities.\n"
+            "3. Ground every statement strictly in the provided excerpts and cite sources with [1], [2], etc.\n"
+            "4. No conversational filler, greetings, or pleasantries (do NOT say 'Hello!', 'As CareerPilot...', etc.). Begin directly with the takeaway and bullets."
+        )
+
+        payload = {
+            "contents": [
+                {
+                    "parts": [
+                        {"text": prompt}
+                    ]
+                }
+            ],
+            "generationConfig": {
+                "temperature": 0.2,
+                "maxOutputTokens": 4096,
+            },
+        }
+
+        try:
+            client = self._http_client or httpx.Client(timeout=25.0)
+            status_code, data = self._execute_gemini_call(client, payload)
+
+            if status_code == 200 and isinstance(data, dict):
+                candidates = data.get("candidates", [])
+                if candidates:
+                    parts = candidates[0].get("content", {}).get("parts", [])
+                    if parts and "text" in parts[0]:
+                        return parts[0]["text"].strip()
+
+                logger.warning("Gemini returned unexpected response structure: %s", data)
+                return self.extract_offline_summary(
+                    query,
+                    citations,
+                    warning_message="⚠️ **Gemini response was empty or unparseable.** Showing extracted requirements:",
+                )
+
+            err_detail = str(data)[:140] if data else "Unknown error"
+            logger.error("Gemini API error (%d): %s", status_code, err_detail)
+            return self.extract_offline_summary(
+                query,
+                citations,
+                warning_message=(
+                    f"⚠️ **Gemini API Error (Status {status_code})**: {err_detail}...\n"
+                    "Showing extracted requirements from retrieved postings:"
+                ),
+            )
+        except Exception as e:
+            logger.exception("Failed to connect to Gemini API: %s", e)
+            return self.extract_offline_summary(
+                query,
+                citations,
+                warning_message=(
+                    f"⚠️ **Gemini Connection Error**: {e}\n"
+                    "Showing extracted requirements from retrieved postings:"
+                ),
+            )

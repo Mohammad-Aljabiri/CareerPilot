@@ -1,0 +1,259 @@
+"""Tests for CareerPilot API endpoints and schemas."""
+
+from __future__ import annotations
+
+import asyncio
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from pydantic import ValidationError
+
+from careerpilot.api import (
+    CVMatchRequest,
+    SampleRequest,
+    SearchRequest,
+    UnifiedQueryRequest,
+    get_evaluation_summary,
+    get_sample,
+    health_check,
+    match_cv_endpoint,
+    post_sample,
+    route_and_execute_query,
+    search_jobs,
+    upload_and_match_cv_endpoint,
+)
+from careerpilot.cv_matcher import CVMatchReport, SkillGapAnalysis
+from careerpilot.cv_parser import CandidateProfile
+from careerpilot.retriever import RetrievalResponse, SourceCitation
+from careerpilot.router import QueryIntent
+
+
+def test_health_check_endpoint() -> None:
+    """Verify health check returns valid dictionary and operational status."""
+    data = health_check()
+    assert data["status"] == "healthy"
+    assert data["service"] == "CareerPilot"
+    assert data["version"] == "0.1.0"
+
+
+def test_get_sample_endpoint() -> None:
+    """Verify sample GET endpoint returns expected greeting."""
+    data = get_sample()
+    assert data["status"] == "success"
+    assert "CareerPilot" in data["echo"]
+
+
+def test_post_sample_endpoint() -> None:
+    """Verify sample POST endpoint echoes submitted message."""
+    payload = SampleRequest(message="template verification")
+    data = post_sample(payload)
+    assert data["status"] == "success"
+    assert data["echo"] == "template verification"
+
+
+def test_sample_request_validation() -> None:
+    """Verify SampleRequest rejects malformed payloads missing required fields."""
+    with pytest.raises(ValidationError):
+        SampleRequest.model_validate({})
+
+
+def test_search_request_validation() -> None:
+    """Verify SearchRequest schema validation and bounds."""
+    req = SearchRequest(query="AI Engineer", top_k=10, prefetch_limit=30, remote_allowed=True)
+    assert req.query == "AI Engineer"
+    assert req.top_k == 10
+    assert req.remote_allowed is True
+
+    # Too short query
+    with pytest.raises(ValidationError):
+        SearchRequest(query="a")
+
+
+def test_unified_query_request_validation() -> None:
+    """Verify UnifiedQueryRequest schema defaults and constraints."""
+    req = UnifiedQueryRequest(query="how many jobs mention Docker?")
+    assert req.has_file_attachment is False
+    assert req.top_k == 5
+
+    with pytest.raises(ValidationError):
+        UnifiedQueryRequest(query="")
+
+
+def test_api_query_counting_route():
+    """Verify route_and_execute_query handles counting queries via Pandas Engine."""
+    req = UnifiedQueryRequest(query="how many jobs mention Python?")
+    res = route_and_execute_query(req)
+    assert res.intent == QueryIntent.COUNTING_ANALYTICS
+    assert res.target_engine == "PandasAnalyticsEngine"
+    assert "Python" in res.summary
+
+
+def test_api_query_cv_route():
+    """Verify route_and_execute_query handles CV text routing."""
+    req = UnifiedQueryRequest(query="here is my resume: Senior Python engineer with FastAPI and Docker")
+    with patch("careerpilot.api.get_cv_matcher") as mock_get_matcher:
+        mock_matcher = MagicMock()
+        mock_matcher.match_cv.return_value = MagicMock(top_matches=[])
+        mock_get_matcher.return_value = mock_matcher
+
+        res = route_and_execute_query(req)
+        assert res.intent == QueryIntent.CV_MATCHING
+        assert res.target_engine == "CVMatcher"
+
+
+def test_api_query_semantic_route_with_synthesis():
+    """Verify route_and_execute_query handles qualitative query with Gemini synthesis."""
+    mock_retrieval = RetrievalResponse(
+        query="What do ML internships look for?",
+        total_candidates=1,
+        citations=[
+            SourceCitation(
+                chunk_id="c1",
+                job_id="j1",
+                title="Machine Learning Intern",
+                company_name="DeepMind",
+                location="Remote",
+                job_posting_url="https://www.linkedin.com/jobs/view/j1",
+                content="Requires Python, PyTorch, and linear algebra.",
+            )
+        ],
+        grounded_context="[1] Machine Learning Intern at DeepMind\nRequires Python, PyTorch.",
+    )
+
+    with patch("careerpilot.api.get_retriever") as mock_get_retriever:
+        mock_retriever = MagicMock()
+        mock_retriever.retrieve.return_value = mock_retrieval
+        mock_get_retriever.return_value = mock_retriever
+
+        with patch("careerpilot.api.get_gemini_synthesizer") as mock_get_synth:
+            mock_synth = MagicMock()
+            mock_synth.synthesize_response.return_value = "ML internships require Python and PyTorch [1]."
+            mock_get_synth.return_value = mock_synth
+
+            req = UnifiedQueryRequest(query="What do ML internships look for?")
+            res = route_and_execute_query(req)
+
+            assert res.intent == QueryIntent.SEMANTIC_RETRIEVAL
+            assert "Python and PyTorch [1]" in res.summary
+            assert len(res.citations) == 1
+
+
+def test_api_search_endpoint_mocked():
+    """Verify search_jobs endpoint executes and returns structured citations."""
+    mock_response = RetrievalResponse(
+        query="ML Engineer",
+        total_candidates=1,
+        citations=[
+            SourceCitation(
+                chunk_id="chunk_test",
+                job_id="123",
+                title="ML Engineer",
+                company_name="AI Labs",
+                location="San Francisco, CA",
+                job_posting_url="https://www.linkedin.com/jobs/view/123",
+                content="Requires PyTorch and LLMs.",
+                hybrid_score=0.9,
+                rerank_score=3.5,
+            )
+        ],
+        grounded_context="[1] ML Engineer at AI Labs\nURL: https://www.linkedin.com/jobs/view/123\nRequires PyTorch and LLMs.",
+    )
+
+    with patch("careerpilot.api.get_retriever") as mock_get_retriever:
+        mock_retriever_instance = MagicMock()
+        mock_retriever_instance.retrieve.return_value = mock_response
+        mock_get_retriever.return_value = mock_retriever_instance
+
+        req = SearchRequest(query="ML Engineer", top_k=3)
+        res = search_jobs(req)
+        assert res.total_candidates == 1
+        assert len(res.citations) == 1
+        assert res.citations[0].job_id == "123"
+        assert "linkedin.com" in res.citations[0].job_posting_url
+
+
+def test_cv_match_endpoint_mocked():
+    """Verify match_cv_endpoint correctly delegates to CVMatcher and returns report."""
+    mock_report = CVMatchReport(
+        candidate_profile=CandidateProfile(
+            candidate_name="Alex River",
+            summary="ML Engineer",
+            technical_skills=["Python", "PyTorch"],
+            tools_and_frameworks=["Docker", "AWS"],
+            years_of_experience=4.0,
+            experience_level="Mid-Senior level",
+            target_roles=["AI Engineer"],
+        ),
+        total_jobs_evaluated=1,
+        top_matches=[
+            SkillGapAnalysis(
+                job_id="999",
+                title="Lead AI Engineer",
+                company_name="TechCorp",
+                location="Remote",
+                job_posting_url="https://www.linkedin.com/jobs/view/999",
+                work_type="Full-time",
+                remote_allowed=True,
+                experience_level="Mid-Senior level",
+                match_score=0.95,
+                fit_percentage=85.0,
+                matched_skills=["Python", "PyTorch", "Docker"],
+                missing_skills=["Kubernetes"],
+                required_skills=["Python", "PyTorch", "Docker", "Kubernetes"],
+                section_snippet="Seeking senior ML practitioner...",
+                recommendations=["Acquire experience in Kubernetes."],
+            )
+        ],
+        common_missing_skills=[("Kubernetes", 1)],
+    )
+
+    with patch("careerpilot.api.get_cv_matcher") as mock_get_matcher:
+        mock_matcher = MagicMock()
+        mock_matcher.match_cv.return_value = mock_report
+        mock_get_matcher.return_value = mock_matcher
+
+        req = CVMatchRequest(text="Experienced ML Engineer with Python and PyTorch", top_k=3)
+        res = match_cv_endpoint(req)
+        assert res.total_jobs_evaluated == 1
+        assert len(res.top_matches) == 1
+        assert res.top_matches[0].fit_percentage == 85.0
+        assert "Kubernetes" in res.top_matches[0].missing_skills
+
+
+def test_cv_upload_endpoint_mocked():
+    """Verify upload_and_match_cv_endpoint parses upload and triggers CV matching."""
+    mock_report = CVMatchReport(
+        candidate_profile=CandidateProfile(
+            summary="Data Scientist",
+            technical_skills=["Python", "SQL"],
+        ),
+        total_jobs_evaluated=1,
+        top_matches=[],
+        common_missing_skills=[],
+    )
+
+    mock_file = MagicMock()
+    mock_file.file.read.return_value = b"Data Scientist with Python and SQL background"
+    mock_file.filename = "resume.txt"
+
+    with patch("careerpilot.api.get_cv_matcher") as mock_get_matcher:
+        mock_matcher = MagicMock()
+        mock_matcher.match_cv.return_value = mock_report
+        mock_get_matcher.return_value = mock_matcher
+
+        res = upload_and_match_cv_endpoint(file=mock_file, top_k=5)
+        assert res.candidate_profile.summary == "Data Scientist"
+        mock_matcher.match_cv.assert_called_once()
+
+
+def test_eval_summary_endpoint():
+    """Verify get_evaluation_summary returns ablation benchmark structure."""
+    summary = get_evaluation_summary()
+    assert "timestamp" in summary
+    assert "retrieval_benchmark" in summary
+    assert "cv_benchmark" in summary
+    assert "ablation_table" in summary
+    assert len(summary["ablation_table"]) >= 4
+    # Verify no legacy PASS/FAIL or artificial status badges
+    assert "status" not in summary.get("cv_benchmark", {})
+    assert summary["cv_benchmark"].get("pending_re_evaluation") is True

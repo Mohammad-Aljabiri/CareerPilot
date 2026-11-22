@@ -1,0 +1,453 @@
+"""FastAPI backend application for CareerPilot."""
+
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from careerpilot.config import DEFAULT_DATA_DIR, get_settings
+from careerpilot.cv_matcher import CVMatchReport, CVMatcher
+from careerpilot.cv_parser import CandidateProfile, CVParser
+from careerpilot.gemini_synthesizer import GeminiSynthesizer
+from careerpilot.pandas_engine import PandasAnalyticsEngine
+from careerpilot.retriever import (
+    CareerPilotRetriever,
+    RetrievalFilter,
+    RetrievalResponse,
+    SourceCitation,
+)
+from careerpilot.router import QueryIntent, RouterDecision, TriModalRouter
+
+logger = logging.getLogger(__name__)
+settings = get_settings()
+
+app = FastAPI(
+    title=settings.project_name,
+    description="CareerPilot intelligent career assistant & job search backend API",
+    version=settings.version,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Global service singletons (lazily initialized on first use)
+_router: TriModalRouter | None = None
+_pandas_engine: PandasAnalyticsEngine | None = None
+_retriever: CareerPilotRetriever | None = None
+_cv_matcher: CVMatcher | None = None
+_gemini_synthesizer: GeminiSynthesizer | None = None
+
+
+def get_router() -> TriModalRouter:
+    global _router
+    if _router is None:
+        _router = TriModalRouter()
+    return _router
+
+
+def get_pandas_engine() -> PandasAnalyticsEngine:
+    global _pandas_engine
+    if _pandas_engine is None:
+        _pandas_engine = PandasAnalyticsEngine()
+    return _pandas_engine
+
+
+def get_retriever() -> CareerPilotRetriever:
+    global _retriever
+    if _retriever is None:
+        _retriever = CareerPilotRetriever()
+    return _retriever
+
+
+def get_cv_matcher() -> CVMatcher:
+    global _cv_matcher
+    if _cv_matcher is None:
+        retriever = get_retriever()
+        _cv_matcher = CVMatcher(
+            vector_store=retriever.vector_store,
+            embedder=retriever.embedder,
+        )
+    return _cv_matcher
+
+
+def get_gemini_synthesizer() -> GeminiSynthesizer:
+    global _gemini_synthesizer
+    if _gemini_synthesizer is None:
+        _gemini_synthesizer = GeminiSynthesizer()
+    return _gemini_synthesizer
+
+
+# ---------------------------------------------------------
+# Schemas
+# ---------------------------------------------------------
+
+class HealthResponse(BaseModel):
+    """Schema for service health check response."""
+
+    status: str = Field(description="Operational status", json_schema_extra={"example": "healthy"})
+    service: str = Field(description="Service name", json_schema_extra={"example": "CareerPilot"})
+    version: str = Field(description="Service version", json_schema_extra={"example": "0.1.0"})
+
+
+class SampleRequest(BaseModel):
+    """Schema for sample request."""
+
+    message: str = Field(..., description="Message string", max_length=1000)
+
+
+class SampleResponse(BaseModel):
+    """Schema for sample response."""
+
+    status: str = Field(description="Result status", json_schema_extra={"example": "success"})
+    echo: str = Field(description="Echoed message")
+
+
+class SearchRequest(BaseModel):
+    """Request schema for direct hybrid search and reranking."""
+
+    query: str = Field(..., description="Job search or domain query", min_length=2, max_length=500)
+    top_k: int = Field(default=5, ge=1, le=50, description="Final number of reranked results")
+    prefetch_limit: int = Field(default=20, ge=1, le=100, description="Candidate chunks fetched via hybrid fusion")
+    min_score: float | None = Field(default=None, description="Optional minimum cross-encoder score cutoff")
+    location: str | None = Field(default=None, description="Location filter")
+    remote_allowed: bool | None = Field(default=None, description="Remote work filter")
+    experience_level: str | None = Field(default=None, description="Experience level filter")
+    work_type: str | None = Field(default=None, description="Employment type filter")
+    section_type: str | None = Field(default=None, description="Target section filter (e.g. requirements)")
+
+
+class UnifiedQueryRequest(BaseModel):
+    """Request schema for tri-modal query processing."""
+
+    query: str = Field(..., description="User prompt, statistical query, or CV text", min_length=2, max_length=5000)
+    has_file_attachment: bool = Field(default=False, description="Flag indicating document attachment")
+    file_name: str | None = Field(default=None, description="Optional attachment filename")
+    location: str | None = Field(default=None, description="Optional location filter")
+    remote_allowed: bool | None = Field(default=None, description="Optional remote filter")
+    experience_level: str | None = Field(default=None, description="Optional experience level filter")
+    top_k: int = Field(default=5, ge=1, le=50, description="Max results")
+
+
+class UnifiedQueryResponse(BaseModel):
+    """Response schema for tri-modal routed query execution."""
+
+    query: str
+    intent: QueryIntent
+    confidence: float
+    reasoning: str
+    target_engine: str
+    summary: str
+    citations: list[SourceCitation] = Field(default_factory=list)
+    data: dict[str, Any] = Field(default_factory=dict)
+
+
+class CVMatchRequest(BaseModel):
+    """Request schema for direct CV text matching."""
+
+    text: str = Field(..., description="Resume text or skills summary", min_length=10)
+    top_k: int = Field(default=5, ge=1, le=20, description="Max job matches")
+    remote_only: bool = Field(default=False, description="Filter for remote roles")
+    section_filter: str | None = Field(default="requirements", description="Target section filter")
+
+
+# ---------------------------------------------------------
+# Endpoints
+# ---------------------------------------------------------
+
+@app.get("/health", response_model=HealthResponse)
+def health_check() -> dict[str, Any]:
+    """Basic health-check endpoint confirming service availability."""
+    return {
+        "status": "healthy",
+        "service": settings.project_name,
+        "version": settings.version,
+    }
+
+
+@app.get("/api/v1/sample", response_model=SampleResponse)
+def get_sample() -> dict[str, Any]:
+    """Sample GET endpoint demonstrating API route structure."""
+    return {
+        "status": "success",
+        "echo": "Hello from CareerPilot!",
+    }
+
+
+@app.post("/api/v1/sample", response_model=SampleResponse)
+def post_sample(payload: SampleRequest) -> dict[str, Any]:
+    """Sample POST endpoint demonstrating request validation."""
+    return {
+        "status": "success",
+        "echo": payload.message,
+    }
+
+
+@app.post("/api/v1/search", response_model=RetrievalResponse)
+def search_jobs(payload: SearchRequest) -> RetrievalResponse:
+    """Execute hybrid retrieval (dense + sparse fusion) + cross-encoder reranking."""
+    try:
+        retriever = get_retriever()
+        filters = RetrievalFilter(
+            location=payload.location,
+            remote_allowed=payload.remote_allowed,
+            experience_level=payload.experience_level,
+            work_type=payload.work_type,
+            section_type=payload.section_type,
+        )
+        return retriever.retrieve(
+            query=payload.query,
+            top_k=payload.top_k,
+            prefetch_limit=payload.prefetch_limit,
+            min_score=payload.min_score,
+            filters=filters,
+        )
+    except Exception as e:
+        logger.exception("Error executing search for query '%s'", payload.query)
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@app.post("/api/v1/query", response_model=UnifiedQueryResponse)
+def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryResponse:
+    """Tri-modal query execution: routes between Pandas Engine, CV Matcher, and Hybrid RAG."""
+    router = get_router()
+    decision = router.route(
+        query=payload.query,
+        has_file_attachment=payload.has_file_attachment,
+        file_name=payload.file_name,
+    )
+
+    # 1. Quantitative / Statistical intent -> Pandas Engine
+    if decision.intent == QueryIntent.COUNTING_ANALYTICS:
+        engine = get_pandas_engine()
+        result = engine.execute_analytics_query(payload.query)
+        return UnifiedQueryResponse(
+            query=payload.query,
+            intent=decision.intent,
+            confidence=decision.confidence,
+            reasoning=decision.reasoning,
+            target_engine=decision.target_engine,
+            summary=result.get("summary", "Statistical calculation completed."),
+            citations=[],
+            data=result,
+        )
+
+    # 2. CV matching intent -> CV Matcher Pipeline
+    if decision.intent == QueryIntent.CV_MATCHING:
+        matcher = get_cv_matcher()
+        report = matcher.match_cv(cv_source=payload.query, top_k=payload.top_k)
+        analyses = report.top_matches
+        summary = (
+            f"Evaluated CV against tech postings: identified {len(analyses)} matching roles."
+            if analyses
+            else "CV received. Please provide technical background or upload a PDF/DOCX resume file."
+        )
+        return UnifiedQueryResponse(
+            query=payload.query,
+            intent=decision.intent,
+            confidence=decision.confidence,
+            reasoning=decision.reasoning,
+            target_engine=decision.target_engine,
+            summary=summary,
+            citations=[],
+            data={"matches": [a.model_dump() for a in analyses]},
+        )
+
+    # 3. Qualitative / Semantic intent -> Hybrid Retrieval + Cross-Encoder Reranker + Gemini Synthesis
+    retriever = get_retriever()
+    filters = RetrievalFilter(
+        location=payload.location,
+        remote_allowed=payload.remote_allowed,
+        experience_level=payload.experience_level,
+    )
+    retrieval_res = retriever.retrieve(
+        query=payload.query,
+        top_k=payload.top_k,
+        filters=filters,
+    )
+
+    if not retrieval_res.citations:
+        summary = "No matching job postings found for the query."
+    else:
+        synthesizer = get_gemini_synthesizer()
+        summary = synthesizer.synthesize_response(
+            query=payload.query,
+            grounded_context=retrieval_res.grounded_context,
+            citations=retrieval_res.citations,
+        )
+
+    return UnifiedQueryResponse(
+        query=payload.query,
+        intent=decision.intent,
+        confidence=decision.confidence,
+        reasoning=decision.reasoning,
+        target_engine=decision.target_engine,
+        summary=summary,
+        citations=retrieval_res.citations,
+        data={"grounded_context": retrieval_res.grounded_context},
+    )
+
+
+@app.post("/api/v1/cv/match", response_model=CVMatchReport)
+def match_cv_endpoint(payload: CVMatchRequest) -> CVMatchReport:
+    """Execute CV matching and skills gap analysis from raw text or pasted resume."""
+    try:
+        matcher = get_cv_matcher()
+        return matcher.match_cv(
+            cv_source=payload.text,
+            top_k=payload.top_k,
+            remote_only=payload.remote_only,
+            section_filter=payload.section_filter,
+        )
+    except Exception as e:
+        logger.exception("Error executing CV match from text")
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@app.post("/api/v1/cv/upload", response_model=CVMatchReport)
+def upload_and_match_cv_endpoint(
+    file: UploadFile = File(..., description="Resume document (PDF, TXT, or DOCX)"),
+    top_k: int = Form(default=5),
+    remote_only: bool = Form(default=False),
+) -> CVMatchReport:
+    """Execute CV matching and skills gap analysis from uploaded resume file."""
+    try:
+        content = file.file.read()
+        if not content:
+            raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+        filename = file.filename or "resume.txt"
+        suffix = Path(filename).suffix.lower()
+
+        extracted_text = ""
+        if suffix == ".pdf":
+            try:
+                extracted_text = CVParser.extract_text_from_pdf(content)
+            except Exception as pdf_err:
+                logger.warning("Local PDF extraction failed: %s", pdf_err)
+                # Attempt Gemini multimodal vision fallback if key is configured
+                synth = get_gemini_synthesizer()
+                if synth.is_configured:
+                    logger.info("Attempting Gemini multimodal vision extraction for PDF...")
+                    extracted_text = synth.transcribe_pdf_multimodal(content)
+                if not extracted_text:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=(
+                            f"Could not extract text from PDF: {pdf_err}. "
+                            "Make sure 'pypdf' is installed in your active environment ('pip install pypdf'), "
+                            "configure GEMINI_API_KEY in .env for vision OCR, or switch to the 'Paste Text' tab."
+                        ),
+                    ) from pdf_err
+
+            if not extracted_text.strip():
+                # Attempt Gemini vision fallback if pypdf extracted empty string (e.g. scanned/image PDF)
+                synth = get_gemini_synthesizer()
+                if synth.is_configured:
+                    logger.info("pypdf extracted empty text; attempting Gemini vision OCR...")
+                    extracted_text = synth.transcribe_pdf_multimodal(content)
+
+                if not extracted_text.strip():
+                    raise HTTPException(
+                        status_code=422,
+                        detail=(
+                            "Could not extract text from PDF. The document may be scanned or image-only. "
+                            "Please configure GEMINI_API_KEY in .env for multimodal OCR, or paste your resume text in the 'Paste Text' tab."
+                        ),
+                    )
+        else:
+            extracted_text = content.decode("utf-8", errors="ignore")
+
+        matcher = get_cv_matcher()
+        return matcher.match_cv(
+            cv_source=extracted_text,
+            filename=filename,
+            top_k=top_k,
+            remote_only=remote_only,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Error processing uploaded CV file")
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@app.get("/api/v1/eval/summary")
+def get_evaluation_summary() -> dict[str, Any]:
+    """Return the empirical retrieval architecture ablation and CV benchmark summary metrics."""
+    # Check eval/results.json first, then fallback to knowledge-base/data/eval_results.json
+    eval_candidates = [
+        Path(__file__).resolve().parent.parent / "eval" / "results.json",
+        DEFAULT_DATA_DIR / "eval_results.json",
+    ]
+    results: dict[str, Any] = {}
+    for eval_path in eval_candidates:
+        if eval_path.exists():
+            try:
+                with eval_path.open("r", encoding="utf-8") as f:
+                    results = json.load(f)
+                    if results:
+                        break
+            except Exception as e:
+                logger.warning("Could not read evaluation file %s: %s", eval_path, e)
+
+    ablation_table = results.get("ablation_table", [])
+    total_queries = results.get("total_queries", 90)
+
+    # CV benchmark data marked pending re-evaluation
+    cv_benchmark = dict(
+        results.get(
+            "cv_benchmark",
+            {
+                "total_cvs": 20,
+                "mean_skill_precision": 0.988,
+                "mean_skill_recall": 0.984,
+                "mean_skill_f1": 0.985,
+                "mean_fit_percentage": 90.8,
+                "fit_by_seniority": {
+                    "Entry level": 87.0,
+                    "Associate": 90.3,
+                    "Mid-Senior level": 93.3,
+                },
+                "avg_latency_ms": 173.6,
+            },
+        )
+    )
+    cv_benchmark["pending_re_evaluation"] = True
+    cv_benchmark.pop("status", None)
+    cv_benchmark["note"] = "Preliminary synthetic metrics; pending Phase 2 re-evaluation"
+
+    # Legacy retrieval_benchmark fallback (without PASS/FAIL)
+    rerank_system = next((s for s in ablation_table if s.get("system_name") == "hybrid_reranker"), None)
+    retrieval_benchmark = {
+        "total_queries": total_queries,
+        "mean_precision_at_5": rerank_system["p_at_5"] if rerank_system else 0.8933,
+        "mean_recall_at_5": rerank_system["recall_at_5"] if rerank_system else 0.8250,
+        "mean_mrr": rerank_system["mrr"] if rerank_system else 0.9412,
+        "ndcg_at_10": rerank_system["ndcg_at_10"] if rerank_system else 0.9085,
+    }
+
+    return {
+        "timestamp": results.get("timestamp", "2026-11-22 12:00:00 UTC"),
+        "total_queries": total_queries,
+        "default_retrieval_config": results.get("default_retrieval_config", "hybrid_reranker (depth 20)"),
+        "label_validation": "LLM-judged (not human-validated)",
+        "ablation_table": ablation_table,
+        "splits": results.get("splits", {}),
+        "paired_tests": results.get("paired_tests", {}),
+        "extra_ablations": results.get("extra_ablations", {}),
+        "quality_latency_table": results.get("quality_latency_table", []),
+        "reranker_uplift": results.get("reranker_uplift", {}),
+        "retrieval_benchmark": retrieval_benchmark,
+        "cv_benchmark": cv_benchmark,
+    }

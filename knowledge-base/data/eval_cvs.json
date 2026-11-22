@@ -1,0 +1,202 @@
+[
+  {
+    "id": "cv_01",
+    "name": "Maya Lin",
+    "target_role": "Junior Machine Learning Engineer",
+    "seniority": "Entry level",
+    "years_of_experience": 1.5,
+    "ground_truth_skills": ["Python", "PyTorch", "Scikit-Learn", "SQL", "Git"],
+    "ground_truth_tools": ["Docker", "Linux"],
+    "raw_cv": "Maya Lin - Junior Machine Learning Engineer\nSummary: Passionate ML graduate with 1.5 years experience in building predictive models and data analysis.\nSkills: Python, PyTorch, Scikit-Learn, SQL, Git, Docker, Linux.\nExperience:\n- Junior AI Developer at AI Lab (2023-Present): Trained classification models using PyTorch and Scikit-Learn. Containerized models using Docker for local testing.\nEducation: B.S. in Computer Science."
+  },
+  {
+    "id": "cv_02",
+    "name": "David Miller",
+    "target_role": "Senior AI / LLM Engineer",
+    "seniority": "Mid-Senior level",
+    "years_of_experience": 7.0,
+    "ground_truth_skills": ["Python", "PyTorch", "LLM", "RAG", "LangChain", "Fine-tuning", "FastAPI"],
+    "ground_truth_tools": ["Docker", "Kubernetes", "AWS", "Qdrant", "Git"],
+    "raw_cv": "David Miller - Senior AI Engineer\nSummary: 7 years of engineering experience with deep focus on Generative AI, LLM fine-tuning, and RAG architectures.\nTechnical Skills: Python, PyTorch, LLM, RAG, LangChain, Fine-tuning, FastAPI, Qdrant, Docker, Kubernetes, AWS, Git.\nExperience:\n- Lead AI Engineer at NeuralTech (2020-Present): Architected enterprise RAG system with Qdrant and LangChain. Fine-tuned open-weight LLMs with PyTorch on AWS GPU clusters.\n- Software Engineer at DataCorp (2017-2020): Built FastAPI microservices and backend data pipelines.\nEducation: M.S. in Artificial Intelligence."
+  },
+  {
+    "id": "cv_03",
+    "name": "Sarah Connor",
+    "target_role": "Junior Backend Developer",
+    "seniority": "Entry level",
+    "years_of_experience": 1.0,
+    "ground_truth_skills": ["Python", "FastAPI", "SQL", "PostgreSQL"],
+    "ground_truth_tools": ["Git", "Linux"],
+    "raw_cv": "Sarah Connor - Junior Backend Developer\nSummary: Software engineer with 1 year experience developing RESTful APIs with Python and PostgreSQL.\nSkills: Python, FastAPI, SQL, PostgreSQL, Git, Linux.\nProjects: Built inventory management service using FastAPI and PostgreSQL with automated schema migrations.\nEducation: B.S. in Software Engineering."
+  },
+  {
+    "id": "cv_04",
+    "name": "Marcus Vance",
+    "target_role": "Senior Backend Architect",
+    "seniority": "Mid-Senior level",
+    "years_of_experience": 8.0,
+    "ground_truth_skills": ["Go", "Python", "PostgreSQL", "Redis", "Kafka", "SQL"],
+    "ground_truth_tools": ["Docker", "Kubernetes", "AWS", "Terraform", "CI/CD", "Git"],
+    "raw_cv": "Marcus Vance - Principal Backend Engineer\nSummary: 8 years of experience designing high-throughput distributed systems in Go and Python.\nTechnical Skills: Go, Python, PostgreSQL, Redis, Kafka, SQL, Docker, Kubernetes, AWS, Terraform, CI/CD, Git.\nExperience:\n- Staff Engineer at FinPay (2020-Present): Scaled Kafka streaming pipelines handling 50k events/sec. Rewrote core transaction service in Go with PostgreSQL and Redis caching.\n- Senior Backend Developer at CloudScale (2016-2020): Deployed microservices on Kubernetes in AWS with Terraform.\nEducation: B.S. in Computer Science."
+  },
+  {
+    "id": "cv_05",
+    "name": "Elena Rostova",
+    "target_role": "Mid Data Engineer",
+    "seniority": "Associate",
+    "years_of_experience": 4.0,
+    "ground_truth_skills": ["Python", "SQL", "Apache Spark", "Kafka", "Snowflake"],
+    "ground_truth_tools": ["Docker", "AWS", "Linux", "Git"],
+    "raw_cv": "Elena Rostova - Data Engineer\nSummary: 4 years of experience building scalable batch and streaming ETL pipelines.\nSkills: Python, SQL, Apache Spark, Kafka, Snowflake, Docker, AWS, Linux, Git.\nExperience:\n- Data Engineer at MediaStream (2022-Present): Designed Spark ETL jobs processing 2TB daily into Snowflake data warehouse.\n- Associate Data Analyst at RetailMetrics (2020-2022): Wrote complex SQL queries and Python aggregation scripts.\nEducation: B.S. in Mathematics and Statistics."
+  },
+  {
+    "id": "cv_06",
+    "name": "James Thornton",
+    "target_role": "Senior Cloud DevOps Engineer",
+    "seniority": "Mid-Senior level",
+    "years_of_experience": 6.5,
+    "ground_truth_skills": ["AWS", "Kubernetes", "Terraform", "CI/CD", "Docker", "Linux", "Bash"],
+    "ground_truth_tools": ["Python", "Git"],
+    "raw_cv": "James Thornton - Senior DevOps Engineer\nSummary: 6.5 years of experience automating cloud infrastructure, CI/CD pipelines, and Kubernetes deployments.\nTechnical Competencies: AWS, Kubernetes, Terraform, CI/CD, Docker, Linux, Bash, Python, Git.\nWork History:\n- Senior DevOps Engineer at CloudOps Inc (2021-Present): Provisioned multi-region AWS infrastructure via Terraform. Managed multi-tenant Kubernetes clusters with zero downtime.\n- Infrastructure Engineer at Hostify (2018-2021): Built GitLab CI/CD pipelines and automated server provisioning with Bash and Linux.\nEducation: B.S. in Information Systems."
+  },
+  {
+    "id": "cv_07",
+    "name": "Chloe Bennett",
+    "target_role": "Frontend React Developer",
+    "seniority": "Associate",
+    "years_of_experience": 3.0,
+    "ground_truth_skills": ["React", "TypeScript", "JavaScript", "Next.js"],
+    "ground_truth_tools": ["Git"],
+    "raw_cv": "Chloe Bennett - Frontend Developer\nSummary: 3 years building responsive web applications using React, Next.js, and TypeScript.\nSkills: React, TypeScript, JavaScript, Next.js, Git, HTML, CSS.\nExperience:\n- Frontend Engineer at StudioInteractive (2023-Present): Created server-side rendered pages using Next.js and TypeScript. Enhanced Core Web Vitals by 35%.\n- Web Developer at PixelCraft (2021-2023): Developed component libraries in React.\nEducation: B.A. in Web Design and Interactive Media."
+  },
+  {
+    "id": "cv_08",
+    "name": "Liam Patel",
+    "target_role": "Full Stack Engineer",
+    "seniority": "Associate",
+    "years_of_experience": 4.5,
+    "ground_truth_skills": ["TypeScript", "React", "Node.js", "Express", "PostgreSQL", "SQL"],
+    "ground_truth_tools": ["Docker", "Git"],
+    "raw_cv": "Liam Patel - Full Stack Developer\nSummary: 4.5 years full stack engineering experience delivering end-to-end SaaS products.\nTechnologies: TypeScript, React, Node.js, Express, PostgreSQL, SQL, Docker, Git.\nExperience:\n- Full Stack Developer at OmniApp (2022-Present): Created React web interface and Node.js Express microservices backed by PostgreSQL.\n- Junior Web Developer at AppVentures (2020-2022): Developed REST APIs and maintained SQL schemas.\nEducation: B.S. in Computer Science."
+  },
+  {
+    "id": "cv_09",
+    "name": "Amina Al-Mansoor",
+    "target_role": "NLP Research Scientist",
+    "seniority": "Mid-Senior level",
+    "years_of_experience": 5.0,
+    "ground_truth_skills": ["Python", "PyTorch", "NLP", "Hugging Face", "Deep Learning", "LLM"],
+    "ground_truth_tools": ["Linux", "Git"],
+    "raw_cv": "Amina Al-Mansoor - NLP Research Scientist\nSummary: 5 years research and industry experience specializing in NLP, transformer models, and semantic representations.\nSkills: Python, PyTorch, NLP, Hugging Face, Deep Learning, LLM, Linux, Git.\nExperience:\n- Research Scientist at SemanticAI (2021-Present): Pre-trained domain-specific transformer models using Hugging Face and PyTorch.\n- NLP Engineer at LinguaTech (2019-2021): Implemented sentiment analysis and named entity recognition models.\nEducation: Ph.D. in Computational Linguistics."
+  },
+  {
+    "id": "cv_10",
+    "name": "Kenji Sato",
+    "target_role": "Junior Data Analyst",
+    "seniority": "Entry level",
+    "years_of_experience": 1.0,
+    "ground_truth_skills": ["SQL", "Python", "PostgreSQL"],
+    "ground_truth_tools": ["Git"],
+    "raw_cv": "Kenji Sato - Junior Data Analyst\nSummary: 1 year experience querying business databases, building dashboards, and writing Python reporting scripts.\nSkills: SQL, Python, PostgreSQL, Git, Excel.\nProjects:\n- E-Commerce Performance Analysis: Wrote complex SQL queries in PostgreSQL to analyze churn rates and revenue trends.\nEducation: B.S. in Data Analytics."
+  },
+  {
+    "id": "cv_11",
+    "name": "Rachel Adams",
+    "target_role": "Senior Data Architect",
+    "seniority": "Mid-Senior level",
+    "years_of_experience": 9.0,
+    "ground_truth_skills": ["SQL", "Snowflake", "BigQuery", "Apache Spark", "Kafka", "Python"],
+    "ground_truth_tools": ["AWS", "GCP", "Docker", "Terraform"],
+    "raw_cv": "Rachel Adams - Senior Data Architect\nSummary: 9 years of enterprise data warehousing and modern data stack architecture.\nExpertise: SQL, Snowflake, BigQuery, Apache Spark, Kafka, Python, AWS, GCP, Docker, Terraform.\nExperience:\n- Data Architect at GlobalRetail (2019-Present): Migrated legacy data warehouse to Snowflake and BigQuery. Configured real-time Kafka event streams.\n- Lead Data Engineer at InfoCorp (2015-2019): Managed Spark clusters on AWS EMR.\nEducation: M.S. in Information Systems."
+  },
+  {
+    "id": "cv_12",
+    "name": "Tyler Evans",
+    "target_role": "Junior Cloud Support Engineer",
+    "seniority": "Entry level",
+    "years_of_experience": 1.0,
+    "ground_truth_skills": ["AWS", "Linux", "Bash"],
+    "ground_truth_tools": ["Docker", "Git"],
+    "raw_cv": "Tyler Evans - Cloud Support Engineer\nSummary: 1 year experience supporting Linux servers and AWS cloud infrastructure.\nSkills: AWS, Linux, Bash, Docker, Git.\nExperience:\n- Cloud Technician at HostCo (2023-Present): Managed EC2 instances, S3 buckets, and resolved system alerts using Bash shell scripts.\nEducation: Associate Degree in Network Administration."
+  },
+  {
+    "id": "cv_13",
+    "name": "Sophia Zhang",
+    "target_role": "Computer Vision Engineer",
+    "seniority": "Associate",
+    "years_of_experience": 3.5,
+    "ground_truth_skills": ["Python", "PyTorch", "Computer Vision", "Deep Learning", "C++"],
+    "ground_truth_tools": ["Linux", "Git", "Docker"],
+    "raw_cv": "Sophia Zhang - Computer Vision Engineer\nSummary: 3.5 years developing deep learning models for object detection and video processing.\nSkills: Python, PyTorch, Computer Vision, Deep Learning, C++, Linux, Git, Docker.\nWork History:\n- CV Engineer at VisionWorks (2022-Present): Optimized YOLO and CNN models in PyTorch and deployed inference pipelines in C++.\n- ML Intern at ImageTech (2021-2022): Built image segmentation models.\nEducation: M.S. in Robotics & Computer Vision."
+  },
+  {
+    "id": "cv_14",
+    "name": "Carlos Gomez",
+    "target_role": "Senior Java Backend Engineer",
+    "seniority": "Mid-Senior level",
+    "years_of_experience": 7.5,
+    "ground_truth_skills": ["Java", "Spring Boot", "SQL", "MySQL", "Redis", "Kafka"],
+    "ground_truth_tools": ["Docker", "Kubernetes", "AWS", "Git"],
+    "raw_cv": "Carlos Gomez - Senior Java Developer\nSummary: 7.5 years building resilient microservices using Java and Spring Boot for banking systems.\nSkills: Java, Spring Boot, SQL, MySQL, Redis, Kafka, Docker, Kubernetes, AWS, Git.\nExperience:\n- Senior Backend Engineer at Bancorp (2020-Present): Designed payment processing microservices using Spring Boot and Kafka.\n- Java Developer at FinSoftware (2017-2020): Developed REST APIs and tuned MySQL queries.\nEducation: B.S. in Computer Science."
+  },
+  {
+    "id": "cv_15",
+    "name": "Zoe Kravitz",
+    "target_role": "Junior Frontend Engineer",
+    "seniority": "Entry level",
+    "years_of_experience": 1.5,
+    "ground_truth_skills": ["JavaScript", "React", "TypeScript"],
+    "ground_truth_tools": ["Git"],
+    "raw_cv": "Zoe Kravitz - Junior Frontend Developer\nSummary: 1.5 years experience designing modern user interfaces using React and TypeScript.\nSkills: JavaScript, React, TypeScript, Git, HTML5, CSS3.\nExperience:\n- Junior Web Developer at CreativeDigital (2023-Present): Created UI components and integrated REST endpoints.\nEducation: B.S. in Human-Computer Interaction."
+  },
+  {
+    "id": "cv_16",
+    "name": "Arthur Pendelton",
+    "target_role": "Site Reliability Engineer (SRE)",
+    "seniority": "Mid-Senior level",
+    "years_of_experience": 6.0,
+    "ground_truth_skills": ["Linux", "Kubernetes", "Docker", "Terraform", "AWS", "Python", "Bash"],
+    "ground_truth_tools": ["CI/CD", "Git"],
+    "raw_cv": "Arthur Pendelton - Site Reliability Engineer\nSummary: 6 years keeping distributed systems reliable, scalable, and secure.\nSkills: Linux, Kubernetes, Docker, Terraform, AWS, Python, Bash, CI/CD, Git.\nExperience:\n- SRE at NetServices (2021-Present): Maintained 99.99% uptime for multi-region Kubernetes clusters on AWS.\n- Systems Administrator at SysCore (2018-2021): Automated Linux patching and configuration via Bash and Python.\nEducation: B.S. in Computer Information Systems."
+  },
+  {
+    "id": "cv_17",
+    "name": "Priya Sharma",
+    "target_role": "Mid Python API Engineer",
+    "seniority": "Associate",
+    "years_of_experience": 4.0,
+    "ground_truth_skills": ["Python", "FastAPI", "Flask", "PostgreSQL", "SQL", "Redis"],
+    "ground_truth_tools": ["Docker", "Git"],
+    "raw_cv": "Priya Sharma - Python Backend Developer\nSummary: 4 years experience developing fast, documented REST APIs in FastAPI and Flask.\nTechnical Skills: Python, FastAPI, Flask, PostgreSQL, SQL, Redis, Docker, Git.\nExperience:\n- Backend Developer at QuickAPI (2022-Present): Designed asynchronous FastAPI endpoints connected to PostgreSQL with Redis cache layers.\n- Python Programmer at WebSolutions (2020-2022): Maintained Flask services and database schemas.\nEducation: B.S. in Computer Engineering."
+  },
+  {
+    "id": "cv_18",
+    "name": "Lucas Meyer",
+    "target_role": "Rust Systems Programmer",
+    "seniority": "Mid-Senior level",
+    "years_of_experience": 5.5,
+    "ground_truth_skills": ["Rust", "C++", "Linux", "Docker"],
+    "ground_truth_tools": ["Git"],
+    "raw_cv": "Lucas Meyer - Systems Engineer\nSummary: 5.5 years building high-performance memory-safe native applications in Rust and C++.\nSkills: Rust, C++, Linux, Docker, Git.\nExperience:\n- Systems Programmer at FastEngine (2021-Present): Engineered custom network proxy in Rust on Linux.\n- Software Developer at HighPerf (2019-2021): Developed low-latency data structures in C++.\nEducation: B.S. in Computer Science."
+  },
+  {
+    "id": "cv_19",
+    "name": "Hanna Berg",
+    "target_role": "Mid React Native / Vue Mobile/Web Developer",
+    "seniority": "Associate",
+    "years_of_experience": 3.5,
+    "ground_truth_skills": ["JavaScript", "TypeScript", "Vue", "React"],
+    "ground_truth_tools": ["Git"],
+    "raw_cv": "Hanna Berg - Frontend & Mobile Developer\nSummary: 3.5 years developing modern cross-platform web and mobile apps with Vue, React, and TypeScript.\nSkills: JavaScript, TypeScript, Vue, React, Git.\nExperience:\n- Frontend Engineer at NordicApp (2022-Present): Built client dashboard in Vue and migrated mobile screens to React.\nEducation: B.S. in Software Development."
+  },
+  {
+    "id": "cv_20",
+    "name": "Samir Khan",
+    "target_role": "Senior AI Infrastructure & Vector Search Engineer",
+    "seniority": "Mid-Senior level",
+    "years_of_experience": 7.0,
+    "ground_truth_skills": ["Python", "Qdrant", "Pinecone", "RAG", "LLM", "Docker", "Kubernetes", "AWS"],
+    "ground_truth_tools": ["Linux", "Git"],
+    "raw_cv": "Samir Khan - AI Infrastructure Engineer\nSummary: 7 years scaling vector search, RAG pipelines, and inference clusters for enterprise LLM systems.\nSkills: Python, Qdrant, Pinecone, RAG, LLM, Docker, Kubernetes, AWS, Linux, Git.\nExperience:\n- Lead AI Infra Engineer at VectorCloud (2020-Present): Scaled distributed Qdrant vector index across Kubernetes pods on AWS.\n- Cloud Developer at SearchScale (2017-2020): Implemented hybrid search combining BM25 and dense embeddings.\nEducation: M.S. in Distributed Systems."
+  }
+]

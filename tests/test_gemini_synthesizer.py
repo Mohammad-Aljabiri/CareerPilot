@@ -1,0 +1,108 @@
+"""Tests for Gemini LLM synthesizer module."""
+
+from __future__ import annotations
+
+from unittest.mock import MagicMock, patch
+import pytest
+
+from careerpilot.gemini_synthesizer import GeminiSynthesizer
+from careerpilot.retriever import SourceCitation
+
+
+@pytest.fixture
+def sample_citations() -> list[SourceCitation]:
+    """Sample citation fixture for synthesizer tests."""
+    return [
+        SourceCitation(
+            chunk_id="c1",
+            job_id="j1",
+            title="Machine Learning Intern",
+            company_name="DeepMind",
+            location="London, UK",
+            job_posting_url="https://www.linkedin.com/jobs/view/j1",
+            section_type="requirements",
+            section_title="Requirements",
+            content="Candidates should have strong knowledge of Python, PyTorch, Linear Algebra, and Docker.",
+        ),
+        SourceCitation(
+            chunk_id="c2",
+            job_id="j2",
+            title="AI Engineering Intern",
+            company_name="StyleAI",
+            location="San Francisco, CA",
+            job_posting_url="https://www.linkedin.com/jobs/view/j2",
+            section_type="requirements",
+            section_title="Qualifications",
+            content="Looking for students familiar with LLMs, LangChain, Python, and Git.",
+        ),
+    ]
+
+
+def test_gemini_synthesizer_offline_extraction_when_no_key(sample_citations):
+    """Verify fallback to offline extraction with notice when no API key is provided."""
+    synth = GeminiSynthesizer(api_key="")
+    assert synth.is_configured is False
+
+    summary = synth.synthesize_response(
+        query="What do ML internships look for?",
+        grounded_context="[1] Machine Learning Intern at DeepMind\n[2] AI Engineering Intern at StyleAI",
+        citations=sample_citations,
+    )
+
+    assert "Gemini API Key Not Configured" in summary
+    assert "Python" in summary
+    assert "PyTorch" in summary
+    assert "DeepMind" in summary
+
+
+def test_gemini_synthesizer_online_call_success(sample_citations):
+    """Verify Gemini API HTTP call parses successful response when key is present."""
+    mock_client = MagicMock()
+    mock_response = MagicMock()
+    mock_response.status_code = 200
+    mock_response.json.return_value = {
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {
+                            "text": "Based on the retrieved postings, ML internships require Python, PyTorch [1], and experience with LLMs [2]."
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+    mock_client.post.return_value = mock_response
+
+    synth = GeminiSynthesizer(api_key="fake-test-key", http_client=mock_client)
+    assert synth.is_configured is True
+
+    summary = synth.synthesize_response(
+        query="What do ML internships look for?",
+        grounded_context="...",
+        citations=sample_citations,
+    )
+
+    mock_client.post.assert_called_once()
+    assert "ML internships require Python, PyTorch [1]" in summary
+
+
+def test_gemini_synthesizer_error_fallback(sample_citations):
+    """Verify synthesizer falls back to extraction when Gemini API returns HTTP error."""
+    mock_client = MagicMock()
+    mock_response = MagicMock()
+    mock_response.status_code = 403
+    mock_response.text = '{"error": {"message": "API key not valid"}}'
+    mock_client.post.return_value = mock_response
+
+    synth = GeminiSynthesizer(api_key="invalid-key", http_client=mock_client)
+
+    summary = synth.synthesize_response(
+        query="What do ML internships look for?",
+        grounded_context="...",
+        citations=sample_citations,
+    )
+
+    assert "Gemini API Error" in summary
+    assert "Python" in summary
