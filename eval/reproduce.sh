@@ -22,6 +22,26 @@ fi
 
 echo "Using Python interpreter: ${PYTHON_EXE}"
 
+EXPECTED_CACHE_SHA256="e2bb9bd4ec0125da0569b45e45128bbefe62d35e424cecf9590e937edad95c41"
+CANDIDATE_CACHE="${REPO_ROOT}/eval/cache/candidates_scored_50.json"
+
+if [[ ! -f "${CANDIDATE_CACHE}" ]]; then
+    echo "WARNING: ${CANDIDATE_CACHE} missing. Rebuilding via build_candidate_cache.py..."
+    "${PYTHON_EXE}" eval/build_candidate_cache.py
+    
+    # Check rebuilt hash
+    if command -v sha256sum &>/dev/null; then
+        ACTUAL_SHA256=$(sha256sum "${CANDIDATE_CACHE}" | awk '{print $1}')
+    else
+        ACTUAL_SHA256=$("${PYTHON_EXE}" -c "import hashlib; print(hashlib.sha256(open(r'${CANDIDATE_CACHE}','rb').read()).hexdigest())")
+    fi
+    if [[ "${ACTUAL_SHA256,,}" != "${EXPECTED_CACHE_SHA256,,}" ]]; then
+        echo "WARNING: Rebuilt candidate cache SHA-256 (${ACTUAL_SHA256}) differs from expected canonical hash (${EXPECTED_CACHE_SHA256})."
+    else
+        echo "Rebuilt candidate cache verified with canonical SHA-256."
+    fi
+fi
+
 CHECK_DETERMINISM=false
 PASSTHROUGH_ARGS=()
 

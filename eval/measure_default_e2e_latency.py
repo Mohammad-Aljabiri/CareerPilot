@@ -49,23 +49,52 @@ def measure_e2e():
 
     # Benchmark across all 90 queries
     logger.info("Measuring end-to-end latency across %d queries...", len(queries))
-    latencies = []
-    stage_breakdowns = []
+    query_records = []
 
     for idx, q in enumerate(queries, start=1):
+        qid = str(q.get("query_id") or q.get("id"))
         q_text = q["query"]
 
+        t_start = time.perf_counter()
         t0 = time.perf_counter()
-        # End-to-end retrieve call (encoding + Qdrant hybrid RRF + cross-encoder rerank + formatting)
-        resp = retriever.retrieve(q_text)
-        total_ms = (time.perf_counter() - t0) * 1000.0
+        dense_q, sparse_q = retriever.embedder.embed_query(q_text)
+        t1 = time.perf_counter()
+        hits = retriever.vector_store.search_hybrid(dense_q, sparse_q, limit=15)
+        t2 = time.perf_counter()
+        from careerpilot.retriever import point_to_dict
+        cands = [point_to_dict(p) for p in hits]
+        _ = retriever.reranker.rerank(q_text, cands, top_k=5, max_chunks_per_job=100)
+        t3 = time.perf_counter()
 
-        latencies.append(total_ms)
+        total_ms = (t3 - t_start) * 1000.0
+        enc_ms = (t1 - t0) * 1000.0
+        search_ms = (t2 - t1) * 1000.0
+        rerank_ms = (t3 - t2) * 1000.0
+
+        query_records.append({
+            "query_id": qid,
+            "query": q_text,
+            "encoding_ms": round(enc_ms, 2),
+            "search_ms": round(search_time := search_ms, 2),
+            "rerank_ms": round(rerank_ms, 2),
+            "total_ms": round(total_ms, 2),
+        })
+
         if idx % 15 == 0:
             logger.info("Progress: [%d/%d] last latency: %.1f ms", idx, len(queries), total_ms)
 
-    p50, p95 = compute_latency_percentiles(latencies)
-    mean_lat = sum(latencies) / len(latencies)
+    latencies = [r["total_ms"] for r in query_records]
+    enc_list = [r["encoding_ms"] for r in query_records]
+    search_list = [r["search_ms"] for r in query_records]
+    rerank_list = [r["rerank_ms"] for r in query_records]
+
+    import numpy as np
+    p50 = float(np.percentile(latencies, 50))
+    p95 = float(np.percentile(latencies, 95))
+    mean_lat = float(np.mean(latencies))
+    mean_enc = float(np.mean(enc_list))
+    mean_search = float(np.mean(search_list))
+    mean_rerank = float(np.mean(rerank_list))
 
     results = {
         "configuration": "Production App Default (FP32, max_len=192, depth=15, top_k=5)",
@@ -75,11 +104,18 @@ def measure_e2e():
         "p95_latency_ms": round(p95, 2),
         "min_latency_ms": round(min(latencies), 2),
         "max_latency_ms": round(max(latencies), 2),
+        "stage_latency": {
+            "encoding_ms": round(mean_enc, 2),
+            "search_ms": round(mean_search, 2),
+            "rerank_ms": round(mean_rerank, 2),
+            "total_ms": round(mean_lat, 2),
+        },
         "reranker_device": retriever.reranker.device,
         "reranker_dtype": retriever.reranker.dtype,
         "reranker_max_length": retriever.reranker.max_length,
-        "prefetch_limit": retriever.default_prefetch_limit,
-        "top_k": retriever.default_top_k,
+        "prefetch_limit": 15,
+        "top_k": 5,
+        "raw_timings": query_records,
     }
 
     out_path = ROOT_DIR / "eval" / "cache" / "default_e2e_latency.json"

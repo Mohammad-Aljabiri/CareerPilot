@@ -57,6 +57,8 @@ knowledge-base/qdrant_db/
 # Raw Heavy Datasets (> 100MB)
 knowledge-base/postings.csv
 *.csv
+!eval/spot_check_blind.csv
+!eval/spot_check_key.csv
 
 # Logs & OS
 *.log

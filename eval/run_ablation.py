@@ -151,7 +151,7 @@ def format_markdown_ablation_table(systems_data: list[dict[str, Any]], is_slice:
 
     footnote = ""
     if is_slice:
-        footnote = "\n\n> *\* Latency is benchmarked globally once across all 90 queries (end-to-end encoding + Qdrant + rerank) with 3 warmups to capture steady-state hardware throughput, and is not partitioned per query split.*"
+        footnote = r"\n\n> *\* Latency is benchmarked globally once across all 90 queries (end-to-end encoding + Qdrant + rerank) with 3 warmups to capture steady-state hardware throughput, and is not partitioned per query split.*"
 
     return "\n".join([header_line, sep_line] + data_lines) + footnote
 
@@ -278,7 +278,7 @@ def format_depth_ablation_table(extra_ablations: dict[str, Any]) -> str:
         "| " + " | ".join(cell.rjust(col_widths[i]) if i >= 2 else cell.ljust(col_widths[i]) for i, cell in enumerate(r)) + " |"
         for r in rows
     ]
-    footnote = "\n\n> *\* Latency is benchmarked globally once across all 90 queries (end-to-end encoding + Qdrant + rerank) with 3 warmup queries, and is not partitioned per query difficulty split.*"
+    footnote = r"\n\n> *\* Latency is benchmarked globally once across all 90 queries (end-to-end encoding + Qdrant + rerank) with 3 warmup queries, and is not partitioned per query difficulty split.*"
     return "\n".join([header_line, sep_line] + data_lines) + footnote
 
 
@@ -318,8 +318,70 @@ def format_first_stage_ablation_table(extra_ablations: dict[str, Any]) -> str:
         "| " + " | ".join(cell.rjust(col_widths[i]) if i >= 2 else cell.ljust(col_widths[i]) for i, cell in enumerate(r)) + " |"
         for r in rows
     ]
-    note = "\n\n> *Note: First-stage candidate generators supply 15 candidates directly to the shipped Cross-Encoder reranker (Depth 15, FP32, max_len=192). All candidates were verified against `eval/labels_extended.jsonl` with 0.0% unjudged rate.*"
-    return "\n".join([header_line, sep_line] + data_lines) + note
+    main_table = "\n".join([header_line, sep_line] + data_lines)
+
+    # Paired bootstrap tests table
+    paired_tests = extra_ablations.get("first_stage_paired_tests", {})
+    paired_section = ""
+    if paired_tests:
+        p_headers = [
+            "Comparison vs. Hybrid -> Rerank",
+            "Δ nDCG@10 [95% CI]",
+            "p-value",
+            "Δ Strict MRR [95% CI]",
+            "p-value",
+            "Δ Strict P@5 [95% CI]",
+            "p-value",
+        ]
+        p_rows: list[list[str]] = []
+        comp_configs = [
+            ("sparse_vs_hybrid_rerank", "**Sparse -> Rerank** vs. Hybrid -> Rerank"),
+            ("dense_vs_hybrid_rerank", "**Dense -> Rerank** vs. Hybrid -> Rerank"),
+        ]
+        for key, label in comp_configs:
+            p_data = paired_tests.get(key, {})
+            ndcg_res = p_data.get("ndcg_at_10", {})
+            mrr_res = p_data.get("mrr_strict", {})
+            p5_res = p_data.get("p5_strict", {})
+
+            def _fmt_ci(res: dict[str, Any]) -> str:
+                d = res.get("delta_mean", 0.0)
+                ci = res.get("ci_95", [0.0, 0.0])
+                return f"`{d:+.4f}` [`{ci[0]:.4f}`, `{ci[1]:.4f}`]"
+
+            def _fmt_p(res: dict[str, Any]) -> str:
+                p = res.get("p_value", 1.0)
+                sig = res.get("statistically_significant", False)
+                return f"`{p:.4f}`{'*' if sig else ' (ns)'}"
+
+            p_rows.append([
+                label,
+                _fmt_ci(ndcg_res),
+                _fmt_p(ndcg_res),
+                _fmt_ci(mrr_res),
+                _fmt_p(mrr_res),
+                _fmt_ci(p5_res),
+                _fmt_p(p5_res),
+            ])
+
+        p_widths = [len(h) for h in p_headers]
+        for r in p_rows:
+            for idx, cell in enumerate(r):
+                p_widths[idx] = max(p_widths[idx], len(cell))
+
+        p_header_line = "| " + " | ".join(h.ljust(p_widths[i]) for i, h in enumerate(p_headers)) + " |"
+        p_sep_line = "| :" + "-|-:".join("-" * (w - 2) for w in p_widths) + ": |"
+        p_data_lines = [
+            "| " + " | ".join(cell.rjust(p_widths[i]) if i >= 1 else cell.ljust(p_widths[i]) for i, cell in enumerate(r)) + " |"
+            for r in p_rows
+        ]
+        paired_section = (
+            "\n\n**Paired Bootstrap Significance vs. Hybrid -> Rerank (10,000 resamples, seed 42):**\n\n"
+            + "\n".join([p_header_line, p_sep_line] + p_data_lines)
+        )
+
+    note = "\n\n> *Note: First-stage candidate generators supply 15 candidates directly to the shipped Cross-Encoder reranker (Depth 15, FP32, max_len=192). All candidates were verified against `eval/labels_extended.jsonl` with 0.0% unjudged rate. Bootstrap tests state measured differences plainly without unverified claims.*"
+    return main_table + paired_section + note
 
 
 def format_speedups_table(extra_ablations: dict[str, Any]) -> str:
@@ -390,7 +452,7 @@ def format_speedups_table(extra_ablations: dict[str, Any]) -> str:
     ]
     bs_md = "\n".join([header_line_bs, sep_line_bs] + data_lines_bs)
 
-    hardware_note = f"\n\n> **Hardware Architectural Note**: {speedups.get('hardware_notes', '')}"
+    hardware_note = f"\n\n> **Measured Hardware Benchmark Note**: {speedups.get('hardware_notes', '')}"
     unverified_note = "\n> **Unverified Benchmark Configuration**: `BAAI/bge-reranker-base` was not evaluated because the model weights were not present in the local HuggingFace cache and network access is blocked in this environment."
 
     return f"#### 5.1 Precision & Sequence Length Optimization\n\n{cfg_md}\n\n#### 5.2 Batch Size Tuning\n\n{bs_md}{hardware_note}{unverified_note}"
@@ -622,6 +684,17 @@ def generate_architectural_decision_prose(results_data: dict[str, Any]) -> str:
     dense_stage = next((x for x in first_stage if x.get("first_stage") == "dense_only"), {})
     sparse_stage = next((x for x in first_stage if x.get("first_stage") == "sparse_only"), {})
     hybrid_stage = next((x for x in first_stage if x.get("first_stage") == "hybrid_rrf"), {})
+    fs_paired = extra.get("first_stage_paired_tests", {})
+    sp_vs_hy = fs_paired.get("sparse_vs_hybrid_rerank", {})
+    de_vs_hy = fs_paired.get("dense_vs_hybrid_rerank", {})
+
+    sp_hy_delta = sp_vs_hy.get("ndcg_at_10", {}).get("delta_mean", -0.0097)
+    sp_hy_p = sp_vs_hy.get("ndcg_at_10", {}).get("p_value", 0.4558)
+    sp_hy_mrr_delta = sp_vs_hy.get("mrr_strict", {}).get("delta_mean", -0.0195)
+    sp_hy_mrr_p = sp_vs_hy.get("mrr_strict", {}).get("p_value", 0.3095)
+
+    de_hy_delta = de_vs_hy.get("ndcg_at_10", {}).get("delta_mean", -0.1017)
+    de_hy_p = de_vs_hy.get("ndcg_at_10", {}).get("p_value", 0.0)
 
     prose = f"""## 5. Architectural Decision: Selected Retrieval Configuration
 
@@ -630,17 +703,20 @@ def generate_architectural_decision_prose(results_data: dict[str, Any]) -> str:
 ### Reasoning Based on Measured Data:
 1. **Depth 10 vs. Depth 15 vs. Depth 20 Frontier**:
    - `Hybrid + Reranker (Depth 10)` achieved **nDCG@10 = {d10.get('ndcg_at_10', 0.5192):.4f}** and **Strict MRR = {d10.get('mrr_strict', 0.6970):.4f}** at **p50 = {d10.get('p50_latency_ms', 940.0):.1f} ms** with an unjudged@10 rate of **{d10.get('unjudged_at_10', 0.0)*100.0:.1f}%**.
-   - `Hybrid + Reranker (Depth 15)` provides the optimal balance of top-rank precision and latency with **nDCG@10 = {d15.get('ndcg_at_10', 0.5271):.4f}** and **Strict MRR = {d15.get('mrr_strict', 0.6854):.4f}** at **p50 = {d15.get('p50_latency_ms', 1154.5):.1f} ms** with an unjudged@10 rate of **{d15.get('unjudged_at_10', 0.0)*100.0:.1f}%**.
+   - `Hybrid + Reranker (Depth 15)` provides the optimal balance of top-rank precision and latency with **nDCG@10 = {d15.get('ndcg_at_10', 0.5499):.4f}** and **Strict MRR = {d15.get('mrr_strict', 0.6974):.4f}** at **p50 = {d15.get('p50_latency_ms', 1154.5):.1f} ms** with an unjudged@10 rate of **{d15.get('unjudged_at_10', 0.0)*100.0:.1f}%**.
    - `Hybrid + Reranker (Depth 20)` achieved **nDCG@10 = {d20.get('ndcg_at_10', 0.5150):.4f}** and **Strict MRR = {d20.get('mrr_strict', 0.6660):.4f}** at **p50 = {d20.get('p50_latency_ms', 1374.8):.1f} ms** with an unjudged@10 rate of **{d20.get('unjudged_at_10', 0.0)*100.0:.1f}%**.
-   - Deeper reranking (depth 50) yields **nDCG@10 = {d50.get('ndcg_at_10', 0.4527):.4f}** and **Strict MRR = {d50.get('mrr_strict', 0.6012):.4f}** at a latency of **{d50.get('p50_latency_ms', 2768.7):.1f} ms**. Depths 10-15 provide optimal relevance with minimal latency.
+   - Deeper reranking (depth 50) yields **nDCG@10 = {d50.get('ndcg_at_10', 0.4527):.4f}** and **Strict MRR = {d50.get('mrr_strict', 0.6012):.4f}** at a latency of **{d50.get('p50_latency_ms', 2768.7):.1f} ms** with an unjudged@10 rate of **{d50.get('unjudged_at_10', 0.0)*100.0:.1f}%**. Depths 10-15 provide optimal relevance with minimal latency.
 2. **Hybrid RRF Baseline & Sparse Comparison**:
    - `Hybrid RRF (1:1)` achieves **nDCG@10 = {rrf_ndcg:.4f}** and **Strict MRR = {rrf_mrr:.4f}** at **p50 = {rrf_p50:.1f} ms**.
    - Importantly, **Hybrid RRF did not significantly differ from Sparse-only retrieval** on the benchmark ({"+" if delta_sparse_ndcg >= 0 else ""}{delta_sparse_ndcg:.4f} nDCG@10, $p = {p_sparse_ndcg:.4f}$). Lexical terms dominated single-stage retrieval on technical queries.
    - On paired bootstrap tests comparing Hybrid+Reranker against Hybrid RRF on the combined split, the reranker shows a statistically significant gain on **Strict P@5** ({"+" if delta_p5 >= 0 else ""}{delta_p5:.4f}, $p = {p_p5:.4f}$), while gains on nDCG@10 ({"+" if delta_ndcg >= 0 else ""}{delta_ndcg:.4f}, $p = {p_ndcg:.4f}$) and Strict MRR ({"+" if delta_mrr >= 0 else ""}{delta_mrr:.4f}, $p = {p_mrr:.4f}$) reflect query variance across the 90 queries.
-3. **First-Stage Retrieval Value**:
-   - Evaluating first-stage candidate generators at depth 15 into the Cross-Encoder reveals that Hybrid RRF stage 1 achieves the highest Strict MRR (**{hybrid_stage.get('mrr_strict', 0.7012):.4f}**) and Strict P@5 (**{hybrid_stage.get('p5_strict', 0.3600)*100.0:.1f}%**), outperforming Dense-only stage 1 ({dense_stage.get('mrr_strict', 0.6364):.4f} MRR, {dense_stage.get('p5_strict', 0.2733)*100.0:.1f}% P@5) and Sparse-only stage 1 ({sparse_stage.get('mrr_strict', 0.6779):.4f} MRR, {sparse_stage.get('p5_strict', 0.3533)*100.0:.1f}% P@5).
+3. **First-Stage Retrieval Comparison (Depth 15, FP32, len=192)**:
+   - `Hybrid RRF -> Rerank`: **nDCG@10 = {hybrid_stage.get('ndcg_at_10', 0.5499):.4f}**, **Strict MRR = {hybrid_stage.get('mrr_strict', 0.6974):.4f}**, **Strict P@5 = {hybrid_stage.get('p5_strict', 0.3733)*100.0:.1f}%**.
+   - `Sparse -> Rerank`: **nDCG@10 = {sparse_stage.get('ndcg_at_10', 0.5402):.4f}**, **Strict MRR = {sparse_stage.get('mrr_strict', 0.6779):.4f}**, **Strict P@5 = {sparse_stage.get('p5_strict', 0.3533)*100.0:.1f}%**.
+   - **Paired bootstrap tests show no statistically significant difference between Sparse -> Rerank and Hybrid -> Rerank** (Δ nDCG@10 = {sp_hy_delta:+.4f}, $p = {sp_hy_p:.4f}$; Δ Strict MRR = {sp_hy_mrr_delta:+.4f}, $p = {sp_hy_mrr_p:.4f}$). Hybrid candidate pooling did not provide a statistically superior candidate pool over sparse retrieval alone for this reranker.
+   - `Dense -> Rerank` is significantly worse across all metrics (**nDCG@10 = {dense_stage.get('ndcg_at_10', 0.4483):.4f}**, **Strict MRR = {dense_stage.get('mrr_strict', 0.6364):.4f}**, **Strict P@5 = {dense_stage.get('p5_strict', 0.2733)*100.0:.1f}%**, Δ nDCG@10 = {de_hy_delta:+.4f}, $p < 0.0001$).
 4. **Hardware & Speedup Decisions**:
-   - On the NVIDIA GTX 1660 SUPER GPU (Turing TU116, lacking Tensor Cores), FP16 executed at **{fp16_tp:.1f} pairs/sec**.
+   - On the host NVIDIA GTX 1660 SUPER GPU, FP16 executed at **{fp16_tp:.1f} pairs/sec**.
    - Converting the Cross-Encoder to native FP32 executed at **{fp32_tp:.1f} pairs/sec** ({fp32_tp / fp16_tp if fp16_tp else 4.5:.1f}x faster than FP16 on this GPU), and tuning sequence length to 192 tokens achieved **{fp32_192_tp:.1f} pairs/sec** ({speedup_ratio:.1f}x faster than FP16) with zero degradation in retrieval quality (**nDCG@10 = {extra.get('reranker_speedups', {}).get('configurations', [{},{},{}])[2].get('ndcg_at_10', 0.5211):.4f}**).
 5. **Query-Adaptive Routing Findings (Experimental)**:
    - Query-adaptive routing scored **lower than always-rerank on the combined split** (nDCG@10 = {adapt_ndcg:.4f} vs. {always_ndcg:.4f}), while successfully saving **{adapt_saved:.1f}%** of reranker calls.

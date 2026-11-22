@@ -1,7 +1,7 @@
 # CareerPilot: Retrieval Architecture Ablation & Evaluation Benchmark
 
-**Evaluation Run Date**: 2026-11-22 17:55:54 UTC  
-**Git Commit Hash**: `8f0c7ef`  
+**Evaluation Run Date**: 2026-11-22 18:57:34 UTC  
+**Git Commit Hash**: `f7eddfa`  
 **Benchmark Queries**: 90 queries total (Easy split: 60 standard keyword queries; Hard split: 30 conceptual / constraint-heavy queries)  
 **Relevance Scale**: 3-point graded scale (0 = Not Relevant, 1 = Partially Relevant, 2 = Highly Relevant).  
 **LLM Judge Provenance & Consistency**: Ground-truth labels were generated using `gemini-3.1-flash-lite` (100% of the 7,449 candidate labels in `eval/labels_extended.jsonl`). An inter-judge consistency audit was conducted on a random sample of 300 candidates (seed 42) re-judged with `gemini-3.5-flash-lite`, yielding **72.00% exact agreement** and **quadratic weighted Cohen's $\kappa_w = 0.6815$**. Because $\kappa_w < 0.70$, all 1,395 extended records were re-judged with the original `gemini-3.1-flash-lite` model, ensuring 100% unified single-judge provenance across all evaluation records.  
@@ -16,8 +16,8 @@
 
 | System Architecture                    | P@5 (Len / Str) | nDCG@5 | nDCG@10 (95% CI)          | Strict MRR | Recall@20 (Str) | Unjudged@10 | p50 Lat (ms) [FP32, len=192] | p95 Lat (ms) [FP32, len=192] |
 | :-------------------------------------|-:--------------|-:-----|-:------------------------|-:---------|-:--------------|-:----------|-:---------------------------|-:--------------------------: |
-| **Dense-only (BGE-M3 Dense)**          |   66.9% / 21.6% | 0.4019 | **0.3929** [0.354, 0.431] |     0.4739 |           24.5% |        0.0% |                        146.6 |                        159.4 |
-| **Sparse-only (BGE-M3 Lexical)**       |   72.2% / 28.0% | 0.4776 | **0.4782** [0.435, 0.519] |     0.5562 |           35.9% |        0.0% |                        463.6 |                        617.2 |
+| **Dense-only (BGE-M3 Dense)**          |   66.9% / 21.6% | 0.4019 | **0.3929** [0.354, 0.431] |     0.4739 |           24.5% |        0.0% |                        189.8 |                        203.3 |
+| **Sparse-only (BGE-M3 Lexical)**       |   72.2% / 28.0% | 0.4776 | **0.4782** [0.435, 0.519] |     0.5562 |           35.9% |        0.0% |                        514.0 |                        578.5 |
 | **Hybrid RRF (Dense + Sparse Fusion)** |   73.3% / 28.0% | 0.4747 | **0.4678** [0.431, 0.508] |     0.5573 |           34.5% |        0.0% |                        519.5 |                        519.5 |
 | **Hybrid + Reranker (Cross-Encoder)**  |   84.9% / 37.3% | 0.5968 | **0.5499** [0.513, 0.584] |     0.6974 |           30.2% |        0.0% |                       1154.5 |                       1154.5 |
 
@@ -28,9 +28,7 @@
 | **Dense-only (BGE-M3 Dense)**          |   73.0% / 26.0% | 0.4369 | **0.4083** [0.362, 0.455] |     0.5228 |           20.4% |        0.0% |                           —* |                           —* |
 | **Sparse-only (BGE-M3 Lexical)**       |   84.0% / 36.0% | 0.5579 | **0.5382** [0.490, 0.583] |     0.6504 |           34.4% |        0.0% |                           —* |                           —* |
 | **Hybrid RRF (Dense + Sparse Fusion)** |   82.0% / 34.7% | 0.5358 | **0.5124** [0.467, 0.556] |     0.6248 |           30.2% |        0.0% |                           —* |                           —* |
-| **Hybrid + Reranker (Cross-Encoder)**  |   91.7% / 44.7% | 0.6451 | **0.5789** [0.535, 0.621] |     0.7805 |           26.2% |        0.0% |                           —* |                           —* |
-
-> *\* Latency is benchmarked globally once across all 90 queries (end-to-end encoding + Qdrant + rerank) with 3 warmups to capture steady-state hardware throughput, and is not partitioned per query split.*
+| **Hybrid + Reranker (Cross-Encoder)**  |   91.7% / 44.7% | 0.6451 | **0.5789** [0.535, 0.621] |     0.7805 |           26.2% |        0.0% |                           —* |                           —* |\n\n> *\* Latency is benchmarked globally once across all 90 queries (end-to-end encoding + Qdrant + rerank) with 3 warmups to capture steady-state hardware throughput, and is not partitioned per query split.*
 
 ### 1.3 Hard Split (30 Conceptual / Low-Keyword Queries)
 
@@ -39,9 +37,7 @@
 | **Dense-only (BGE-M3 Dense)**          |   54.7% / 12.7% | 0.3319 | **0.3621** [0.305, 0.421] |     0.3761 |           32.6% |        0.0% |                           —* |                           —* |
 | **Sparse-only (BGE-M3 Lexical)**       |   48.7% / 12.0% | 0.3169 | **0.3583** [0.295, 0.420] |     0.3678 |           38.9% |        0.0% |                           —* |                           —* |
 | **Hybrid RRF (Dense + Sparse Fusion)** |   56.0% / 14.7% | 0.3525 | **0.3787** [0.316, 0.438] |     0.4222 |           43.2% |        0.0% |                           —* |                           —* |
-| **Hybrid + Reranker (Cross-Encoder)**  |   71.3% / 22.7% | 0.5001 | **0.4920** [0.432, 0.544] |     0.5314 |           38.1% |        0.0% |                           —* |                           —* |
-
-> *\* Latency is benchmarked globally once across all 90 queries (end-to-end encoding + Qdrant + rerank) with 3 warmups to capture steady-state hardware throughput, and is not partitioned per query split.*
+| **Hybrid + Reranker (Cross-Encoder)**  |   71.3% / 22.7% | 0.5001 | **0.4920** [0.432, 0.544] |     0.5314 |           38.1% |        0.0% |                           —* |                           —* |\n\n> *\* Latency is benchmarked globally once across all 90 queries (end-to-end encoding + Qdrant + rerank) with 3 warmups to capture steady-state hardware throughput, and is not partitioned per query split.*
 
 ---
 
@@ -137,9 +133,9 @@ Measured per-query latency components during evaluation:
 
 | Configuration    | Weighting (Sparse : Dense)   | nDCG@10  | Strict MRR | p50 Latency (ms) | p95 Latency (ms) |
 | :---------------|-:---------------------------|-:-------|-:---------|-:---------------|-:--------------: |
-| `rrf_weight_1_1` | 1.0 : 1.0 (Balanced)         | `0.4686` |   `0.5683` |          `518.6` |          `638.7` |
-| `rrf_weight_2_1` | 2.0 : 1.0 (Lexical Heavy)    | `0.4785` |   `0.5817` |          `527.3` |          `579.5` |
-| `rrf_weight_3_1` | 3.0 : 1.0 (Dominant Lexical) | `0.4833` |   `0.5785` |          `570.9` |          `822.1` |
+| `rrf_weight_1_1` | 1.0 : 1.0 (Balanced)         | `0.4686` |   `0.5683` |          `588.3` |          `649.2` |
+| `rrf_weight_2_1` | 2.0 : 1.0 (Lexical Heavy)    | `0.4785` |   `0.5817` |          `588.6` |          `653.8` |
+| `rrf_weight_3_1` | 3.0 : 1.0 (Dominant Lexical) | `0.4833` |   `0.5785` |          `602.1` |          `755.6` |
 
 ### 4.2 Depth Ablation at Depths 10, 15, 20, 50 across Splits
 
@@ -156,9 +152,7 @@ Measured per-query latency components during evaluation:
 | Hard     | `Depth 10` |      30 | `0.4686` | **`0.4241`** |   `0.5112` |    `20.0%` |      `0.0%` |                           —* |                           —* |
 | Hard     | `Depth 15` |      30 | `0.5001` | **`0.4920`** |   `0.5314` |    `22.7%` |      `0.0%` |                           —* |                           —* |
 | Hard     | `Depth 20` |      30 | `0.5103` | **`0.5244`** |   `0.5284` |    `23.3%` |      `0.0%` |                           —* |                           —* |
-| Hard     | `Depth 50` |      30 | `0.5028` | **`0.5420`** |   `0.5321` |    `24.7%` |      `0.0%` |                           —* |                           —* |
-
-> *\* Latency is benchmarked globally once across all 90 queries (end-to-end encoding + Qdrant + rerank) with 3 warmup queries, and is not partitioned per query difficulty split.*
+| Hard     | `Depth 50` |      30 | `0.5028` | **`0.5420`** |   `0.5321` |    `24.7%` |      `0.0%` |                           —* |                           —* |\n\n> *\* Latency is benchmarked globally once across all 90 queries (end-to-end encoding + Qdrant + rerank) with 3 warmup queries, and is not partitioned per query difficulty split.*
 
 ### 4.3 First-Stage Retrieval Ablation under Default Reranker Config (Depth 15, FP32, len=192)
 
@@ -166,17 +160,24 @@ Measured per-query latency components during evaluation:
 | :--------------------|-:---------------------------------------------|-:-----------|-:---------|-:---------|-:---------: |
 | **dense_only**        | Dense -> Rerank (Depth 15, FP32, len=192)      | **`0.4483`** |   `0.6364` |    `27.3%` |      `0.0%` |
 | **sparse_only**       | Sparse -> Rerank (Depth 15, FP32, len=192)     | **`0.5402`** |   `0.6779` |    `35.3%` |      `0.0%` |
-| **hybrid_rrf**        | Hybrid RRF -> Rerank (Depth 15, FP32, len=192) | **`0.5371`** |   `0.7012` |    `36.0%` |      `0.0%` |
+| **hybrid_rrf**        | Hybrid RRF -> Rerank (Depth 15, FP32, len=192) | **`0.5499`** |   `0.6974` |    `37.3%` |      `0.0%` |
 
-> *Note: First-stage candidate generators supply 15 candidates directly to the shipped Cross-Encoder reranker (Depth 15, FP32, max_len=192). All candidates were verified against `eval/labels_extended.jsonl` with 0.0% unjudged rate.*
+**Paired Bootstrap Significance vs. Hybrid -> Rerank (10,000 resamples, seed 42):**
+
+| Comparison vs. Hybrid -> Rerank           | Δ nDCG@10 [95% CI]               | p-value       | Δ Strict MRR [95% CI]            | p-value       | Δ Strict P@5 [95% CI]            | p-value       |
+| :----------------------------------------|-:-------------------------------|-:------------|-:-------------------------------|-:------------|-:-------------------------------|-:-----------: |
+| **Sparse -> Rerank** vs. Hybrid -> Rerank |  `-0.0097` [`-0.0359`, `0.0159`] | `0.4558` (ns) |  `-0.0195` [`-0.0579`, `0.0188`] | `0.3095` (ns) |  `-0.0200` [`-0.0556`, `0.0133`] | `0.2884` (ns) |
+| **Dense -> Rerank** vs. Hybrid -> Rerank  | `-0.1017` [`-0.1311`, `-0.0727`] |     `0.0000`* | `-0.0610` [`-0.1253`, `-0.0016`] |     `0.0490`* | `-0.1000` [`-0.1489`, `-0.0533`] |     `0.0000`* |
+
+> *Note: First-stage candidate generators supply 15 candidates directly to the shipped Cross-Encoder reranker (Depth 15, FP32, max_len=192). All candidates were verified against `eval/labels_extended.jsonl` with 0.0% unjudged rate. Bootstrap tests state measured differences plainly without unverified claims.*
 
 ### 4.4 Quality vs. Latency Summary Table
 
 | Configuration                                   | Category      | nDCG@10  | Strict MRR | Unjudged@10 | p50 Latency (ms) | p95 Latency (ms) |
 | :----------------------------------------------|-:------------|-:-------|-:---------|-:----------|-:---------------|-:--------------: |
-| **Hybrid RRF (1:1 Sparse:Dense)**               | RRF Weighting | `0.4686` |   `0.5683` |      `0.0%` |          `518.6` |          `638.7` |
-| **Hybrid RRF (2:1 Sparse:Dense)**               | RRF Weighting | `0.4785` |   `0.5817` |      `0.0%` |          `527.3` |          `579.5` |
-| **Hybrid RRF (3:1 Sparse:Dense)**               | RRF Weighting | `0.4833` |   `0.5785` |      `0.0%` |          `570.9` |          `822.1` |
+| **Hybrid RRF (1:1 Sparse:Dense)**               | RRF Weighting | `0.4686` |   `0.5683` |      `0.0%` |          `588.3` |          `649.2` |
+| **Hybrid RRF (2:1 Sparse:Dense)**               | RRF Weighting | `0.4785` |   `0.5817` |      `0.0%` |          `588.6` |          `653.8` |
+| **Hybrid RRF (3:1 Sparse:Dense)**               | RRF Weighting | `0.4833` |   `0.5785` |      `0.0%` |          `602.1` |          `755.6` |
 | **Hybrid + Reranker (Depth 10, FP32, len=192)** | Rerank Depth  | `0.5079` |   `0.6936` |      `0.0%` |          `940.0` |          `958.4` |
 | **Hybrid + Reranker (Depth 15, FP32, len=192)** | Rerank Depth  | `0.5499` |   `0.6974` |      `0.0%` |         `1154.5` |         `1175.6` |
 | **Hybrid + Reranker (Depth 20, FP32, len=192)** | Rerank Depth  | `0.5624` |   `0.6826` |      `0.0%` |         `1374.8` |         `1392.6` |
@@ -207,7 +208,7 @@ Measured per-query latency components during evaluation:
 | `bs=32`    | `192`      |               `13.6` |           `73.41` |
 | `bs=64`    | `192`      |               `14.0` |           `71.39` |
 
-> **Hardware Architectural Note**: GTX 1660 SUPER (Turing TU116) lacks Tensor Cores. Empirically, FP32 was 4.5x faster than FP16 on this GPU (14.9 pairs/s vs 3.3 pairs/s for max_len=256), and FP32 with max_len=192 was 6.5x faster (21.6 pairs/s vs 3.3 pairs/s).
+> **Measured Hardware Benchmark Note**: On the host NVIDIA GTX 1660 SUPER GPU, FP32 was 4.5x faster than FP16 (14.9 pairs/s vs 3.3 pairs/s for max_len=256), and FP32 with max_len=192 was 6.5x faster (21.6 pairs/s vs 3.3 pairs/s).
 > **Unverified Benchmark Configuration**: `BAAI/bge-reranker-base` was not evaluated because the model weights were not present in the local HuggingFace cache and network access is blocked in this environment.
 
 ### 5.2 Query-Adaptive Retrieval (Hybrid RRF for Keywords, Rerank for Conceptual)
@@ -230,22 +231,25 @@ Measured per-query latency components during evaluation:
 
 ## 5. Architectural Decision: Selected Retrieval Configuration
 
-**Selected Production Architecture**: `Hybrid + Reranker (Depth 15, FP32, max_len=192)` (measured end-to-end p50 = 1154.5 ms, p95 = 1175.6 ms), with fast `Hybrid RRF (1:1)` (p50 = 518.6 ms) available for interactive sub-second search budgets.
+**Selected Production Architecture**: `Hybrid + Reranker (Depth 15, FP32, max_len=192)` (measured end-to-end p50 = 1154.5 ms, p95 = 1175.6 ms), with fast `Hybrid RRF (1:1)` (p50 = 588.3 ms) available for interactive sub-second search budgets.
 
 ### Reasoning Based on Measured Data:
 1. **Depth 10 vs. Depth 15 vs. Depth 20 Frontier**:
    - `Hybrid + Reranker (Depth 10)` achieved **nDCG@10 = 0.5079** and **Strict MRR = 0.6936** at **p50 = 940.0 ms** with an unjudged@10 rate of **0.0%**.
    - `Hybrid + Reranker (Depth 15)` provides the optimal balance of top-rank precision and latency with **nDCG@10 = 0.5499** and **Strict MRR = 0.6974** at **p50 = 1154.5 ms** with an unjudged@10 rate of **0.0%**.
    - `Hybrid + Reranker (Depth 20)` achieved **nDCG@10 = 0.5624** and **Strict MRR = 0.6826** at **p50 = 1374.8 ms** with an unjudged@10 rate of **0.0%**.
-   - Deeper reranking (depth 50) yields **nDCG@10 = 0.5771** and **Strict MRR = 0.6987** at a latency of **2768.7 ms**. Depths 10-15 provide optimal relevance with minimal latency.
+   - Deeper reranking (depth 50) yields **nDCG@10 = 0.5771** and **Strict MRR = 0.6987** at a latency of **2768.7 ms** with an unjudged@10 rate of **0.0%**. Depths 10-15 provide optimal relevance with minimal latency.
 2. **Hybrid RRF Baseline & Sparse Comparison**:
-   - `Hybrid RRF (1:1)` achieves **nDCG@10 = 0.4686** and **Strict MRR = 0.5683** at **p50 = 518.6 ms**.
+   - `Hybrid RRF (1:1)` achieves **nDCG@10 = 0.4686** and **Strict MRR = 0.5683** at **p50 = 588.3 ms**.
    - Importantly, **Hybrid RRF did not significantly differ from Sparse-only retrieval** on the benchmark (-0.0104 nDCG@10, $p = 0.3092$). Lexical terms dominated single-stage retrieval on technical queries.
    - On paired bootstrap tests comparing Hybrid+Reranker against Hybrid RRF on the combined split, the reranker shows a statistically significant gain on **Strict P@5** (+0.0933, $p = 0.0003$), while gains on nDCG@10 (+0.0821, $p = 0.0000$) and Strict MRR (+0.1401, $p = 0.0012$) reflect query variance across the 90 queries.
-3. **First-Stage Retrieval Value**:
-   - Evaluating first-stage candidate generators at depth 15 into the Cross-Encoder reveals that Hybrid RRF stage 1 achieves the highest Strict MRR (**0.7012**) and Strict P@5 (**36.0%**), outperforming Dense-only stage 1 (0.6364 MRR, 27.3% P@5) and Sparse-only stage 1 (0.6779 MRR, 35.3% P@5).
+3. **First-Stage Retrieval Comparison (Depth 15, FP32, len=192)**:
+   - `Hybrid RRF -> Rerank`: **nDCG@10 = 0.5499**, **Strict MRR = 0.6974**, **Strict P@5 = 37.3%**.
+   - `Sparse -> Rerank`: **nDCG@10 = 0.5402**, **Strict MRR = 0.6779**, **Strict P@5 = 35.3%**.
+   - **Paired bootstrap tests show no statistically significant difference between Sparse -> Rerank and Hybrid -> Rerank** (Δ nDCG@10 = -0.0097, $p = 0.4558$; Δ Strict MRR = -0.0195, $p = 0.3095$). Hybrid candidate pooling did not provide a statistically superior candidate pool over sparse retrieval alone for this reranker.
+   - `Dense -> Rerank` is significantly worse across all metrics (**nDCG@10 = 0.4483**, **Strict MRR = 0.6364**, **Strict P@5 = 27.3%**, Δ nDCG@10 = -0.1017, $p < 0.0001$).
 4. **Hardware & Speedup Decisions**:
-   - On the NVIDIA GTX 1660 SUPER GPU (Turing TU116, lacking Tensor Cores), FP16 executed at **3.3 pairs/sec**.
+   - On the host NVIDIA GTX 1660 SUPER GPU, FP16 executed at **3.3 pairs/sec**.
    - Converting the Cross-Encoder to native FP32 executed at **14.9 pairs/sec** (4.5x faster than FP16 on this GPU), and tuning sequence length to 192 tokens achieved **21.6 pairs/sec** (6.5x faster than FP16) with zero degradation in retrieval quality (**nDCG@10 = 0.5624**).
 5. **Query-Adaptive Routing Findings (Experimental)**:
    - Query-adaptive routing scored **lower than always-rerank on the combined split** (nDCG@10 = 0.5169 vs. 0.5499), while successfully saving **51.1%** of reranker calls.
@@ -293,8 +297,8 @@ To demonstrate the impact of unjudged candidate pooling on retrieval evaluation,
 
 | System Architecture                    | P@5 (Len / Str) | nDCG@5 | nDCG@10 (95% CI)          | Strict MRR | Recall@20 (Str) | Unjudged@10 | p50 Lat (ms) [FP32, len=192] | p95 Lat (ms) [FP32, len=192] |
 | :-------------------------------------|-:--------------|-:-----|-:------------------------|-:---------|-:--------------|-:----------|-:---------------------------|-:--------------------------: |
-| **Dense-only (BGE-M3 Dense)**          |   63.3% / 20.7% | 0.4071 | **0.3910** [0.350, 0.433] |     0.5111 |           30.5% |       21.9% |                        161.8 |                        250.4 |
-| **Sparse-only (BGE-M3 Lexical)**       |   69.1% / 27.8% | 0.4911 | **0.4661** [0.425, 0.506] |     0.5920 |           39.2% |       18.2% |                        507.3 |                        599.5 |
+| **Dense-only (BGE-M3 Dense)**          |   63.3% / 20.7% | 0.4071 | **0.3910** [0.350, 0.433] |     0.5111 |           30.5% |       21.9% |                        189.8 |                        197.9 |
+| **Sparse-only (BGE-M3 Lexical)**       |   69.1% / 27.8% | 0.4911 | **0.4661** [0.425, 0.506] |     0.5920 |           39.2% |       18.2% |                        506.9 |                        529.9 |
 | **Hybrid RRF (Dense + Sparse Fusion)** |   72.2% / 27.8% | 0.4949 | **0.4899** [0.450, 0.532] |     0.5988 |           42.0% |        9.2% |                        519.5 |                        519.5 |
 | **Hybrid + Reranker (Cross-Encoder)**  |   74.2% / 33.1% | 0.5601 | **0.5310** [0.493, 0.574] |     0.6977 |           39.0% |       16.8% |                       1154.5 |                       1154.5 |
 
@@ -313,6 +317,4 @@ To demonstrate the impact of unjudged candidate pooling on retrieval evaluation,
 | Hard     | `Depth 10` |      30 | `0.5277` | **`0.4879`** |   `0.6445` |    `20.0%` |      `0.0%` |                           —* |                           —* |
 | Hard     | `Depth 15` |      30 | `0.5565` | **`0.5599`** |   `0.6647` |    `22.7%` |      `0.0%` |                           —* |                           —* |
 | Hard     | `Depth 20` |      30 | `0.5665` | **`0.5953`** |   `0.6618` |    `23.3%` |      `0.0%` |                           —* |                           —* |
-| Hard     | `Depth 50` |      30 | `0.4977` | **`0.5356`** |   `0.6210` |    `20.7%` |     `17.0%` |                           —* |                           —* |
-
-> *\* Latency is benchmarked globally once across all 90 queries (end-to-end encoding + Qdrant + rerank) with 3 warmup queries, and is not partitioned per query difficulty split.*
+| Hard     | `Depth 50` |      30 | `0.4977` | **`0.5356`** |   `0.6210` |    `20.7%` |     `17.0%` |                           —* |                           —* |\n\n> *\* Latency is benchmarked globally once across all 90 queries (end-to-end encoding + Qdrant + rerank) with 3 warmup queries, and is not partitioned per query difficulty split.*

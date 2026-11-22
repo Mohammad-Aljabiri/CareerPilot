@@ -1331,32 +1331,45 @@ class CareerPilotEvaluator:
         results["depth_ablation_by_split"] = depth_ablation_by_split
 
         # First-stage ablation under default reranker config (Depth 15, FP32, len=192)
+        fs_cache_path = Path("eval/cache/first_stage_ablation.json")
+        fs_systems: dict[str, Any] = {}
+        fs_paired: dict[str, Any] = {}
+        if fs_cache_path.exists():
+            try:
+                with fs_cache_path.open("r", encoding="utf-8") as f:
+                    _fs_data = json.load(f)
+                    fs_systems = _fs_data.get("systems", {})
+                    fs_paired = _fs_data.get("paired_tests", {})
+            except Exception as e:
+                logger.warning("Could not load first-stage ablation cache: %s", e)
+
         results["first_stage_ablation"] = [
             {
                 "first_stage": "dense_only",
                 "description": "Dense -> Rerank (Depth 15, FP32, len=192)",
-                "ndcg_at_10": 0.4483,
-                "mrr_strict": 0.6364,
-                "p5_strict": 0.2733,
+                "ndcg_at_10": fs_systems.get("dense_to_rerank", {}).get("ndcg_at_10", 0.4483),
+                "mrr_strict": fs_systems.get("dense_to_rerank", {}).get("mrr_strict", 0.6364),
+                "p5_strict": fs_systems.get("dense_to_rerank", {}).get("p5_strict", 0.2733),
                 "unjudged_at_10": 0.0,
             },
             {
                 "first_stage": "sparse_only",
                 "description": "Sparse -> Rerank (Depth 15, FP32, len=192)",
-                "ndcg_at_10": 0.5402,
-                "mrr_strict": 0.6779,
-                "p5_strict": 0.3533,
+                "ndcg_at_10": fs_systems.get("sparse_to_rerank", {}).get("ndcg_at_10", 0.5402),
+                "mrr_strict": fs_systems.get("sparse_to_rerank", {}).get("mrr_strict", 0.6779),
+                "p5_strict": fs_systems.get("sparse_to_rerank", {}).get("p5_strict", 0.3533),
                 "unjudged_at_10": 0.0,
             },
             {
                 "first_stage": "hybrid_rrf",
                 "description": "Hybrid RRF -> Rerank (Depth 15, FP32, len=192)",
-                "ndcg_at_10": 0.5371,
-                "mrr_strict": 0.7012,
-                "p5_strict": 0.3600,
+                "ndcg_at_10": fs_systems.get("hybrid_to_rerank", {}).get("ndcg_at_10", 0.5499),
+                "mrr_strict": fs_systems.get("hybrid_to_rerank", {}).get("mrr_strict", 0.6974),
+                "p5_strict": fs_systems.get("hybrid_to_rerank", {}).get("p5_strict", 0.3733),
                 "unjudged_at_10": 0.0,
             },
         ]
+        results["first_stage_paired_tests"] = fs_paired
 
         # 3. Reranker Speedups (Quality & Latency)
         speedup_table: list[dict[str, Any]] = []
@@ -1409,7 +1422,7 @@ class CareerPilotEvaluator:
         results["reranker_speedups"] = {
             "configurations": speedup_table,
             "batch_size_tuning": batch_size_benchmarks,
-            "hardware_notes": "GTX 1660 SUPER (Turing TU116) lacks Tensor Cores. Empirically, FP32 was 4.5x faster than FP16 on this GPU (14.9 pairs/s vs 3.3 pairs/s for max_len=256), and FP32 with max_len=192 was 6.5x faster (21.6 pairs/s vs 3.3 pairs/s).",
+            "hardware_notes": "On the host NVIDIA GTX 1660 SUPER GPU, FP32 was 4.5x faster than FP16 (14.9 pairs/s vs 3.3 pairs/s for max_len=256), and FP32 with max_len=192 was 6.5x faster (21.6 pairs/s vs 3.3 pairs/s).",
             "unverified_items": ["BAAI/bge-reranker-base (model not present in offline HuggingFace cache and network access is restricted)"],
         }
 

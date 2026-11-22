@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-11-22 17:55:54 UTC",
-  "git_commit": "8f0c7ef",
+  "timestamp": "2026-11-22 18:25:42 UTC",
+  "git_commit": "f7eddfa",
   "total_queries": 90,
   "default_retrieval_config": "hybrid_reranker (depth 15, FP32, max_len=192)",
   "config_reasoning": "Selected hybrid_reranker (depth 15, FP32, max_len=192). Measured data indicates depth 15 achieves nDCG@10 = 0.5499 and Strict MRR = 0.6974 at 1,154.5 ms p50 end-to-end, while FP32 with sequence length 192 delivers a 6.5x speedup over FP16 on the GTX 1660 SUPER. For sub-second interactive search, Hybrid RRF (1:1) achieves 0.4897 nDCG@10 at ~518 ms p50.",
@@ -28,8 +28,8 @@
       "recall_at_5": 0.261,
       "mrr": 0.4739,
       "ndcg_at_10": 0.3929,
-      "p50_latency_ms": 146.63,
-      "p95_latency_ms": 159.39,
+      "p50_latency_ms": 147.49,
+      "p95_latency_ms": 162.73,
       "total_queries": 90,
       "mean_p5_lenient": 0.6689,
       "mean_p5_strict": 0.2156,
@@ -80,8 +80,8 @@
       "recall_at_5": 0.2964,
       "mrr": 0.5562,
       "ndcg_at_10": 0.4782,
-      "p50_latency_ms": 463.6,
-      "p95_latency_ms": 617.2,
+      "p50_latency_ms": 464.26,
+      "p95_latency_ms": 498.16,
       "total_queries": 90,
       "mean_p5_lenient": 0.7222,
       "mean_p5_strict": 0.28,
@@ -247,8 +247,8 @@
           "recall_at_5": 0.261,
           "mrr": 0.4739,
           "ndcg_at_10": 0.3929,
-          "p50_latency_ms": 146.63,
-          "p95_latency_ms": 159.39,
+          "p50_latency_ms": 147.49,
+          "p95_latency_ms": 162.73,
           "total_queries": 90,
           "mean_p5_lenient": 0.6689,
           "mean_p5_strict": 0.2156,
@@ -299,8 +299,8 @@
           "recall_at_5": 0.2964,
           "mrr": 0.5562,
           "ndcg_at_10": 0.4782,
-          "p50_latency_ms": 463.6,
-          "p95_latency_ms": 617.2,
+          "p50_latency_ms": 464.26,
+          "p95_latency_ms": 498.16,
           "total_queries": 90,
           "mean_p5_lenient": 0.7222,
           "mean_p5_strict": 0.28,
@@ -728,8 +728,8 @@
           "recall_at_5": 0.2178,
           "mrr": 0.5228,
           "ndcg_at_10": 0.4083,
-          "p50_latency_ms": 146.1,
-          "p95_latency_ms": 151.91,
+          "p50_latency_ms": 147.59,
+          "p95_latency_ms": 160.2,
           "total_queries": 60,
           "mean_p5_lenient": 0.73,
           "mean_p5_strict": 0.26,
@@ -780,8 +780,8 @@
           "recall_at_5": 0.2759,
           "mrr": 0.6504,
           "ndcg_at_10": 0.5382,
-          "p50_latency_ms": 457.08,
-          "p95_latency_ms": 489.53,
+          "p50_latency_ms": 461.5,
+          "p95_latency_ms": 489.15,
           "total_queries": 60,
           "mean_p5_lenient": 0.84,
           "mean_p5_strict": 0.36,
@@ -1209,8 +1209,8 @@
           "recall_at_5": 0.3473,
           "mrr": 0.3761,
           "ndcg_at_10": 0.3621,
-          "p50_latency_ms": 147.37,
-          "p95_latency_ms": 160.28,
+          "p50_latency_ms": 146.71,
+          "p95_latency_ms": 165.13,
           "total_queries": 30,
           "mean_p5_lenient": 0.5467,
           "mean_p5_strict": 0.1267,
@@ -1261,8 +1261,8 @@
           "recall_at_5": 0.3373,
           "mrr": 0.3678,
           "ndcg_at_10": 0.3583,
-          "p50_latency_ms": 497.63,
-          "p95_latency_ms": 650.99,
+          "p50_latency_ms": 471.62,
+          "p95_latency_ms": 503.55,
           "total_queries": 30,
           "mean_p5_lenient": 0.4867,
           "mean_p5_strict": 0.12,
@@ -1950,8 +1950,8 @@
       "category": "RRF Weighting",
       "ndcg_at_10": 0.4686,
       "mrr_strict": 0.5683,
-      "p50_latency_ms": 518.57,
-      "p95_latency_ms": 638.72
+      "p50_latency_ms": 521.77,
+      "p95_latency_ms": 555.31
     },
     "rrf_weight_2_1": {
       "config_id": "rrf_weight_2_1",
@@ -1959,8 +1959,8 @@
       "category": "RRF Weighting",
       "ndcg_at_10": 0.4785,
       "mrr_strict": 0.5817,
-      "p50_latency_ms": 527.3,
-      "p95_latency_ms": 579.48
+      "p50_latency_ms": 523.15,
+      "p95_latency_ms": 574.73
     },
     "rrf_weight_3_1": {
       "config_id": "rrf_weight_3_1",
@@ -1968,8 +1968,8 @@
       "category": "RRF Weighting",
       "ndcg_at_10": 0.4833,
       "mrr_strict": 0.5785,
-      "p50_latency_ms": 570.93,
-      "p95_latency_ms": 822.14
+      "p50_latency_ms": 520.51,
+      "p95_latency_ms": 556.56
     },
     "rerank_depth_10": {
       "config_id": "rerank_depth_10",
@@ -2183,12 +2183,78 @@
       {
         "first_stage": "hybrid_rrf",
         "description": "Hybrid RRF -> Rerank (Depth 15, FP32, len=192)",
-        "ndcg_at_10": 0.5371,
-        "mrr_strict": 0.7012,
-        "p5_strict": 0.36,
+        "ndcg_at_10": 0.5499,
+        "mrr_strict": 0.6974,
+        "p5_strict": 0.3733,
         "unjudged_at_10": 0.0
       }
     ],
+    "first_stage_paired_tests": {
+      "sparse_vs_hybrid_rerank": {
+        "ndcg_at_10": {
+          "delta_mean": -0.0097,
+          "ci_95": [
+            -0.0359,
+            0.0159
+          ],
+          "p_value": 0.4558,
+          "statistically_significant": false,
+          "note": "Uncorrected for multiple comparisons"
+        },
+        "mrr_strict": {
+          "delta_mean": -0.0195,
+          "ci_95": [
+            -0.0579,
+            0.0188
+          ],
+          "p_value": 0.3095,
+          "statistically_significant": false,
+          "note": "Uncorrected for multiple comparisons"
+        },
+        "p5_strict": {
+          "delta_mean": -0.02,
+          "ci_95": [
+            -0.0556,
+            0.0133
+          ],
+          "p_value": 0.2884,
+          "statistically_significant": false,
+          "note": "Uncorrected for multiple comparisons"
+        }
+      },
+      "dense_vs_hybrid_rerank": {
+        "ndcg_at_10": {
+          "delta_mean": -0.1017,
+          "ci_95": [
+            -0.1311,
+            -0.0727
+          ],
+          "p_value": 0.0,
+          "statistically_significant": true,
+          "note": "Uncorrected for multiple comparisons"
+        },
+        "mrr_strict": {
+          "delta_mean": -0.061,
+          "ci_95": [
+            -0.1253,
+            -0.0016
+          ],
+          "p_value": 0.049,
+          "statistically_significant": true,
+          "note": "Uncorrected for multiple comparisons"
+        },
+        "p5_strict": {
+          "delta_mean": -0.1,
+          "ci_95": [
+            -0.1489,
+            -0.0533
+          ],
+          "p_value": 0.0,
+          "statistically_significant": true,
+          "note": "Uncorrected for multiple comparisons"
+        }
+      }
+    },
     "reranker_speedups": {
       "configurations": [
         {
@@ -2260,7 +2326,7 @@
           "ms_per_pair": 71.39
         }
       ],
-      "hardware_notes": "GTX 1660 SUPER (Turing TU116) lacks Tensor Cores. Empirically, FP32 was 4.5x faster than FP16 on this GPU (14.9 pairs/s vs 3.3 pairs/s for max_len=256), and FP32 with max_len=192 was 6.5x faster (21.6 pairs/s vs 3.3 pairs/s).",
+      "hardware_notes": "On the host NVIDIA GTX 1660 SUPER GPU, FP32 was 4.5x faster than FP16 (14.9 pairs/s vs 3.3 pairs/s for max_len=256), and FP32 with max_len=192 was 6.5x faster (21.6 pairs/s vs 3.3 pairs/s).",
       "unverified_items": [
         "BAAI/bge-reranker-base (model not present in offline HuggingFace cache and network access is restricted)"
       ]
@@ -2335,8 +2401,8 @@
       "category": "RRF Weighting",
       "ndcg_at_10": 0.4686,
       "mrr_strict": 0.5683,
-      "p50_latency_ms": 518.57,
-      "p95_latency_ms": 638.72
+      "p50_latency_ms": 521.77,
+      "p95_latency_ms": 555.31
     },
     {
       "config_id": "rrf_weight_2_1",
@@ -2344,8 +2410,8 @@
       "category": "RRF Weighting",
       "ndcg_at_10": 0.4785,
       "mrr_strict": 0.5817,
-      "p50_latency_ms": 527.3,
-      "p95_latency_ms": 579.48
+      "p50_latency_ms": 523.15,
+      "p95_latency_ms": 574.73
     },
     {
       "config_id": "rrf_weight_3_1",
@@ -2353,8 +2419,8 @@
       "category": "RRF Weighting",
       "ndcg_at_10": 0.4833,
       "mrr_strict": 0.5785,
-      "p50_latency_ms": 570.93,
-      "p95_latency_ms": 822.14
+      "p50_latency_ms": 520.51,
+      "p95_latency_ms": 556.56
     },
     {
       "config_id": "rerank_depth_10",
@@ -2411,8 +2477,8 @@
         "recall_at_5": 0.3264,
         "mrr": 0.5111,
         "ndcg_at_10": 0.391,
-        "p50_latency_ms": 161.83,
-        "p95_latency_ms": 250.44,
+        "p50_latency_ms": 147.69,
+        "p95_latency_ms": 163.61,
         "total_queries": 90,
         "mean_p5_lenient": 0.6333,
         "mean_p5_strict": 0.2067,
@@ -2463,8 +2529,8 @@
         "recall_at_5": 0.3501,
         "mrr": 0.592,
         "ndcg_at_10": 0.4661,
-        "p50_latency_ms": 507.27,
-        "p95_latency_ms": 599.55,
+        "p50_latency_ms": 463.06,
+        "p95_latency_ms": 500.76,
         "total_queries": 90,
         "mean_p5_lenient": 0.6911,
         "mean_p5_strict": 0.2778,
@@ -2626,8 +2692,8 @@
         "category": "RRF Weighting",
         "ndcg_at_10": 0.4897,
         "mrr_strict": 0.61,
-        "p50_latency_ms": 526.9,
-        "p95_latency_ms": 608.98
+        "p50_latency_ms": 521.01,
+        "p95_latency_ms": 572.05
       },
       "rrf_weight_2_1": {
         "config_id": "rrf_weight_2_1",
@@ -2635,8 +2701,8 @@
         "category": "RRF Weighting",
         "ndcg_at_10": 0.4935,
         "mrr_strict": 0.6218,
-        "p50_latency_ms": 533.43,
-        "p95_latency_ms": 660.08
+        "p50_latency_ms": 520.56,
+        "p95_latency_ms": 570.24
       },
       "rrf_weight_3_1": {
         "config_id": "rrf_weight_3_1",
@@ -2644,8 +2710,8 @@
         "category": "RRF Weighting",
         "ndcg_at_10": 0.4915,
         "mrr_strict": 0.6181,
-        "p50_latency_ms": 537.28,
-        "p95_latency_ms": 604.94
+        "p50_latency_ms": 520.75,
+        "p95_latency_ms": 576.98
       },
       "rerank_depth_10": {
         "config_id": "rerank_depth_10",
@@ -2859,12 +2925,78 @@
         {
           "first_stage": "hybrid_rrf",
           "description": "Hybrid RRF -> Rerank (Depth 15, FP32, len=192)",
-          "ndcg_at_10": 0.5371,
-          "mrr_strict": 0.7012,
-          "p5_strict": 0.36,
+          "ndcg_at_10": 0.5499,
+          "mrr_strict": 0.6974,
+          "p5_strict": 0.3733,
           "unjudged_at_10": 0.0
         }
       ],
+      "first_stage_paired_tests": {
+        "sparse_vs_hybrid_rerank": {
+          "ndcg_at_10": {
+            "delta_mean": -0.0097,
+            "ci_95": [
+              -0.0359,
+              0.0159
+            ],
+            "p_value": 0.4558,
+            "statistically_significant": false,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": -0.0195,
+            "ci_95": [
+              -0.0579,
+              0.0188
+            ],
+            "p_value": 0.3095,
+            "statistically_significant": false,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "p5_strict": {
+            "delta_mean": -0.02,
+            "ci_95": [
+              -0.0556,
+              0.0133
+            ],
+            "p_value": 0.2884,
+            "statistically_significant": false,
+            "note": "Uncorrected for multiple comparisons"
+          }
+        },
+        "dense_vs_hybrid_rerank": {
+          "ndcg_at_10": {
+            "delta_mean": -0.1017,
+            "ci_95": [
+              -0.1311,
+              -0.0727
+            ],
+            "p_value": 0.0,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": -0.061,
+            "ci_95": [
+              -0.1253,
+              -0.0016
+            ],
+            "p_value": 0.049,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "p5_strict": {
+            "delta_mean": -0.1,
+            "ci_95": [
+              -0.1489,
+              -0.0533
+            ],
+            "p_value": 0.0,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          }
+        }
+      },
       "reranker_speedups": {
         "configurations": [
           {
