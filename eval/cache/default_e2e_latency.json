@@ -1,0 +1,14 @@
+{
+  "configuration": "Production App Default (FP32, max_len=192, depth=15, top_k=5)",
+  "total_queries": 90,
+  "mean_latency_ms": 1601.09,
+  "p50_latency_ms": 1603.16,
+  "p95_latency_ms": 1664.96,
+  "min_latency_ms": 1502.4,
+  "max_latency_ms": 1688.74,
+  "reranker_device": "cuda",
+  "reranker_dtype": "torch.float32",
+  "reranker_max_length": 192,
+  "prefetch_limit": 15,
+  "top_k": 5
+}

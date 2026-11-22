@@ -1,0 +1,58 @@
+{
+  "depth_10": {
+    "depth": 10,
+    "precision": "fp32",
+    "max_length": 192,
+    "total_queries": 90,
+    "p50_latency_ms": 940.0,
+    "p95_latency_ms": 958.4,
+    "stage_latency": {
+      "encoding_ms": 85.5,
+      "search_ms": 423.9,
+      "rerank_ms": 422.9,
+      "total_ms": 932.3
+    }
+  },
+  "depth_15": {
+    "depth": 15,
+    "precision": "fp32",
+    "max_length": 192,
+    "total_queries": 90,
+    "p50_latency_ms": 1154.5,
+    "p95_latency_ms": 1175.6,
+    "stage_latency": {
+      "encoding_ms": 86.1,
+      "search_ms": 422.5,
+      "rerank_ms": 637.3,
+      "total_ms": 1146.0
+    }
+  },
+  "depth_20": {
+    "depth": 20,
+    "precision": "fp32",
+    "max_length": 192,
+    "total_queries": 90,
+    "p50_latency_ms": 1374.8,
+    "p95_latency_ms": 1392.6,
+    "stage_latency": {
+      "encoding_ms": 86.7,
+      "search_ms": 424.5,
+      "rerank_ms": 855.0,
+      "total_ms": 1366.2
+    }
+  },
+  "depth_50": {
+    "depth": 50,
+    "precision": "fp32",
+    "max_length": 192,
+    "total_queries": 90,
+    "p50_latency_ms": 2768.7,
+    "p95_latency_ms": 2788.0,
+    "stage_latency": {
+      "encoding_ms": 87.2,
+      "search_ms": 422.7,
+      "rerank_ms": 2250.9,
+      "total_ms": 2760.9
+    }
+  }
+}

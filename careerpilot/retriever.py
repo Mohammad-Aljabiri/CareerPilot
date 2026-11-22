@@ -164,7 +164,7 @@ class CareerPilotRetriever:
         vector_store: CareerPilotVectorStore | None = None,
         reranker: BGEReranker | None = None,
         default_top_k: int = 5,
-        default_prefetch_limit: int = 20,
+        default_prefetch_limit: int | None = None,
         default_min_score: float | None = None,
     ) -> None:
         self.settings = get_settings()
@@ -172,7 +172,11 @@ class CareerPilotRetriever:
         self._vector_store = vector_store
         self._reranker = reranker
         self.default_top_k = default_top_k
-        self.default_prefetch_limit = default_prefetch_limit
+        self.default_prefetch_limit = (
+            default_prefetch_limit
+            if default_prefetch_limit is not None
+            else self.settings.rerank_prefetch_limit
+        )
         self.default_min_score = default_min_score
 
     @property
@@ -202,6 +206,8 @@ class CareerPilotRetriever:
         if self._reranker is None:
             self._reranker = BGEReranker(
                 model_name_or_path=self.settings.reranker_model_name,
+                use_fp16=self.settings.rerank_use_fp16,
+                max_length=self.settings.rerank_max_length,
             )
         return self._reranker
 

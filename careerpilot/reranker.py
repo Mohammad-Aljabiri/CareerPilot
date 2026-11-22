@@ -51,7 +51,7 @@ class BGEReranker:
         model_name_or_path: str = "BAAI/bge-reranker-v2-m3",
         use_fp16: bool | None = None,
         device: str | None = None,
-        max_length: int = 256,
+        max_length: int = 192,
     ) -> None:
         import os
         import torch
@@ -67,7 +67,7 @@ class BGEReranker:
             torch.set_num_threads(threads)
 
         if use_fp16 is None:
-            self.use_fp16 = self.device == "cuda"
+            self.use_fp16 = False  # Production default: native FP32 for maximum throughput on GTX 1660 SUPER
         else:
             self.use_fp16 = use_fp16
 

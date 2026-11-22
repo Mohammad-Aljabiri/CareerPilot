@@ -88,7 +88,13 @@ class Settings(BaseModel):
         default_factory=lambda: int(os.getenv("RERANK_TOP_K", "5"))
     )
     rerank_prefetch_limit: int = Field(
-        default_factory=lambda: int(os.getenv("RERANK_PREFETCH_LIMIT", "20"))
+        default_factory=lambda: int(os.getenv("RERANK_PREFETCH_LIMIT", "15"))
+    )
+    rerank_use_fp16: bool = Field(
+        default_factory=lambda: os.getenv("RERANK_USE_FP16", "false").lower() in ("true", "1")
+    )
+    rerank_max_length: int = Field(
+        default_factory=lambda: int(os.getenv("RERANK_MAX_LENGTH", "192"))
     )
     rerank_min_score: float | None = Field(
         default_factory=lambda: (

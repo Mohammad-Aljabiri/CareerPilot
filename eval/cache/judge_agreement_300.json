@@ -1,0 +1,3014 @@
+{
+  "sample_size": 300,
+  "seed": 42,
+  "original_judge": "gemini-3.1-flash-lite",
+  "extended_judge": "gemini-3.5-flash-lite",
+  "exact_agreement": 0.72,
+  "exact_agreement_pct": 72.0,
+  "quadratic_weighted_kappa": 0.6815,
+  "linear_weighted_kappa": 0.6029,
+  "unweighted_kappa": 0.5424,
+  "kappa_threshold_met": false,
+  "records": [
+    {
+      "query_id": "h13",
+      "chunk_id": "3895523616_1",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role explicitly mentions understanding data lakehouse technologies like Iceberg, which is central to the query's requirement for partitioned tabular formats.",
+      "reason_rejudged": "Mentions data lakehouse technologies and Iceberg, but focuses heavily on API extraction and specific vendor cloud stacks rather than open analytical storage architecture without vendor lock-in."
+    },
+    {
+      "query_id": "h13",
+      "chunk_id": "3900942707_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is strictly focused on Oracle Fusion Cloud architecture and migrations, which is the opposite of the vendor-neutral requirement in the query.",
+      "reason_rejudged": "Focused on Oracle Fusion Cloud architecture and ERP modules, which is entirely unrelated to tabular lake formats and unified analytical storage."
+    },
+    {
+      "query_id": "h13",
+      "chunk_id": "3899527221_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is focused on Java-based data ingestion into Snowflake, which is a proprietary cloud data warehouse rather than an open tabular lake format.",
+      "reason_rejudged": "Targets a Snowflake Java Developer role focused on data ingestion via stored procedures, lacking the architectural scope of open table formats and vendor-agnostic storage."
+    },
+    {
+      "query_id": "h13",
+      "chunk_id": "3887578123_1",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role explicitly involves building scalable data lake solutions and managing data ingestion, which aligns closely with architecting analytical storage over tabular formats.",
+      "reason_rejudged": "Involves building scalable data lake solutions and Spark applications, but lacks the specific emphasis on open partitioned tabular formats (like Iceberg/Delta) and avoiding vendor lock-in."
+    },
+    {
+      "query_id": "h13",
+      "chunk_id": "3884819737_4",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate mentions working with data lake environments, but the role is focused on analysis and reporting rather than the architectural design of storage formats.",
+      "reason_rejudged": "A general Data Analyst position focusing on visualization and querying, far removed from senior data architecture for lake formats."
+    },
+    {
+      "query_id": "h13",
+      "chunk_id": "3800272386_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The company is in the energy storage sector, and the role is unrelated to data engineering or analytical storage architectures.",
+      "reason_rejudged": "Physical energy storage systems engineering rather than data storage architecture, making it a complete domain mismatch."
+    },
+    {
+      "query_id": "h13",
+      "chunk_id": "3885856673_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is an operations and vendor management role, not a technical architecture position.",
+      "reason_rejudged": "A business and operations vendor management role with no relevance to technical analytical data storage architectures."
+    },
+    {
+      "query_id": "q13",
+      "chunk_id": "3902860775_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Staff level engineer with Golang, but the focus is heavily on DevOps/infrastructure rather than backend microservices development.",
+      "reason_rejudged": "The role requires Golang and backend development at a senior level, but leans towards DevOps/infrastructure engineering rather than pure backend microservices and high throughput."
+    },
+    {
+      "query_id": "q13",
+      "chunk_id": "3905216662_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is a Senior Backend Engineer focused on scalability, but it does not specify the use of Golang, gRPC, or microservices.",
+      "reason_rejudged": "The title and seniority match well, but the excerpt lacks specific mention of Go/Golang, microservices, or gRPC."
+    },
+    {
+      "query_id": "q13",
+      "chunk_id": "3901614633_3",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt provides no information regarding the role's seniority, technical stack, or domain, making it impossible to assess relevance.",
+      "reason_rejudged": "The candidate targets a Golang Developer role, but the excerpt is truncated and lacks details regarding seniority, microservices, or high throughput experience."
+    },
+    {
+      "query_id": "q13",
+      "chunk_id": "3888404626_1",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a direct match for a Senior Backend Engineer role specifically seeking Go/Golang and Kubernetes, which aligns with the high-throughput microservices requirement.",
+      "reason_rejudged": "This is a Senior Golang/Go Engineer role at the correct seniority level with high relevance to backend systems and scale."
+    },
+    {
+      "query_id": "q13",
+      "chunk_id": "3893660455_1",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has relevant Golang and microservices experience but lacks the explicit senior-level designation and high-throughput focus requested.",
+      "reason_rejudged": "The listing explicitly calls for Golang, microservices, Docker, and Kubernetes, aligning closely with backend engineering requirements."
+    },
+    {
+      "query_id": "q13",
+      "chunk_id": "3884944271_1",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has the required seniority and Golang experience, but the excerpt focuses on API gateways rather than microservices or gRPC.",
+      "reason_rejudged": "This is a senior-level Golang developer role focusing on backend development and large-scale API deployment, matching the query well."
+    },
+    {
+      "query_id": "q03",
+      "chunk_id": "3887917759_4",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate requires experience with HuggingFace, large language models, and foundation model operations, which are highly relevant to the query's focus on transformer models and NLP.",
+      "reason_rejudged": "Directly matches the core requirements of the query, explicitly mentioning HuggingFace, large-scale AI training, and advanced NLP/deep learning frameworks."
+    },
+    {
+      "query_id": "q03",
+      "chunk_id": "3905853926_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Data Engineer focused on data ingestion, which is unrelated to the NLP and transformer model requirements of the query.",
+      "reason_rejudged": "This is a Data Engineer role focused on data ingestion for a hedge fund, which is unrelated to NLP and transformer models."
+    },
+    {
+      "query_id": "q03",
+      "chunk_id": "3900965317_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role involves NLP and data science, but it is an entry-level position and does not explicitly mention transformer models or HuggingFace.",
+      "reason_rejudged": "Mentions NLP and machine learning responsibilities, but is positioned at an entry-level and lacks specific mentions of advanced transformer models like BERT or HuggingFace."
+    },
+    {
+      "query_id": "h24",
+      "chunk_id": "3894567539_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a UI development role, which is unrelated to the automation, deployment, and infrastructure engineering focus of the query.",
+      "reason_rejudged": "The candidate is for a Junior UI Developer role, which is unrelated to automation building, deployment gates, or verification runs."
+    },
+    {
+      "query_id": "h24",
+      "chunk_id": "3895489674_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role involves automation and software verification, which aligns with the domain, but it lacks specific mention of immutable deployment gates or branch-triggered pipelines.",
+      "reason_rejudged": "While it mentions verification, it is for a senior embedded software validation role rather than a junior automation builder focusing on CI/CD deployment gates."
+    },
+    {
+      "query_id": "h24",
+      "chunk_id": "3885814035_1",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a generic recruitment advertisement for various entry-level roles and lacks specific technical requirements related to automation or deployment gates.",
+      "reason_rejudged": "It targets junior software programming and data roles, sharing the junior seniority level but lacking the specific focus on automation, immutable deployment, and verification pipelines."
+    },
+    {
+      "query_id": "h24",
+      "chunk_id": "3891292607_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Senior Security Engineer, which does not align with the junior automation builder requirements.",
+      "reason_rejudged": "This is a Senior Security Engineer position, which does not match the junior level or the specific automation builder and deployment gate requirements."
+    },
+    {
+      "query_id": "q32",
+      "chunk_id": "3891009627_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate emphasizes Python and pipeline automation, but does not mention Airflow or specific orchestration tools.",
+      "reason_rejudged": "The candidate has strong Python and data pipeline skills, but does not mention Airflow or workflow scheduling."
+    },
+    {
+      "query_id": "q32",
+      "chunk_id": "3904921991_0",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Data Engineer focusing on Python and ETL, explicitly mentioning Airflow as a preferred skill for data pipeline development.",
+      "reason_rejudged": "The candidate matches the exact query requirements including Python development, data pipeline engineering, and explicitly mentions Airflow experience as preferred."
+    },
+    {
+      "query_id": "q32",
+      "chunk_id": "3905335898_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a Data Engineer with Python skills, but the excerpt focuses on AWS-native services and does not mention Airflow.",
+      "reason_rejudged": "The candidate is a Data Engineer proficient in Python and AWS data services, but lacks explicit mention of Airflow or workflow orchestration."
+    },
+    {
+      "query_id": "q32",
+      "chunk_id": "3902355686_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is focused on backend API development and Python SDKs, lacking the data pipeline and orchestration focus required by the query.",
+      "reason_rejudged": "The candidate is focused on general backend Python development and RESTful APIs with Flask rather than data pipeline orchestration."
+    },
+    {
+      "query_id": "q28",
+      "chunk_id": "3905369048_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a Data Engineer with relevant AWS experience, but the role is more focused on general application development rather than the specific platform engineering and governance focus requested.",
+      "reason_rejudged": "Mentions AWS data and analytics technologies like Glue, but lacks the leadership aspect and specific mention of EMR, Athena, and data governance."
+    },
+    {
+      "query_id": "q28",
+      "chunk_id": "3900964442_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "While the candidate has strong EMR and AWS skills, the role is focused on development rather than the platform engineering and data governance leadership required by the query.",
+      "reason_rejudged": "Features EMR and AWS experience, but lacks the lead title, Athena, and data governance focus."
+    },
+    {
+      "query_id": "q28",
+      "chunk_id": "3901353172_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Title matches Lead Data Engineer and touches on platform capabilities, but the excerpt is very brief and missing specific required tech stack details.",
+      "reason_rejudged": "Has the 'Lead Data Engineer' title, but the excerpt lacks specific technical details regarding AWS, EMR, Athena, or data governance."
+    },
+    {
+      "query_id": "q28",
+      "chunk_id": "3884992267_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "While the role involves working on EMR and Athena, it is a software engineering role focused on engine performance rather than a data platform engineering role focused on data governance.",
+      "reason_rejudged": "Directly mentions Athena, EMR, and AWS context, but is a software development engineer role focused on Spark performance rather than a data platform leadership role."
+    },
+    {
+      "query_id": "q28",
+      "chunk_id": "3901348547_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is specialized in the Azure ecosystem (Databricks, Data Factory), which is incompatible with the AWS-specific query.",
+      "reason_rejudged": "Focused on Azure (Azure Databricks and Azure Data Factory) instead of the required AWS stack."
+    },
+    {
+      "query_id": "q28",
+      "chunk_id": "3902942220_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt provides company background information but lacks specific technical skills or role details relevant to the query.",
+      "reason_rejudged": "Contains generic company background information with no specific technical details matching the query."
+    },
+    {
+      "query_id": "q26",
+      "chunk_id": "3884823184_1",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "While the candidate mentions Snowflake and pipeline development, it lacks specific mention of dbt and dimensional modeling, focusing instead on SAP migration.",
+      "reason_rejudged": "Directly matches the core requirements including Data Engineer role, Snowflake, and building data pipelines."
+    },
+    {
+      "query_id": "q26",
+      "chunk_id": "3901679357_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is an ETL developer with relevant skills, but focuses more on SAP/SSIS rather than the specific Snowflake/dbt stack requested.",
+      "reason_rejudged": "Mentions ETL and Snowflake with SQL background, but focuses more on SAP and SSIS rather than the complete target stack (dbt, dimensional modeling)."
+    },
+    {
+      "query_id": "q26",
+      "chunk_id": "3904982667_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is specific to the IHS Markit EDM platform and does not align with the Snowflake/dbt stack requested.",
+      "reason_rejudged": "Unrelated niche role focused on IHS Markit EDM Product rather than modern Data Engineering with Snowflake and dbt."
+    },
+    {
+      "query_id": "q26",
+      "chunk_id": "3903459205_1",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate explicitly lists all core requirements including Snowflake, SQL, ETL/ELT pipelines, and data modeling, matching the query perfectly.",
+      "reason_rejudged": "Strong match for a Senior Data Engineer role requiring SQL, data modeling, ETL pipelines, and Snowflake experience."
+    },
+    {
+      "query_id": "q16",
+      "chunk_id": "3887991216_5",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt provides no relevant technical information or job requirements, making it impossible to assess relevance.",
+      "reason_rejudged": "Matches the core technology stack (Node.js, PostgreSQL) and backend role, but has the wrong seniority level (Senior instead of Junior)."
+    },
+    {
+      "query_id": "q16",
+      "chunk_id": "3894866951_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate matches the tech stack including PostgreSQL and Node.js, but the role is for a Senior Backend Engineer.",
+      "reason_rejudged": "Includes relevant backend technologies like Node.js and PostgreSQL, but is for a Senior role rather than a Junior position."
+    },
+    {
+      "query_id": "q16",
+      "chunk_id": "3902360171_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has the required technical skills but is a mid-to-senior level developer with 5+ years of experience, exceeding the junior requirement.",
+      "reason_rejudged": "Mentions relevant Node.js, Express.js, and API development experience, but targets a Java/AWS Fullstack role with 5+ years of experience instead of a Junior Node.js backend role."
+    },
+    {
+      "query_id": "h23",
+      "chunk_id": "3884991611_6",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is based in Austin and has relevant architecture experience, but the role is a Software Development Engineer rather than a Principal Architect and lacks specific mention of the required routing/failover expertise.",
+      "reason_rejudged": "Located in Austin and requires architecture experience, but is for a lower seniority level (SDE) and lacks mention of cross-continental failover or zero-downtime routing."
+    },
+    {
+      "query_id": "h23",
+      "chunk_id": "3885105233_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is in Dallas and focuses on CI/CD pipelines rather than the complex global network topology requested.",
+      "reason_rejudged": "Wrong location (Dallas instead of Austin) and focuses on CI/CD pipeline automation rather than cross-continental failover architecture."
+    },
+    {
+      "query_id": "h23",
+      "chunk_id": "3885105233_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is in Dallas and focuses on platform team management rather than the specific cross-continental failover and zero-downtime routing expertise requested.",
+      "reason_rejudged": "Wrong location (Dallas) and focuses on Kubernetes and CI/CD backlogs rather than principal-level cross-continental zero-downtime routing."
+    },
+    {
+      "query_id": "h23",
+      "chunk_id": "3888826103_4",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is focused on AI/ML architecture and generative systems, which is unrelated to the requested cross-continental failover and routing infrastructure.",
+      "reason_rejudged": "Wrong location (Dallas) and the role focuses on AI/Machine Learning architecture rather than infrastructure and failover topology."
+    },
+    {
+      "query_id": "h23",
+      "chunk_id": "3886840369_4",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is in Dallas and focuses on customer-facing solution architecture rather than the specific technical engineering requirements requested.",
+      "reason_rejudged": "Wrong location (Dallas) and is a leadership/sales-oriented cloud solution role rather than a hands-on principal infrastructure architect for failover topology."
+    },
+    {
+      "query_id": "q12",
+      "chunk_id": "3901979241_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Forward Deployed Data Engineer focused on supply chain risk intelligence, which is unrelated to recommendation systems.",
+      "reason_rejudged": "This is a Forward Deployed Data Engineer role focusing on intelligence and risk analysis platforms, completely unrelated to recommendation systems or graph neural networks."
+    },
+    {
+      "query_id": "q12",
+      "chunk_id": "3901979241_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a Data Engineering role focused on security clearances and deployment, with no mention of machine learning or recommendation system technologies.",
+      "reason_rejudged": "This excerpt covers company benefits for a Data Engineer position and contains no technical information regarding recommendation systems or GNNs."
+    },
+    {
+      "query_id": "q12",
+      "chunk_id": "3905853926_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a Data Engineer role focused on financial modeling platforms, which is unrelated to recommendation systems or the specified machine learning techniques.",
+      "reason_rejudged": "This is a general Data Engineer position focusing on financial platforms and modeling, with no mention of recommendation systems or collaborative filtering."
+    },
+    {
+      "query_id": "q12",
+      "chunk_id": "3899531754_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a Network Security role focused on firewalls and Splunk, which is entirely unrelated to the domain of recommendation systems.",
+      "reason_rejudged": "This is a Network Security Engineer role focusing on firewalls and Splunk, which is entirely unrelated to machine learning or recommendation systems."
+    },
+    {
+      "query_id": "q12",
+      "chunk_id": "3905843950_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has strong deep learning expertise, but the focus is on Generative AI and LLMs rather than recommendation systems or graph neural networks.",
+      "reason_rejudged": "The candidate involves deep learning and neural network architectures, providing adjacent ML expertise, but lacks the specific focus on recommendation systems, collaborative filtering, or graph neural networks."
+    },
+    {
+      "query_id": "q12",
+      "chunk_id": "3895560805_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is a general software engineering position focused on audit analytics, lacking any mention of recommendation systems or machine learning.",
+      "reason_rejudged": "This is a generic Associate Software Engineer position involving analytics systems and auditing applications, with no relevance to recommendation systems or graph neural networks."
+    },
+    {
+      "query_id": "h17",
+      "chunk_id": "3885860765_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is focused on simulation software engineering and does not mention database performance or relational query optimization.",
+      "reason_rejudged": "The candidate is for a Simulations Software Engineer in air traffic management, completely unrelated to database performance tuning and relational queries."
+    },
+    {
+      "query_id": "h17",
+      "chunk_id": "3887114364_4",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role explicitly requires database performance optimization, complex query writing, and relational database expertise, which directly aligns with the query.",
+      "reason_rejudged": "The candidate is a SQL Developer focusing on relational databases, indexing, and performance optimization, which strongly matches the query's core requirements."
+    },
+    {
+      "query_id": "h17",
+      "chunk_id": "3898155807_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role involves troubleshooting database latency and replication, which is related, but focuses on data integration rather than relational query optimization.",
+      "reason_rejudged": "The candidate deals with database replication and troubleshooting latency, but focuses primarily on Qlik and data lakes rather than direct relational query performance or table bloat."
+    },
+    {
+      "query_id": "h17",
+      "chunk_id": "3886840369_11",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a high-level management and architecture role focused on business metrics and team leadership rather than hands-on database performance tuning.",
+      "reason_rejudged": "The role is a Director of Cloud Solution Architecture focused on business relationships, technical blockers, and forecasting, not hands-on database diagnostics."
+    },
+    {
+      "query_id": "h17",
+      "chunk_id": "3889900806_4",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is a general SQL developer/analyst position that does not mention database performance tuning, query optimization, or infrastructure management.",
+      "reason_rejudged": "The excerpt mentions SQL development, but lacks specific details on performance tuning, diagnosing slow queries, or database partitioning under peak traffic."
+    },
+    {
+      "query_id": "h03",
+      "chunk_id": "3884927660_5",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Similar to candidate 5, this role is focused on hardware testing and validation, not AI model optimization.",
+      "reason_rejudged": "The candidate is a Machine Learning Engineer working with deep learning frameworks and model optimization, but lacks specific focus on weight quantization and low-latency hardware execution."
+    },
+    {
+      "query_id": "h03",
+      "chunk_id": "3884927665_5",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for an IoT hardware field test engineer, which does not involve deep neural network quantization or low-latency execution.",
+      "reason_rejudged": "The candidate is for an IoT hardware field test role focusing on product reliability, with no relation to deep neural network weight quantization or low-latency hardware execution."
+    },
+    {
+      "query_id": "h03",
+      "chunk_id": "3895587302_7",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role involves deep learning and model optimization, but focuses on search/recommendation algorithms rather than hardware-level quantization and execution.",
+      "reason_rejudged": "The candidate involves machine learning model optimization using deep learning frameworks, but does not explicitly address neural network weight quantization or low-latency hardware execution."
+    },
+    {
+      "query_id": "h03",
+      "chunk_id": "3894958297_3",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role involves general model optimization for efficiency, but lacks the specific focus on hardware-level execution and weight quantization.",
+      "reason_rejudged": "The candidate directly aligns with the query by focusing on embedded system development, AI/ML model integration on edge hardware (NVIDIA Jetson), and optimizing models for real-time performance."
+    },
+    {
+      "query_id": "h03",
+      "chunk_id": "3886483030_1",
+      "original_score": 2,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role explicitly focuses on optimizing AI models for real-time performance on specific hardware (NVIDIA Jetson), which aligns with the query.",
+      "reason_rejudged": ""
+    },
+    {
+      "query_id": "q11",
+      "chunk_id": "3903474837_6",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt describes general engineering traits and lacks any specific connection to AI safety, alignment, or red-teaming.",
+      "reason_rejudged": "This is a traditional cybersecurity Red Team Security Engineer role, not an AI safety or alignment researcher."
+    },
+    {
+      "query_id": "q11",
+      "chunk_id": "3906249329_5",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a product management role focused on content moderation and trust/safety policy, rather than technical AI safety research or alignment.",
+      "reason_rejudged": "It involves AI safety and trust & safety, but the role is a Product Manager rather than an AI alignment researcher or prompt engineering specialist."
+    },
+    {
+      "query_id": "q11",
+      "chunk_id": "3905873954_2",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Directly matches the prompt engineering, evaluation, and LLM refinement requirements specified in the query.",
+      "reason_rejudged": "It involves prompt engineering and LLM evaluation, but lacks the advanced research, alignment, and red-teaming focus of the query."
+    },
+    {
+      "query_id": "q11",
+      "chunk_id": "3894904703_2",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a general software testing and hardware role unrelated to AI safety, alignment, or prompt engineering.",
+      "reason_rejudged": "This is a standard Software Engineer in Test position focusing on hardware and pipelines, entirely unrelated to AI safety and alignment."
+    },
+    {
+      "query_id": "q11",
+      "chunk_id": "3891273725_1",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This role explicitly focuses on designing evaluations for LLM performance and safety, aligning perfectly with the query.",
+      "reason_rejudged": "This candidate directly matches the query as a Research Engineer focusing on language model evaluations, performance, and safety for large language models."
+    },
+    {
+      "query_id": "h08",
+      "chunk_id": "3888474810_4",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a cybersecurity consulting role, which is outside the scope of backend systems architecture.",
+      "reason_rejudged": "This is a cybersecurity and consulting role in Chicago, completely unrelated to backend architecture or high-throughput message ordering."
+    },
+    {
+      "query_id": "h08",
+      "chunk_id": "3895527372_2",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a backend engineering role in San Francisco that does not match the seniority, location, or specific technical requirements of the query.",
+      "reason_rejudged": "It is a back-end engineering role dealing with scale, but the location is San Francisco, the seniority is lower, and it lacks the specific focus on staff-level architecture and message ordering."
+    },
+    {
+      "query_id": "h08",
+      "chunk_id": "3887101785_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a Chicago-based developer role involving microservices, but it is not a staff-level architect position and lacks the specific high-throughput message ordering focus.",
+      "reason_rejudged": "Located in Chicago with microservices experience, but it is focused on .NET/React development rather than a staff-level backend architect specializing in message ordering."
+    },
+    {
+      "query_id": "h08",
+      "chunk_id": "3891076315_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for an Oracle Integration Developer, which is unrelated to the backend architecture and message ordering requirements.",
+      "reason_rejudged": "This is an Oracle Integration Developer role at a university, which does not match the staff-level backend architect or message ordering requirements."
+    },
+    {
+      "query_id": "q49",
+      "chunk_id": "3901641321_3",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has strong React and TypeScript skills but lacks specific mention of Next.js and Tailwind CSS.",
+      "reason_rejudged": "Directly matches senior React title and core requirements including TypeScript and state management."
+    },
+    {
+      "query_id": "q49",
+      "chunk_id": "3899527936_0",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate explicitly matches the Senior React Developer title and Next.js requirement, which are core components of the query.",
+      "reason_rejudged": "Strong match for Senior React Developer emphasizing Next.js experience."
+    },
+    {
+      "query_id": "q49",
+      "chunk_id": "3895556590_4",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Matches the Senior title and includes all core requirements: React, state management (Redux/Zustand), and Tailwind CSS.",
+      "reason_rejudged": "Covers senior level, React, state management (Redux, Zustand), and Tailwind CSS."
+    },
+    {
+      "query_id": "q49",
+      "chunk_id": "3901641321_4",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a Senior React developer but lists TypeScript and Storybook only as bonuses, and lacks Next.js and Tailwind CSS.",
+      "reason_rejudged": "Mentions React and TypeScript as a bonus, but lacks prominent Next.js and state management emphasis."
+    },
+    {
+      "query_id": "q49",
+      "chunk_id": "3887706972_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a Senior React Developer, but the excerpt lacks specific mention of TypeScript, Next.js, or Tailwind CSS.",
+      "reason_rejudged": "Senior React role, but lacks explicit details on required secondary stack like TypeScript, Next.js, and Tailwind."
+    },
+    {
+      "query_id": "q49",
+      "chunk_id": "3894569005_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a backend-focused role that mentions React as a secondary skill, failing to meet the seniority and core stack requirements.",
+      "reason_rejudged": "This is a Backend Developer role where React is only a minor mention, misaligned with the query's focus."
+    },
+    {
+      "query_id": "q04",
+      "chunk_id": "3901993773_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is at a VP level and focuses more on Data Science leadership than the specific hands-on MLOps engineering tasks requested.",
+      "reason_rejudged": "The candidate has MLOps and ML experience at a senior leadership level, but lacks explicit mention of Kubeflow or MLflow and targets a broader Applied AI/ML Lead role."
+    },
+    {
+      "query_id": "q04",
+      "chunk_id": "3903807727_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The seniority and title match perfectly, but the excerpt lists different technologies (Airflow/Dagster) rather than the requested MLflow and Kubeflow.",
+      "reason_rejudged": "Matches the 'Lead MLOps Engineer' title and deployment focus, but does not mention specific core tools like MLflow or Kubeflow."
+    },
+    {
+      "query_id": "q04",
+      "chunk_id": "3894923365_3",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate holds the correct title and explicitly lists both MLflow and Kubeflow in their technical stack.",
+      "reason_rejudged": "Directly matches the role title and explicitly lists the core required technologies MLflow and Kubeflow along with ML Ops CI/CD."
+    },
+    {
+      "query_id": "q04",
+      "chunk_id": "3894881808_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has relevant MLOps experience, but the stack is focused on Azure ML rather than the requested MLflow and Kubeflow tools.",
+      "reason_rejudged": "Relevant MLOps experience, but focuses primarily on Azure ML and Kubernetes rather than the explicitly requested MLflow and Kubeflow stack."
+    },
+    {
+      "query_id": "q04",
+      "chunk_id": "3905348427_0",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The title matches the query exactly and the role focuses on deploying and scaling ML platforms, which aligns with the core intent of the query.",
+      "reason_rejudged": "Strong match for a Senior/Lead MLOps Engineer role focusing on scaling ML/AI platforms, though it does not explicitly mention MLflow or Kubeflow in the excerpt."
+    },
+    {
+      "query_id": "q25",
+      "chunk_id": "3891804092_1",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has the correct technical stack, but the title is 'Data Engineer' rather than 'Senior Data Engineer', indicating a potential seniority mismatch.",
+      "reason_rejudged": "Directly matches the senior data engineer role with specific requirements in Apache Spark, Python, Databricks, and Delta Lake."
+    },
+    {
+      "query_id": "q25",
+      "chunk_id": "3899522047_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a Senior Data Engineer with relevant experience, but the core focus is on financial domain expertise and traditional ETL rather than the specific lakehouse architecture requested.",
+      "reason_rejudged": "Matches the senior data engineer seniority and Python skills, but lacks core mentions of PySpark, Spark, and Delta Lake."
+    },
+    {
+      "query_id": "q25",
+      "chunk_id": "3901351189_0",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a duplicate of candidate 3, providing strong Spark experience but lacking specific focus on Delta Lake or lakehouse architecture.",
+      "reason_rejudged": "Strong match for a lead role focusing heavily on Apache Spark, Python, and distributed systems architecture."
+    },
+    {
+      "query_id": "q25",
+      "chunk_id": "3902780924_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a Senior Machine Learning Engineer; while they have the required technical stack, the primary focus is on ML model productionization rather than data engineering.",
+      "reason_rejudged": "Seniority and Python/Spark skills align, but the primary role is Machine Learning Engineer rather than Data Engineer."
+    },
+    {
+      "query_id": "q25",
+      "chunk_id": "3890892489_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has PySpark experience, but the focus is on Hadoop/SQL Server rather than modern lakehouse architecture or Delta Lake.",
+      "reason_rejudged": "Covers senior data engineering with PySpark and Python, but lacks mention of Delta Lake and lakehouse architecture."
+    },
+    {
+      "query_id": "q25",
+      "chunk_id": "3906224972_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a 'Principal Data Scientist', which focuses on ML/DL modeling rather than the data engineering and architecture focus of the query.",
+      "reason_rejudged": "The role is for a Principal Data Scientist focusing on predictive analytics and ML models, which is misaligned with the Data Engineer query."
+    },
+    {
+      "query_id": "q25",
+      "chunk_id": "3903459205_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a Senior Data Engineer with relevant skills, but lacks specific mention of Delta Lake or lakehouse architecture.",
+      "reason_rejudged": "Contains senior data engineering responsibilities with Python and Spark, but lacks specific mention of Delta Lake and lakehouse architecture."
+    },
+    {
+      "query_id": "q27",
+      "chunk_id": "3903489623_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role focuses on data platform administration and warehouse migration without mentioning Kafka, Flink, or real-time streaming.",
+      "reason_rejudged": "Focuses on AWS data platform administration, Snowflake, and traditional ETL migration without mentioning real-time streaming, Kafka, or Flink."
+    },
+    {
+      "query_id": "q27",
+      "chunk_id": "3905390400_4",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is specifically for a Data Streaming engineer and explicitly lists Kafka and Flink as core technologies.",
+      "reason_rejudged": "Directly matches the query by focusing on streaming computing and real-time computing engines like Kafka and Flink for large-scale data."
+    },
+    {
+      "query_id": "q27",
+      "chunk_id": "3904589079_2",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate explicitly mentions building real-time analytics products using both Flink and Kafka, directly aligning with the query requirements.",
+      "reason_rejudged": "Strongly relevant role specifically highlighting real-time analytics products built with Flink and Kafka."
+    },
+    {
+      "query_id": "q27",
+      "chunk_id": "3902366872_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate focuses on Databricks and Spark Structured Streaming, which is related to real-time data but does not match the specific Kafka/Flink stack requested.",
+      "reason_rejudged": "Partially relevant due to Spark Structured Streaming experience, but focuses primarily on Databricks batch/ETL pipelines rather than dedicated Kafka/Flink real-time streaming architectures."
+    },
+    {
+      "query_id": "q59",
+      "chunk_id": "3904359892_2",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a senior-level developer focused on the C#/.NET stack, which is unrelated to the requested MERN stack.",
+      "reason_rejudged": "The candidate is a Full Stack Developer with React experience, but the role is senior level and uses C#/.NET instead of the MERN stack."
+    },
+    {
+      "query_id": "q59",
+      "chunk_id": "3905300647_0",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is explicitly for a Senior Full Stack Developer, which does not match the entry-level requirement.",
+      "reason_rejudged": "The candidate mentions Full Stack development and React, but is for a Senior level position rather than entry-level and does not specify the MERN stack."
+    },
+    {
+      "query_id": "q59",
+      "chunk_id": "3901953549_0",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Data Engineer with 5 years of experience, which is a mismatch for an entry-level web developer position.",
+      "reason_rejudged": "This is a Data Engineer role requiring Big Data technologies and 5 years of experience, completely misaligned with an entry-level MERN stack developer."
+    },
+    {
+      "query_id": "h09",
+      "chunk_id": "3888972238_1",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role involves building CI/CD pipelines and workflows at scale, which directly aligns with the technical requirements of building resilient, asynchronous job scheduling systems.",
+      "reason_rejudged": "Focuses on CI/CD pipelines and software delivery workflows rather than core asynchronous job scheduling backends and failure retries."
+    },
+    {
+      "query_id": "h09",
+      "chunk_id": "3886896689_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role involves backend architecture and microservices, but lacks specific mention of asynchronous job scheduling or failure retry mechanisms.",
+      "reason_rejudged": "Mentions general microservices architecture and backend development, but lacks specific alignment with asynchronous job scheduling and retry mechanisms."
+    },
+    {
+      "query_id": "h09",
+      "chunk_id": "3900946132_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Mentions AWS Lambda, which is often used for asynchronous tasks, but the job description is too generic to confirm expertise in resilient scheduling.",
+      "reason_rejudged": "Highlights general back-end API development and AWS Lambda, but does not specifically address building resilient job schedulers or failure retries."
+    },
+    {
+      "query_id": "h09",
+      "chunk_id": "3884820659_2",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "General backend services role using .NET, but does not highlight the specific expertise in resilient asynchronous job processing.",
+      "reason_rejudged": "Centers on C# and ASP.NET Core enterprise web application development without any connection to distributed job scheduling or retries."
+    },
+    {
+      "query_id": "h09",
+      "chunk_id": "3888933902_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role focuses on high-level architectural leadership and robustness, but does not explicitly mention job scheduling or retry logic.",
+      "reason_rejudged": "Describes high-level architectural robustness and scalability for backend systems, but lacks specific details on asynchronous job queues or retry logic."
+    },
+    {
+      "query_id": "h05",
+      "chunk_id": "3891255623_1",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role involves using computer vision and machine learning to analyze camera video feeds, but it focuses on surgical technique evaluation rather than tracking moving physical assets.",
+      "reason_rejudged": "Directly focuses on computer vision and machine learning to analyze video feeds, matching the core intent of interpreting camera video."
+    },
+    {
+      "query_id": "h05",
+      "chunk_id": "3895833054_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This role is for an instructor teaching human students machine learning concepts, misinterpreting the query's phrase 'teaching machines' (model training).",
+      "reason_rejudged": "This is a teaching/mentorship role for general machine learning curricula rather than engineering computer vision systems to track moving physical assets."
+    },
+    {
+      "query_id": "h05",
+      "chunk_id": "3871631334_0",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This candidate focuses on Natural Language Processing (NLP), Large Language Models (LLMs), and cloud deployment rather than computer vision or video asset tracking.",
+      "reason_rejudged": "The candidate is a general Machine Learning Engineer working with Python and neural networks, but the excerpt emphasizes NLP and LLMs rather than computer vision or video tracking."
+    },
+    {
+      "query_id": "q23",
+      "chunk_id": "3906230319_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for an Oracle Business Intelligence/ETL consultant; 'Phoenix' only matches the location, not the requested Elixir web framework.",
+      "reason_rejudged": "This candidate is for an Oracle Business Intelligence role located in Phoenix, AZ, completely unrelated to Elixir, Phoenix framework, or the BEAM."
+    },
+    {
+      "query_id": "q23",
+      "chunk_id": "3903440893_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is an ML-Ops role focused on Python and AWS Sagemaker, lacking any mention of Elixir or Phoenix.",
+      "reason_rejudged": "This candidate is an ML-Ops Engineer working with Python and AWS SageMaker, which does not match the Elixir, Phoenix, or distributed concurrency requirements."
+    },
+    {
+      "query_id": "h21",
+      "chunk_id": "3895812688_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a Salesforce-specific developer role, which is unrelated to the infrastructure architecture and platform engineering focus of the query.",
+      "reason_rejudged": "This is a Salesforce Developer role, which is completely unrelated to a Lead Infrastructure Architect focusing on internal developer platforms and ephemeral environments."
+    },
+    {
+      "query_id": "h21",
+      "chunk_id": "3887576383_1",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a product-focused software engineering role for audio/video workflows, lacking the focus on internal developer platforms and infrastructure architecture.",
+      "reason_rejudged": "While located in San Francisco and dealing with infrastructure for web products, this is a Senior Software Engineer role focused on video/audio workflows rather than an infrastructure architect standardizing developer platforms."
+    },
+    {
+      "query_id": "h21",
+      "chunk_id": "3898172336_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is in the correct domain and location, but it lacks the specific focus on standardizing developer platforms and ephemeral environments requested in the query.",
+      "reason_rejudged": "This role is in the infrastructure domain in the San Francisco Bay Area, but it leans towards software engineering for distributed components rather than a lead infrastructure architect focused on internal developer platforms and ephemeral environments."
+    },
+    {
+      "query_id": "h14",
+      "chunk_id": "3894551665_8",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a junior-level web development role in Seattle that does not involve data infrastructure or database internals.",
+      "reason_rejudged": "This is a junior/mid-level web application and Java developer role in travel services, completely unrelated to data infrastructure, write-ahead logs, or database replication."
+    },
+    {
+      "query_id": "h14",
+      "chunk_id": "3899526360_0",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a SQL Database Developer in NYC, which does not match the location or the specialized infrastructure requirements of the query.",
+      "reason_rejudged": "While it is a senior database role, it is located in a different geographical area (NYC/GA), focuses on SQL Server DBA tasks rather than low-level database write-ahead log replication infrastructure, and lacks the specific technical stack requested."
+    },
+    {
+      "query_id": "h14",
+      "chunk_id": "3898100020_2",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is not located in Seattle and focuses on ETL and general database development rather than replication infrastructure.",
+      "reason_rejudged": "This is a senior database developer role focusing on performance tuning and ETL processes, but it does not mention data infrastructure, write-ahead logs, instantaneous replication, or the Seattle location."
+    },
+    {
+      "query_id": "h20",
+      "chunk_id": "3894285197_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "While the title and location match, the excerpt provides no information regarding the candidate's specific skills or experience related to the query.",
+      "reason_rejudged": "Matches the senior SRE title and location in New York, but the excerpt lacks specific details on error budgets, telemetry, or runbooks."
+    },
+    {
+      "query_id": "h20",
+      "chunk_id": "3899536167_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate matches the seniority and role title, but the location is San Francisco rather than New York and it lacks specific mention of error budgets or runbooks.",
+      "reason_rejudged": "Matches the Senior SRE role and relevant reliability tasks, but is located in San Francisco instead of New York."
+    },
+    {
+      "query_id": "h20",
+      "chunk_id": "3894285197_5",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This excerpt contains only standard legal and EEO statements, providing no information about the candidate's qualifications.",
+      "reason_rejudged": "Correct title and location (New York), but the excerpt only contains standard legal equal opportunity boilerplate rather than technical qualifications."
+    },
+    {
+      "query_id": "h20",
+      "chunk_id": "3886451403_2",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is a Principal Application Engineer located in Texas, which does not match the specific SRE specialist requirements or location.",
+      "reason_rejudged": "Wrong location (Houston, TX) and different seniority/title focus (Principal Application Engineer) compared to the specific New York SRE role requested."
+    },
+    {
+      "query_id": "q48",
+      "chunk_id": "3891075232_1",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt provides generic company information and lacks any specific technical details or job requirements related to the query.",
+      "reason_rejudged": "The candidate has a relevant title (Cloud Platform Architect), but the excerpt only contains high-level company boilerplate without mentioning multi-region, high availability, disaster recovery, or specific technical details matching the query."
+    },
+    {
+      "query_id": "q52",
+      "chunk_id": "3900946074_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate requires 5+ years of experience, which is a direct mismatch for the junior seniority level requested.",
+      "reason_rejudged": "Matches the core technology stack (React, HTML5, JavaScript), but is for a senior/lead role rather than a junior position."
+    },
+    {
+      "query_id": "q52",
+      "chunk_id": "3884437909_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has the required technical stack, but the title 'Expert' contradicts the junior seniority requirement.",
+      "reason_rejudged": "Includes relevant frontend skills like React, JavaScript, HTML, and CSS, but lacks seniority alignment as an expert-level role."
+    },
+    {
+      "query_id": "q52",
+      "chunk_id": "3884431599_4",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate possesses all the required technical skills, but the role is for a Senior level position rather than the requested Junior level.",
+      "reason_rejudged": "Features the correct technical stack (React, HTML5, CSS3, JavaScript, version control), but is positioned at a senior level."
+    },
+    {
+      "query_id": "q52",
+      "chunk_id": "3902849504_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a Senior level developer with 5+ years of experience, which does not match the Junior seniority requirement.",
+      "reason_rejudged": "Lists required skills such as HTML5, CSS3, JavaScript, and React, but is targeted at a senior level with 5+ years of experience."
+    },
+    {
+      "query_id": "q52",
+      "chunk_id": "3900946074_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Senior/Lead developer, which is a mismatch for the junior seniority level requested, despite the strong technical stack match.",
+      "reason_rejudged": "Shares the core technology stack (React, HTML5, JavaScript), but specifies a senior/lead role instead of a junior developer."
+    },
+    {
+      "query_id": "q01",
+      "chunk_id": "3904572433_4",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Matches the seniority and distributed computing requirements, but the focus is on robotics rather than LLM fine-tuning.",
+      "reason_rejudged": "Matches the senior ML title and PyTorch, but focuses on robotics and distributed computing via Spark rather than LLM fine-tuning and distributed training."
+    },
+    {
+      "query_id": "q01",
+      "chunk_id": "3905287203_2",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This candidate explicitly lists PyTorch, LLMs, and fine-tuning as key requirements, providing a near-perfect match for the query.",
+      "reason_rejudged": "Directly matches the senior ML title, PyTorch, and extensive experience with large language models (LLMs)."
+    },
+    {
+      "query_id": "q01",
+      "chunk_id": "3886483712_2",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Directly matches the query intent for a Senior ML Engineer with explicit experience in LLMs, supervised fine-tuning, model adaptation, and rapid prototyping.",
+      "reason_rejudged": "Strong match for a senior ML role focusing heavily on LLMs, model fine-tuning, and training methodologies."
+    },
+    {
+      "query_id": "q01",
+      "chunk_id": "3904938734_7",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Strong focus on LLM fine-tuning, but the role title is Data Scientist and it lacks explicit mention of distributed training.",
+      "reason_rejudged": "Focuses on LLM fine-tuning and optimization, but is titled Data Scientist rather than Machine Learning Engineer and lacks explicit mention of distributed training."
+    },
+    {
+      "query_id": "h26",
+      "chunk_id": "3888476634_6",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a Lead Frontend role with relevant technical skills, but it is located in Glendale and lacks the specific focus on micro-frontend architecture.",
+      "reason_rejudged": "Matches frontend leadership role and React/Webpack skills, but is located in Los Angeles rather than San Francisco and lacks mention of micro-frontend architecture."
+    },
+    {
+      "query_id": "h26",
+      "chunk_id": "3891073276_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Matches the Senior Staff Frontend seniority, but is located in Atlanta and lacks the specific architectural focus on monolithic bundle decomposition.",
+      "reason_rejudged": "Matches the exact staff frontend seniority and title, but lacks specific location and architectural details related to breaking apart monolithic client bundles."
+    },
+    {
+      "query_id": "h26",
+      "chunk_id": "3888476634_7",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This excerpt only contains compensation information and does not provide enough technical context to be relevant.",
+      "reason_rejudged": "The excerpt only contains benefits information for a Disney role, providing no technical or role-specific details."
+    },
+    {
+      "query_id": "h26",
+      "chunk_id": "3896133028_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Matches the Staff Frontend seniority and tech stack, but does not address the specific architectural challenge of decomposing monolithic client bundles.",
+      "reason_rejudged": "Matches staff frontend developer level, but lacks geographic alignment with San Francisco and specific mentions of micro-frontends or bundle splitting."
+    },
+    {
+      "query_id": "h26",
+      "chunk_id": "3891071118_1",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is a Lead Frontend Developer, but it lacks the specific architectural focus on monolithic bundle decomposition and is located in a different region.",
+      "reason_rejudged": "General front-end developer responsibilities missing staff seniority, location, and the specific architectural focus of the query."
+    },
+    {
+      "query_id": "h26",
+      "chunk_id": "3888412446_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "While the seniority level matches, the role is for a backend engineer, which is fundamentally different from the requested frontend lead position.",
+      "reason_rejudged": "This is a backend engineering role, whereas the query specifically targets a staff frontend lead."
+    },
+    {
+      "query_id": "q19",
+      "chunk_id": "3901939698_2",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate highlights Ruby on Rails and Sidekiq background job processing, directly aligning with the query requirements.",
+      "reason_rejudged": "Directly matches the core query requirements, specifically mentioning Ruby on Rails, Sidekiq, and backend responsibilities."
+    },
+    {
+      "query_id": "q19",
+      "chunk_id": "3902360353_4",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is focused on Python/C++ in a trading environment, which is unrelated to the Ruby on Rails stack requested.",
+      "reason_rejudged": "Unrelated technology stack (Python, C++, Kafka) and domain (trading/finance) with no mention of Ruby on Rails or Sidekiq."
+    },
+    {
+      "query_id": "q19",
+      "chunk_id": "3899529896_1",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Senior Ruby on Rails Developer, aligning perfectly with the requested job title and core technology.",
+      "reason_rejudged": "Matches the Ruby on Rails skill, but lacks specific mention of PostgreSQL and Sidekiq background jobs in the excerpt."
+    },
+    {
+      "query_id": "q19",
+      "chunk_id": "3906233612_1",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate mentions Ruby/Rails and Postgres, but lacks specific mention of Sidekiq and focuses on a broader tech stack.",
+      "reason_rejudged": "Strong match as a Backend Software Engineer using Ruby/Rails and Postgres, aligning well with the query requirements."
+    },
+    {
+      "query_id": "q19",
+      "chunk_id": "3900941804_4",
+      "original_score": 2,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate explicitly lists Ruby on Rails as their backend stack, matching the core technical requirements of the query.",
+      "reason_rejudged": "Too generic; lacks specific mentions of Ruby on Rails, PostgreSQL, or Sidekiq."
+    },
+    {
+      "query_id": "q19",
+      "chunk_id": "3905864729_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a Ruby developer, but the role is full-stack rather than backend-focused and lacks mention of the specific required technologies.",
+      "reason_rejudged": "Relevant domain expertise in Ruby on Rails, but lacks explicit details on PostgreSQL and Sidekiq."
+    },
+    {
+      "query_id": "h19",
+      "chunk_id": "3894881808_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role involves MLOps, Kubernetes, and automation, but the focus is on machine learning pipelines rather than the specific infrastructure orchestration requested.",
+      "reason_rejudged": "The candidate mentions containerization and orchestration like Kubernetes as well as automation, but the role is focused on MLOps and Azure ML rather than declarative reconciliation of self-healing container clusters."
+    },
+    {
+      "query_id": "q40",
+      "chunk_id": "3904403027_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Senior level position, which conflicts with the Junior requirement, though the technical domain is relevant.",
+      "reason_rejudged": "The candidate has relevant DevOps and CI/CD skills, but is positioned at a Senior level rather than the requested Junior level."
+    },
+    {
+      "query_id": "q40",
+      "chunk_id": "3895229447_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role requires Bash scripting, but it does not mention the junior seniority level or the specific CI/CD and Docker stack requested.",
+      "reason_rejudged": "The candidate mentions Bash scripting, but lacks specific mention of Docker, Linux, and GitHub Actions, and seniority is unspecified."
+    },
+    {
+      "query_id": "q18",
+      "chunk_id": "3901391056_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has the correct backend focus and C# skills, but lacks the specific seniority (Lead) and explicit microservices experience requested.",
+      "reason_rejudged": "The candidate has backend experience with C# and Docker, but lacks .NET Core, Azure, and microservices experience, and is at a lower seniority level than requested."
+    },
+    {
+      "query_id": "q18",
+      "chunk_id": "3901348547_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a Data Engineering role focused on Databricks and Data Factory, lacking the required C# .NET backend development focus.",
+      "reason_rejudged": "This is a Data Engineer role focused on Azure Databricks and Azure Data Factory, which is completely unrelated to the backend C# .NET Core microservices query."
+    },
+    {
+      "query_id": "q18",
+      "chunk_id": "3901342602_4",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has relevant .NET and Azure experience, but the role is full-stack rather than backend-focused and lacks the lead seniority indicator.",
+      "reason_rejudged": "The candidate mentions relevant technologies like .NET, microservices, Docker, and Azure, but the role is full-stack rather than a dedicated backend lead."
+    },
+    {
+      "query_id": "q39",
+      "chunk_id": "3901340855_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Strong DevSecOps and AWS alignment, but focuses on infrastructure automation rather than the security-specific engineering role requested.",
+      "reason_rejudged": "The candidate has strong AWS and CI/CD skills with some focus on image compliance and vulnerability hardening, but leans more toward standard DevOps than dedicated Cloud Security/DevSecOps."
+    },
+    {
+      "query_id": "q39",
+      "chunk_id": "3903844341_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role focuses on traditional infrastructure and vulnerability scanning (ACAS/Nessus) but lacks the cloud-native and DevSecOps focus requested.",
+      "reason_rejudged": "The role focuses heavily on security assessments, compliance, and vulnerability scanning, but lacks the core AWS and DevSecOps pipeline focus specified in the query."
+    },
+    {
+      "query_id": "q39",
+      "chunk_id": "3905312457_4",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is DevOps-focused with vulnerability scanning experience, but lacks the specific cloud security and IAM depth requested.",
+      "reason_rejudged": "The candidate is in a related DevOps domain with vulnerability scanning experience, but lacks explicit alignment with AWS security, IAM, and DevSecOps compliance engineering."
+    },
+    {
+      "query_id": "q44",
+      "chunk_id": "3905866366_4",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has relevant infrastructure platform experience, but the skills listed (Rust, Python, SQL) do not align with the requested automation tools.",
+      "reason_rejudged": "Focuses on software development in Rust/Python and Linux administration, lacking direct mention of core query tools like Ansible, Terraform, or VMware."
+    },
+    {
+      "query_id": "q44",
+      "chunk_id": "3901943178_4",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role focuses on security, compliance, and Azure migration, lacking the core infrastructure automation and orchestration skills requested.",
+      "reason_rejudged": "Mentions Azure cloud migration and networking, but lacks specific requirements for Ansible, Terraform, or multi-cloud infrastructure automation."
+    },
+    {
+      "query_id": "q44",
+      "chunk_id": "3901943178_5",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has relevant infrastructure experience but focuses exclusively on the Azure stack, lacking the requested Ansible, Terraform, and VMware expertise.",
+      "reason_rejudged": "Covers cloud infrastructure and automation, but is heavily specialized in Microsoft Azure technologies rather than the multi-cloud, Ansible, and Terraform stack."
+    },
+    {
+      "query_id": "q44",
+      "chunk_id": "3902927859_2",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate matches the Ansible and Terraform requirements perfectly, but lacks mention of VMware or multi-cloud experience.",
+      "reason_rejudged": "Directly matches the query requirements by focusing on Infrastructure as Code using Ansible and Terraform for provisioning and automation."
+    },
+    {
+      "query_id": "q42",
+      "chunk_id": "3894954663_0",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a GCP Cloud Architect with direct experience in Terraform and infrastructure provisioning, matching the core requirements.",
+      "reason_rejudged": "Directly matches the GCP Cloud Architect role and explicitly mentions core requirements like Terraform and Google Cloud architecture."
+    },
+    {
+      "query_id": "q42",
+      "chunk_id": "3891011112_1",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This candidate is a direct match for the Cloud Architect role and explicitly lists GCP, Terraform, and infrastructure architecture expertise.",
+      "reason_rejudged": "Strongly matches the GCP Cloud Architect role with required expertise in Google Cloud infrastructure and Terraform."
+    },
+    {
+      "query_id": "q42",
+      "chunk_id": "3899521966_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is relevant, but the primary focus is on AWS with GCP listed only as a secondary preference.",
+      "reason_rejudged": "Focuses primarily on AWS with GCP mentioned only as a secondary preferred certification, and lacks specific networking/hybrid cloud details."
+    },
+    {
+      "query_id": "q42",
+      "chunk_id": "3894954663_1",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "While the title is correct, the excerpt lacks mention of Terraform, networking, or hybrid cloud experience, focusing instead on development and microservices.",
+      "reason_rejudged": "Matches the GCP Cloud Architect role with extensive experience in Google Cloud implementation and architecture."
+    },
+    {
+      "query_id": "q42",
+      "chunk_id": "3901377681_0",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a DevOps Engineer in the GCP domain, but lacks the specific architectural focus and networking/hybrid cloud requirements of the query.",
+      "reason_rejudged": "Provides a high-level company overview for a DevOps role rather than specific architectural responsibilities or required technical matches."
+    },
+    {
+      "query_id": "q31",
+      "chunk_id": "3906226148_9",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt only contains benefits information and provides no details regarding the candidate's skills or the job requirements.",
+      "reason_rejudged": "The excerpt only contains benefits information for a database infrastructure role, providing no technical details about Iceberg, Trino, or query optimization."
+    },
+    {
+      "query_id": "q31",
+      "chunk_id": "3890891510_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate lists Apache Iceberg and data engineering skills, but the role is a general Data Engineer position and lacks the required seniority and focus on query optimization engines like Trino/Presto.",
+      "reason_rejudged": "Mentions Apache Iceberg and data streaming, but lacks the specific Staff seniority context and core query optimization/Trino/Presto stack required by the query."
+    },
+    {
+      "query_id": "q31",
+      "chunk_id": "3901993773_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate mentions Presto and distributed systems, but the role is for an AI/ML lead rather than a Data Infrastructure Engineer.",
+      "reason_rejudged": "Mentions Presto and Spark along with distributed data experience, but the role is focused on Applied AI/ML Leadership rather than data infrastructure."
+    },
+    {
+      "query_id": "q31",
+      "chunk_id": "3905855257_2",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Senior Search Engineer focused on search technologies like Solr/ElasticSearch, which is unrelated to the requested data infrastructure and query optimization stack.",
+      "reason_rejudged": "This is a Senior Search Engineer role focused on object-oriented programming and search engines, completely unrelated to data infrastructure, Iceberg, or Trino."
+    },
+    {
+      "query_id": "q31",
+      "chunk_id": "3901966406_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has relevant data engineering experience but lacks specific mention of the core technologies like Trino, Presto, or Apache Iceberg.",
+      "reason_rejudged": "Covers cloud data engineering and data pipeline optimization, but lacks specific mention of Apache Iceberg, Trino, or Presto query optimization."
+    },
+    {
+      "query_id": "q31",
+      "chunk_id": "3903186430_6",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a CDN DevOps Engineer, which is unrelated to the data infrastructure and query optimization focus of the query.",
+      "reason_rejudged": "This is a CDN DevOps role focused on infrastructure, networking, and monitoring tools, which is unrelated to data infrastructure and query optimization."
+    },
+    {
+      "query_id": "q31",
+      "chunk_id": "3894993415_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has experience with Apache Iceberg and data infrastructure, but the role is a Sr. Data Engineer rather than a Staff-level infrastructure role and lacks specific mention of Trino/Presto query optimization.",
+      "reason_rejudged": "Covers AWS data engineering and enterprise analytics platforms, but does not mention the specific core technologies like Trino, Presto, or Apache Iceberg."
+    },
+    {
+      "query_id": "q31",
+      "chunk_id": "3902923533_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is at the correct seniority level (Staff Data Engineer), but the excerpt lacks specific technical details regarding the requested stack or query optimization.",
+      "reason_rejudged": "Matches the Staff Data Engineer title and data infrastructure domain, but lacks explicit details regarding Apache Iceberg, Trino, or Presto query optimization in the excerpt."
+    },
+    {
+      "query_id": "q31",
+      "chunk_id": "3902921025_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is focused on general database administration and ETL rather than the specialized distributed data infrastructure and query optimization requested.",
+      "reason_rejudged": "This is a generic IT Developer role focused on traditional relational database administration, migration, and SQL, unrelated to modern distributed data infrastructure and query optimization."
+    },
+    {
+      "query_id": "q06",
+      "chunk_id": "3902755795_5",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a general backend Java engineering role with no mention of GenAI or the specified stack.",
+      "reason_rejudged": "This is a Java backend engineering role completely unrelated to GenAI, LangChain, or vector search."
+    },
+    {
+      "query_id": "q06",
+      "chunk_id": "3902755795_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a general Java backend engineering role with no mention of GenAI, LLMs, or RAG technologies.",
+      "reason_rejudged": "This is a continuation of the unrelated Lead Java Engineer role, lacking any mention of GenAI or NLP skills."
+    },
+    {
+      "query_id": "q06",
+      "chunk_id": "3899532438_4",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate directly matches the query by requiring experience with RAG, LangChain, LlamaIndex, and various vector databases.",
+      "reason_rejudged": "The candidate directly matches the query with explicit requirements for GenAI, LLM frameworks like LangChain and LlamaIndex, RAG technologies, and vector databases."
+    },
+    {
+      "query_id": "q53",
+      "chunk_id": "3904405798_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a pure Cloud Architect role focused on infrastructure, lacking the full-stack development and React/Node.js requirements.",
+      "reason_rejudged": "The candidate is a Cloud Architect focused on AWS and backend infrastructure rather than a Full Stack Architect with Node.js and React expertise."
+    },
+    {
+      "query_id": "q53",
+      "chunk_id": "3891080244_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has strong React and micro-frontend experience, but the role is focused on development rather than the full-stack architectural leadership requested.",
+      "reason_rejudged": "The candidate has strong React and micro-frontend experience, but lacks the backend Node.js and overall architecture leadership scope required by the query."
+    },
+    {
+      "query_id": "q53",
+      "chunk_id": "3901629465_4",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Matches the seniority and core stack, but focuses primarily on Java/micro-services rather than the specific micro-frontends architecture requested.",
+      "reason_rejudged": "The candidate is a Full Stack Engineer mentioning Node.js and React, but emphasizes Java microservices over JavaScript/TypeScript stack and lacks the architect seniority."
+    },
+    {
+      "query_id": "q53",
+      "chunk_id": "3906230458_0",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate matches the tech stack and cloud-native focus, but the role is a UI-focused engineering position rather than a Lead Full Stack Architect role.",
+      "reason_rejudged": "The candidate is a Fullstack UI Engineer with React, Node.js, and cloud-native Kubernetes deployment experience, closely matching the query's core requirements."
+    },
+    {
+      "query_id": "h02",
+      "chunk_id": "3889765984_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Principal Data Engineer focused on ETL and SQL, which is unrelated to the research-heavy field of agentic autonomy.",
+      "reason_rejudged": "This is a Principal Data Engineer role focused on SQL, ETL, and capital markets in Cincinnati, which is unrelated to agentic autonomy and multi-step reasoning."
+    },
+    {
+      "query_id": "h02",
+      "chunk_id": "3895809190_6",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Located in Boston and involves data science/LLMs, but the seniority is lower and the focus is on internal operations rather than architecting agentic systems.",
+      "reason_rejudged": "This is a Senior Data Scientist role located in Boston, but it focuses on internal operations rather than architecting agentic autonomy and multi-step reasoning systems."
+    },
+    {
+      "query_id": "h02",
+      "chunk_id": "3894617510_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role matches the seniority and domain of autonomous systems, but it is located in Washington, DC rather than Boston and lacks specific focus on agentic autonomy and multi-step reasoning.",
+      "reason_rejudged": "The role focuses on autonomous systems and AI R&D, which relates to autonomy, but it is located in Washington, DC and targets government R&D rather than the specific software architecture of multi-step reasoning systems in Boston."
+    },
+    {
+      "query_id": "h02",
+      "chunk_id": "3900947017_2",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Senior Data Scientist rather than a Principal Scientist, and the focus is on general ML lifecycle rather than agentic autonomy or multi-step reasoning.",
+      "reason_rejudged": "This is a standard Senior Data Scientist role focusing on general machine learning frameworks and model deployment, lacking the specific focus on agentic autonomy and multi-step reasoning."
+    },
+    {
+      "query_id": "h02",
+      "chunk_id": "3894617510_4",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This excerpt contains only benefits and candidate journey information, which is not relevant to the technical job search.",
+      "reason_rejudged": "This section only contains employee benefits for the autonomous systems researcher role, providing no relevant job requirement information."
+    },
+    {
+      "query_id": "h02",
+      "chunk_id": "3889401641_2",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Mainframe Assembler developer, which is entirely unrelated to modern AI agentic systems and reasoning architectures.",
+      "reason_rejudged": "This is a Principal Assembler Developer role for IBM mainframe environments, which is entirely unrelated to AI, autonomy, or reasoning systems."
+    },
+    {
+      "query_id": "q15",
+      "chunk_id": "3887433387_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Matches the Staff Software Engineer title, but lacks specific mention of the required Java, Spring Boot, or Kafka technical stack.",
+      "reason_rejudged": "Matches the Staff Software Engineer seniority and role title, but lacks specific mention of Java, Spring Boot, Kafka, or distributed transactions in the excerpt."
+    },
+    {
+      "query_id": "q15",
+      "chunk_id": "3899533339_0",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt is a generic company description and does not contain information relevant to the technical requirements or the specific role.",
+      "reason_rejudged": "Mentions Java and Kafka, but lacks Spring Boot and distributed transactions, and the excerpt provides only general company background rather than specific role requirements."
+    },
+    {
+      "query_id": "q15",
+      "chunk_id": "3905292405_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Matches the core technology stack (Java, Spring Boot, Kafka), but the role is not specified as Staff level, suggesting a lower seniority.",
+      "reason_rejudged": "Features core Java, Spring Boot, microservices, and Kafka, but misses the Staff seniority level and distributed transactions requirement."
+    },
+    {
+      "query_id": "q15",
+      "chunk_id": "3901168215_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate matches the core technology stack (Java, Spring Boot, Kafka) but is at a Senior level rather than the requested Staff level.",
+      "reason_rejudged": "Covers Java, Spring Boot, and Kafka, but is at the Senior rather than Staff level and does not mention distributed transactions."
+    },
+    {
+      "query_id": "q10",
+      "chunk_id": "3902348205_3",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The description is too generic, focusing on general AI and NLP without specific relevance to audio or speech processing.",
+      "reason_rejudged": "The candidate is an AI Engineer working with NLP and machine learning, but lacks specific mention of speech AI, audio processing, or Whisper models."
+    },
+    {
+      "query_id": "q10",
+      "chunk_id": "3905888074_1",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is centered on LLM development and technical project management, not speech-to-text or acoustic engineering.",
+      "reason_rejudged": "The candidate focuses on Large Language Models (LLMs) and data mining, which overlaps with AI/ML but does not target speech-to-text or acoustic modeling."
+    },
+    {
+      "query_id": "q10",
+      "chunk_id": "3900966144_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is an OpenText Exstream developer role, which is unrelated to the Speech AI and acoustic modeling domain.",
+      "reason_rejudged": "The candidate is an Opentext Exstream Developer, which is completely unrelated to Speech AI or audio processing engineering."
+    },
+    {
+      "query_id": "h04",
+      "chunk_id": "3888994426_13",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt is non-informative, containing only truncated standard legal language from a benefits section.",
+      "reason_rejudged": "The posting is for a Generative AI research scientist role matching the broad domain, but the excerpt only details benefits without specific mention of synthetic text generation, hallucination detection, or early career focus."
+    },
+    {
+      "query_id": "h04",
+      "chunk_id": "3848960304_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Focuses on text generation and research engineering, but targets senior-level applicants and emphasizes GPU optimization/training rather than evaluation and hallucination detection.",
+      "reason_rejudged": "While it involves text generation and research, the role is for a Senior level rather than early career, and does not mention hallucination detection."
+    },
+    {
+      "query_id": "h04",
+      "chunk_id": "3888994426_4",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt describes a generative AI and language research team, but does not explicitly mention text generation evaluation or hallucination detection.",
+      "reason_rejudged": "The posting covers language and generative AI research, but lacks specific details regarding synthetic text generation evaluation, hallucination detection, or early career positioning."
+    },
+    {
+      "query_id": "h04",
+      "chunk_id": "3899537087_1",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is in the relevant domain of NLP, but it focuses on medical entity extraction and classification rather than synthetic text generation or hallucination detection.",
+      "reason_rejudged": "The role focuses on medical entity extraction and text mining using Java applications, which is unrelated to synthetic text generation and hallucination detection for LLMs."
+    },
+    {
+      "query_id": "q34",
+      "chunk_id": "3902844400_6",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a general Azure Cloud Architect and mentions 'Unity' in the context of game development engines, not the Databricks Unity Catalog.",
+      "reason_rejudged": "The candidate is a cloud architect with migration experience, but lacks specific mention of Databricks, Unity Catalog, or lakehouse architecture."
+    },
+    {
+      "query_id": "q34",
+      "chunk_id": "3895488606_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a general Cloud Architect focused on infrastructure migration, but lacks the specific data-centric focus and Databricks/Unity Catalog expertise required.",
+      "reason_rejudged": "While it focuses on cloud migration and architecture, it does not mention data architecture, Databricks, or Unity Catalog."
+    },
+    {
+      "query_id": "q34",
+      "chunk_id": "3899521966_3",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a Cloud Platform role with architectural responsibilities, but it focuses on DevOps and Service Catalog rather than Data Lakehouse or Databricks.",
+      "reason_rejudged": "This is a general cloud platform and DevOps role requiring AWS/Azure certifications, with no relation to data architecture, Databricks, or lakehouse migrations."
+    },
+    {
+      "query_id": "h12",
+      "chunk_id": "3891082067_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a venture capital associate role focused on business development and investment, not technical engineering.",
+      "reason_rejudged": "This is a venture creation associate role in crypto and AI, which is completely unrelated to technical schema gateways and authorization."
+    },
+    {
+      "query_id": "h12",
+      "chunk_id": "3894545507_7",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt contains only legal compliance and background check information, providing no relevant technical details.",
+      "reason_rejudged": "The excerpt only contains legal and compliance boilerplate for background checks, providing no relevant technical information."
+    },
+    {
+      "query_id": "h12",
+      "chunk_id": "3891075397_2",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is focused on Oracle HCM analytics and dashboard development, which is not relevant to the query's technical requirements.",
+      "reason_rejudged": "This role focuses on Oracle Fusion Analytics Warehouse and HCM development, which does not align with unified federated schema gateways."
+    },
+    {
+      "query_id": "h12",
+      "chunk_id": "3894544452_2",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a non-technical implementation specialist role focused on customer training and onboarding, not software engineering.",
+      "reason_rejudged": "This is a non-technical software implementation and customer training specialist role rather than backend architecture or schema federation."
+    },
+    {
+      "query_id": "h11",
+      "chunk_id": "3887720515_0",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is an embedded systems role, which aligns with low-latency requirements, but it is located in the US and does not explicitly mention memory-safe compiled services.",
+      "reason_rejudged": "The candidate is for an Embedded Linux role in Orlando, Florida, which does not match the London location, seniority, or memory-safe compiled services requirements of the query."
+    },
+    {
+      "query_id": "h07",
+      "chunk_id": "3886458868_5",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a QA/software testing role focused on data validation and API integration testing, unrelated to protocol design.",
+      "reason_rejudged": "The candidate is a Test Engineer focusing on data validation and database testing, which is completely unrelated to distributed ledger and state machine replication protocols."
+    },
+    {
+      "query_id": "h07",
+      "chunk_id": "3894890082_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a standard .NET web application developer focusing on IIS and SQL Server, completely unrelated to distributed consensus or fault-tolerant state machine protocols.",
+      "reason_rejudged": "The candidate is a .Net Core Software Developer focused on IIS management and SQL Server, lacking any relevance to fault-tolerant consensus or distributed ledgers."
+    },
+    {
+      "query_id": "h07",
+      "chunk_id": "3888028829_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Involves C++ programming for distributed control systems and real-time communication protocols, but focuses on hardware control rather than fault-tolerant state machine replication or distributed ledgers.",
+      "reason_rejudged": "The candidate involves distributed control systems and communication protocols in C++/Python, but lacks explicit expertise in distributed ledgers and state machine replication."
+    },
+    {
+      "query_id": "h07",
+      "chunk_id": "3886452737_3",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is an SRE management position focused on system availability, CI/CD, and platform operations rather than consensus or protocol design.",
+      "reason_rejudged": "The candidate works with distributed systems and resilience as an SRE manager, which touches on fault-tolerance, but does not focus on designing state machine replication or ledger protocols."
+    },
+    {
+      "query_id": "q22",
+      "chunk_id": "3905853815_3",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Focuses on legacy middleware and enterprise integration patterns rather than modern GraphQL-based microservices.",
+      "reason_rejudged": "Mentions API integration and REST/SOAP services, but lacks specific mention of GraphQL, Apollo federation, and microservices authentication required by the query."
+    },
+    {
+      "query_id": "q22",
+      "chunk_id": "3901674338_5",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is a Backend Engineer position requiring Node.js, TypeScript, GraphQL, and Apollo, which directly matches the technical requirements of the query.",
+      "reason_rejudged": "Directly mentions core required technologies including GraphQL, Apollo, and backend API development in a relevant software engineering role."
+    },
+    {
+      "query_id": "q22",
+      "chunk_id": "3901982473_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Matches the microservices and integration engineering requirements but lacks specific mention of GraphQL and Apollo federation.",
+      "reason_rejudged": "Focuses on microservices and enterprise integration platforms like MuleSoft, but misses explicit requirements for GraphQL and Apollo federation."
+    },
+    {
+      "query_id": "q22",
+      "chunk_id": "3906257642_4",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate explicitly lists GraphQL, API development, and authentication, which are core components of the query.",
+      "reason_rejudged": "Includes familiarity with GraphQL, REST APIs, and authentication, but the excerpt is very brief and lacks comprehensive context on microservices and Apollo federation."
+    },
+    {
+      "query_id": "q09",
+      "chunk_id": "3905843950_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is relevant in seniority and domain, but focuses more on traditional MLOps and data integration rather than the specific design of LLM agents.",
+      "reason_rejudged": "The candidate has the right seniority and general generative AI domain focus, but leans more toward traditional machine learning and MLOps consulting rather than enterprise LLM agents."
+    },
+    {
+      "query_id": "q09",
+      "chunk_id": "3905843950_0",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The title is relevant, but the summary focuses on general consulting and business strategy rather than the technical architecture of LLM agents.",
+      "reason_rejudged": "This is a generic company 'about' section and contains no specific role requirements, technical skills, or evidence matching the query."
+    },
+    {
+      "query_id": "q09",
+      "chunk_id": "3900967019_0",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This role is a direct match for a Principal Engineer focused on Generative AI platforms, LLM deployment, and infrastructure, aligning perfectly with the query.",
+      "reason_rejudged": "This is an exact match for a Principal level role focusing on AI systems, Generative AI platforms, large-scale training, and LLM deployment."
+    },
+    {
+      "query_id": "q09",
+      "chunk_id": "3903892170_10",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The title is highly relevant, but the provided content is non-informative regarding the actual job responsibilities or technical requirements.",
+      "reason_rejudged": "The excerpt only contains benefits and visa sponsorship information with no substantive job responsibilities or technical requirements."
+    },
+    {
+      "query_id": "q09",
+      "chunk_id": "3888802684_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is relevant to generative AI architecture, but it is heavily focused on Microsoft Power Platform and specific tool integrations rather than broad enterprise LLM systems.",
+      "reason_rejudged": "The role involves Generative AI architecture, but it is heavily focused on Microsoft 365 Copilot and Power Platform implementations rather than custom enterprise LLM agents."
+    },
+    {
+      "query_id": "h15",
+      "chunk_id": "3898160268_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is focused on enterprise networking and security, which is unrelated to the query's focus on computational graphs.",
+      "reason_rejudged": "The candidate is a Security Engineer focusing on Cisco networking, which is entirely unrelated to computational graphs and monitoring schedules."
+    },
+    {
+      "query_id": "h15",
+      "chunk_id": "3894580810_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role involves scaling ML systems, which may touch upon computational graphs, but the focus is primarily on model research rather than graph orchestration.",
+      "reason_rejudged": "Involves machine learning engineering and scaling systems, but lacks specific alignment with monitoring and managing complex dependency-based computational graphs."
+    },
+    {
+      "query_id": "h15",
+      "chunk_id": "3889415914_4",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt focuses on security clearance and general protocol analysis, lacking any mention of computational graphs or scheduling.",
+      "reason_rejudged": "The candidate is for a protocol analysis and cyber discovery role requiring a security clearance, which is irrelevant to computational graph scheduling."
+    },
+    {
+      "query_id": "h15",
+      "chunk_id": "3899529688_7",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt describes an identity graph for marketing purposes, which is unrelated to computational dependency graphs or scheduling.",
+      "reason_rejudged": "Mentions identity graphs in a database context, but does not pertain to monitoring or untangling multi-dependency computational schedules."
+    },
+    {
+      "query_id": "h15",
+      "chunk_id": "3885105519_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Involves cloud infrastructure and CI/CD automation which relates to monitoring and scheduling, but does not explicitly address complex computational graph dependencies.",
+      "reason_rejudged": "Involves cloud operations, infrastructure monitoring, and automation tasks, sharing some operational overlap but lacking focus on complex computational dependency graphs."
+    },
+    {
+      "query_id": "h27",
+      "chunk_id": "3889103440_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a data science role focused on mobile advertising, which does not match the engineering requirements of the query.",
+      "reason_rejudged": "This is a Data Scientist role in San Mateo, CA, which is completely unrelated to frontend performance optimization or the requested senior engineer position in Seattle."
+    },
+    {
+      "query_id": "h27",
+      "chunk_id": "3886453305_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role involves front-end work with React, but it is based in New York and does not explicitly mention the performance-tuning focus requested.",
+      "reason_rejudged": "While it is a Senior Software Development Engineer role working with web technologies like React, it is located in New York and does not focus on the specific performance tuning (interaction delays, layout thrashing) requested in the query."
+    },
+    {
+      "query_id": "h27",
+      "chunk_id": "3884989874_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a data engineering role focused on pipelines and SQL, which is unrelated to front-end performance optimization.",
+      "reason_rejudged": "This is a junior-level Data Engineer I position focused on data pipelines and warehousing rather than frontend performance or senior engineering."
+    },
+    {
+      "query_id": "h27",
+      "chunk_id": "3889478941_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is in Seattle and is a senior engineering leadership position, but it is focused on management rather than the specific hands-on performance optimization requested.",
+      "reason_rejudged": "This is a Senior Manager role in Seattle focusing on software development and engineering excellence, but it emphasizes management rather than the hands-on performance optimization described in the query."
+    },
+    {
+      "query_id": "q43",
+      "chunk_id": "3904920807_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate matches the job title and mentions Azure DevOps/CI/CD, but lacks specific mention of AKS, ARM templates, or Bicep.",
+      "reason_rejudged": "The candidate matches the Azure DevOps Engineer title and Azure DevOps pipelines, but lacks specific mention of AKS, ARM templates, or Bicep."
+    },
+    {
+      "query_id": "q43",
+      "chunk_id": "3905839954_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is for an AWS-focused role and does not mention any of the required Azure-specific technologies.",
+      "reason_rejudged": "The role is focused on AWS rather than Azure, and lacks the core required technologies specified in the query."
+    },
+    {
+      "query_id": "q43",
+      "chunk_id": "3901960047_0",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is highly relevant as it explicitly mentions AKS, ARM templates, and Azure DevOps in an architectural context.",
+      "reason_rejudged": "The candidate has relevant Azure DevOps and ARM template experience, but is positioned as an Architect rather than a dedicated DevOps Engineer and misses AKS and Bicep."
+    },
+    {
+      "query_id": "q41",
+      "chunk_id": "3902942135_0",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate demonstrates strong alignment with the core stack, including Kubernetes, Helm, and development-focused platform engineering tasks.",
+      "reason_rejudged": "The candidate has the right seniority and matches core required skills including Kubernetes, Helm, and system development closely aligned with a platform engineering role."
+    },
+    {
+      "query_id": "q41",
+      "chunk_id": "3901353829_1",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The requirements focus on AWS and CI/CD but do not mention Kubernetes, Helm, or GitOps.",
+      "reason_rejudged": "The candidate has the correct seniority (Lead), but lacks specific mention of key query requirements like Kubernetes, ArgoCD, Helm, and GitOps."
+    },
+    {
+      "query_id": "q24",
+      "chunk_id": "3901692909_2",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is focused on infrastructure and networking with Ruby/Python/Golang, which does not align with the Scala/Akka backend requirement.",
+      "reason_rejudged": "The role focuses on infrastructure, Linux networking, and languages like Ruby, Python, or Golang, lacking Scala, Akka, and functional programming."
+    },
+    {
+      "query_id": "q24",
+      "chunk_id": "3894865867_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role focuses on Java/C++ and search algorithms, lacking the specific Scala and Akka requirements requested.",
+      "reason_rejudged": "The role emphasizes Java, C++, and search algorithms, with no mention of Scala, Akka HTTP, or functional programming."
+    },
+    {
+      "query_id": "q24",
+      "chunk_id": "3905328996_2",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is focused on Python and Applied ML, lacking the Scala, Akka, and functional programming requirements.",
+      "reason_rejudged": "The role requires Python and applied machine learning skills, completely misaligned with the Scala, Akka, and distributed data requirements."
+    },
+    {
+      "query_id": "h16",
+      "chunk_id": "3891073276_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Front-End engineer, which does not align with the data engineering and consolidation requirements of the query.",
+      "reason_rejudged": "Although located in Atlanta and at a senior level, this is a Front-End engineering role rather than a data/back-end engineering role focused on data consolidation and ETL."
+    },
+    {
+      "query_id": "h16",
+      "chunk_id": "3884436090_0",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for an OCI/OIM consultant, which focuses on identity management rather than the data engineering and consolidation tasks specified.",
+      "reason_rejudged": "Located in Atlanta with senior-level experience, but focused specifically on Oracle Cloud Infrastructure and middleware rather than data integration of relational and unstructured inputs."
+    },
+    {
+      "query_id": "h18",
+      "chunk_id": "3886884045_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "While the role involves SQL schema design and data handling, it requires 3-5 years of experience, exceeding the 'junior' requirement of the query.",
+      "reason_rejudged": "Focuses on BI dashboards and reporting rather than data modeling and dimensional schema transformation, though it involves data handling and stakeholder collaboration."
+    },
+    {
+      "query_id": "h18",
+      "chunk_id": "3885812100_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a marketing blurb for a training/placement company and does not contain relevant job description details.",
+      "reason_rejudged": "This is a generic bootcamp promotional excerpt for a junior java programmer/data scientist role with no specific match to data warehousing or dimensional modeling tasks."
+    },
+    {
+      "query_id": "h18",
+      "chunk_id": "3885812023_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a generic recruitment/training advertisement rather than a specific job posting for the requested role.",
+      "reason_rejudged": "Provides generic bootcamp marketing text rather than specific details matching the query's requirements for dimensional schema design."
+    },
+    {
+      "query_id": "h18",
+      "chunk_id": "3891072371_1",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role involves transforming Excel data for operational reporting, but it is labeled as an experienced position rather than a junior one.",
+      "reason_rejudged": "Directly matches the junior seniority and the specific task of transforming messy operational exports (Excel reports) for business analytics and reporting."
+    },
+    {
+      "query_id": "h18",
+      "chunk_id": "3894550439_4",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is an embedded software engineering role; the mention of 'export' refers to legal compliance, not data processing.",
+      "reason_rejudged": "An embedded software engineering role that is completely unrelated to data engineering, business reporting, or dimensional modeling."
+    },
+    {
+      "query_id": "h10",
+      "chunk_id": "3891077145_1",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a back-end engineer and explicitly lists SQL and coding languages as requirements, aligning well with the query.",
+      "reason_rejudged": "Matches the backend server-side role, requires relational databases/SQL, and aligns well with entry-level or general backend requirements."
+    },
+    {
+      "query_id": "h10",
+      "chunk_id": "3899526360_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has strong SQL skills, but the role is for a senior DBA/Database Developer rather than an entry-level server-side programmer.",
+      "reason_rejudged": "Focuses on senior-level database development and DBA work rather than general server-side programming and endpoint creation."
+    },
+    {
+      "query_id": "h10",
+      "chunk_id": "3885113291_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role focuses on database development rather than general server-side application programming, and it lacks a clear seniority level.",
+      "reason_rejudged": "Centers around database development and storage frameworks rather than server-side programming and writing API endpoints."
+    },
+    {
+      "query_id": "q20",
+      "chunk_id": "3900954417_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is focused on data management, analytics, and business architecture rather than distributed systems engineering.",
+      "reason_rejudged": "The candidate is for a Senior Site Reliability Engineer role focused on data management and analytics, which lacks the core distributed systems, consensus algorithms (Raft, Paxos), and storage engine requirements of the query."
+    },
+    {
+      "query_id": "q38",
+      "chunk_id": "3904953190_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is an SRE focused on Kafka, which is a related domain, but does not emphasize the requested observability stack.",
+      "reason_rejudged": "The candidate is an SRE, but the focus is heavily specialized on Kafka streaming architecture rather than core Linux, observability, Prometheus, and Grafana."
+    },
+    {
+      "query_id": "q38",
+      "chunk_id": "3903456105_1",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is an SRE with incident response experience, but uses different monitoring tools (Splunk/Dynatrace) instead of the requested stack.",
+      "reason_rejudged": "The candidate is a Lead SRE with direct responsibilities in production support, incident response, root cause analysis, and system monitoring."
+    },
+    {
+      "query_id": "q38",
+      "chunk_id": "3904955087_0",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a direct match for the SRE role and explicitly mentions Linux and automation, which are core components of the query.",
+      "reason_rejudged": "The candidate is a Senior SRE in a related domain focusing on automation and infrastructure-as-code, but the excerpt lacks specific details on Prometheus, Grafana, or observability stacks."
+    },
+    {
+      "query_id": "q07",
+      "chunk_id": "3901993773_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has experience with TensorFlow and deep learning, but lacks the specific focus on model optimization and TensorRT inference requested.",
+      "reason_rejudged": "The candidate has experience with TensorFlow and ML, but is for a senior leadership role (VP) rather than a hands-on Deep Learning optimization engineer focusing on TensorRT and inference."
+    },
+    {
+      "query_id": "q07",
+      "chunk_id": "3891073422_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a web development role focused on WordPress and WooCommerce, which is completely unrelated to Deep Learning or model optimization.",
+      "reason_rejudged": "The role is for a WordPress and WooCommerce web developer, which is completely unrelated to Deep Learning, TensorFlow, or model optimization."
+    },
+    {
+      "query_id": "q07",
+      "chunk_id": "3901991739_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is in the correct domain of Machine Learning but lacks specific mention of the required deep learning optimization and inference tools.",
+      "reason_rejudged": "The candidate is a Machine Learning Engineer intern with strong programming skills, but lacks specific mention of deep learning frameworks like TensorFlow, TensorRT, or model optimization."
+    },
+    {
+      "query_id": "h30",
+      "chunk_id": "3887577327_2",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role specifically requires experience building sophisticated interactive single-page apps and working with TypeScript, which is highly relevant to managing complex state and data flows.",
+      "reason_rejudged": "The candidate has experience building sophisticated single-page apps with TypeScript, but the excerpt lacks specific mention of reactive state management or unidirectional data flows."
+    },
+    {
+      "query_id": "h30",
+      "chunk_id": "3885815054_1",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "While it involves JavaScript and data visualization, the focus is on Palantir Foundry data pipelines rather than architectural state management for SPAs.",
+      "reason_rejudged": "The role focuses on Palantir data pipelines and dashboard development rather than managing reactive state synchronizations or unidirectional data flows for complex single-page applications."
+    },
+    {
+      "query_id": "q37",
+      "chunk_id": "3890894462_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The title matches the query, but the excerpt is too brief to confirm the seniority level or the full technical stack beyond Kubernetes.",
+      "reason_rejudged": "The candidate mentions DevOps, Kubernetes, Terraform, and AWS, but the excerpt lacks seniority details and is focused on basic deployment automation tasks rather than senior-level architecture."
+    },
+    {
+      "query_id": "q37",
+      "chunk_id": "3901671720_2",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate explicitly lists all core requirements: Senior level, AWS, Kubernetes, and Terraform/Infrastructure-as-Code.",
+      "reason_rejudged": "The candidate strongly matches the query requirements, listing AWS, Kubernetes, Infrastructure-as-Code (Terraform), and DevOps experience for a senior-level technical role."
+    },
+    {
+      "query_id": "q46",
+      "chunk_id": "3903835855_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The company works in the observability space, but the role is for an AI Engineer rather than an Observability Platform Engineer.",
+      "reason_rejudged": "The candidate's company works in observability, but the role is for a Senior AI Engineer rather than an Observability Platform Engineer."
+    },
+    {
+      "query_id": "q46",
+      "chunk_id": "3905853926_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt describes a Data Engineer role focused on financial modeling and data pipelines, not observability.",
+      "reason_rejudged": "This is a Data Engineer role in the financial domain, completely unrelated to Observability Platform Engineering."
+    },
+    {
+      "query_id": "q46",
+      "chunk_id": "3904423372_4",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This candidate provides the technical qualifications for the Observability role, including experience with infrastructure, APIs, and monitoring solutions.",
+      "reason_rejudged": "The role focuses on observability and software engineering with Go/Python, but is heavily skewed toward network monitoring rather than open-source telemetry platforms like OpenTelemetry and Datadog."
+    },
+    {
+      "query_id": "q46",
+      "chunk_id": "3904423372_2",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is explicitly for an Observability Engineer focused on monitoring distributed systems, which directly aligns with the query intent.",
+      "reason_rejudged": "This is a Senior Software Engineer role explicitly on an Observability team dealing with distributed systems monitoring, frameworks, and tools."
+    },
+    {
+      "query_id": "q46",
+      "chunk_id": "3885105233_4",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is a DevOps Architect with relevant infrastructure skills, but lacks specific mention of observability platforms or distributed tracing technologies.",
+      "reason_rejudged": "This is a DevOps Architect role requiring general infrastructure and leadership experience, but it lacks specific mention of OpenTelemetry, Datadog, or distributed tracing."
+    },
+    {
+      "query_id": "q08",
+      "chunk_id": "3902780915_2",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Senior Machine Learning Engineer requiring 4+ years of experience, which is not entry-level.",
+      "reason_rejudged": "Matches the Machine Learning Engineer role and Python/scikit-learn skills, but is for a Senior level rather than Entry level."
+    },
+    {
+      "query_id": "q08",
+      "chunk_id": "3904394509_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The seniority level matches, but the role is for a Data Analyst rather than a Machine Learning Engineer, and it lacks the specific technical stack requirements.",
+      "reason_rejudged": "Matches the entry-level seniority, but is for a Data Analyst role rather than Machine Learning Engineer and lacks the specific ML stack."
+    },
+    {
+      "query_id": "q08",
+      "chunk_id": "3904960773_6",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Data Scientist I with 1-3 years of experience, which aligns well with the entry-level requirement and relevant technical domain.",
+      "reason_rejudged": "Matches entry-level machine learning experience, but the role is Data Scientist rather than Machine Learning Engineer."
+    },
+    {
+      "query_id": "q08",
+      "chunk_id": "3900965317_0",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is an entry-level role focused on building machine learning models, which aligns perfectly with the query requirements.",
+      "reason_rejudged": "Entry-level data scientist role involving machine learning, but lacks explicit requirements for Python, pandas, and scikit-learn in the snippet."
+    },
+    {
+      "query_id": "q08",
+      "chunk_id": "3903445676_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for an AI Engineer/Architect, which is a more senior position than the requested entry-level Machine Learning Engineer.",
+      "reason_rejudged": "Involves Python and AI/ML, but is for an experienced AI Engineer/Architect role rather than an entry-level position."
+    },
+    {
+      "query_id": "q08",
+      "chunk_id": "3902301292_1",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Senior Data Engineer, which is a different job function than a Machine Learning Engineer.",
+      "reason_rejudged": "Includes Python and pandas, but is for a Senior Data Engineer role rather than an entry-level Machine Learning Engineer."
+    },
+    {
+      "query_id": "h06",
+      "chunk_id": "3894617510_1",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is focused on defense R&D and autonomous control systems, which is unrelated to content scoring and personalized candidate discovery.",
+      "reason_rejudged": "The candidate has the right seniority (Lead) and works with AI/ML algorithms, but the domain is focused on autonomous systems and defense R&D rather than content scoring and candidate discovery."
+    },
+    {
+      "query_id": "h06",
+      "chunk_id": "3899524166_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is an engineering leadership position at LinkedIn in Lead Generation, which is in a relevant domain, but lacks direct mention of algorithmic candidate discovery or content scoring models.",
+      "reason_rejudged": "The candidate is in a lead software engineering management role at LinkedIn, which relates to platform features, but the focus is on lead generation rather than algorithmic content scoring and candidate discovery."
+    },
+    {
+      "query_id": "q58",
+      "chunk_id": "3904515085_0",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role specifies AngularJS, which is a legacy framework distinct from the modern Angular required for enterprise development.",
+      "reason_rejudged": "Mentions Angular development, but refers to the outdated AngularJS rather than modern Angular, TypeScript, and large-scale architecture."
+    },
+    {
+      "query_id": "q58",
+      "chunk_id": "3902368017_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The job title and content are contradictory, focusing on ReactJS rather than the requested Angular stack.",
+      "reason_rejudged": "The job title states ReactJS Developer which completely contradicts the required Angular stack."
+    },
+    {
+      "query_id": "q17",
+      "chunk_id": "3891006858_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role focuses on DevOps, cloud infrastructure, and Python, lacking the core Rust and systems-level programming requirements specified in the query.",
+      "reason_rejudged": "The candidate excerpt is for a Security Engineer role focusing on DevOps, AWS, and infrastructure security, which is entirely unrelated to the requested Rust Systems Engineer position."
+    },
+    {
+      "query_id": "q29",
+      "chunk_id": "3898169674_5",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is relevant to ETL and data warehousing but lacks the specific mention of Python and appears to be a more senior or maintenance-focused position.",
+      "reason_rejudged": "Matches the data warehouse and ETL domain, but lacks explicit mention of Python and junior seniority."
+    },
+    {
+      "query_id": "q29",
+      "chunk_id": "3899534063_5",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role aligns with the required technical stack including Python, SQL, and ETL, fitting the profile of a data engineer.",
+      "reason_rejudged": "Mentions Python, SQL, and ETL/data engineering, but seniority and core data warehouse ingestion focus are partially aligned."
+    },
+    {
+      "query_id": "q29",
+      "chunk_id": "3886883057_1",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Senior ETL Data Engineer, which is a seniority mismatch, though the technical focus on SQL and data modeling is relevant.",
+      "reason_rejudged": "Senior title and extremely brief excerpt lacking Python, ETL ingestion details, and junior level alignment."
+    },
+    {
+      "query_id": "q29",
+      "chunk_id": "3891014527_1",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for an ETL Data Engineer focusing on data warehousing and ingestion, which strongly aligns with the query intent.",
+      "reason_rejudged": "Relevant ETL data engineer role, but missing specific Python requirements and junior seniority context."
+    },
+    {
+      "query_id": "q29",
+      "chunk_id": "3898169674_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a senior-level role requiring ten years of experience, which is significantly misaligned with the junior seniority requested.",
+      "reason_rejudged": "Requires ten years of experience, making it completely the wrong seniority level for a Junior role."
+    },
+    {
+      "query_id": "q57",
+      "chunk_id": "3905292245_4",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate is for an AI & Analytics role and is completely unrelated to web performance optimization or core web vitals.",
+      "reason_rejudged": "This is an AI & Analytics consulting role at a company named Lighthouse, completely unrelated to web performance optimization or core web vitals."
+    },
+    {
+      "query_id": "q57",
+      "chunk_id": "3904937093_4",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt describes physical work environment conditions and is not relevant to the technical requirements.",
+      "reason_rejudged": "The excerpt describes a general software engineering role at a company named Lighthouse without mentioning any web performance, bundle size, or core web vitals skills."
+    },
+    {
+      "query_id": "h25",
+      "chunk_id": "3884432578_3",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role emphasizes architecting modular, reusable components and domain-driven design for enterprise-level applications, which is highly relevant.",
+      "reason_rejudged": "The candidate focuses on modular components and front-end development, which aligns with parts of the query, but lacks the specific focus on enterprise design systems, tokenized contracts, and component hierarchies."
+    },
+    {
+      "query_id": "h25",
+      "chunk_id": "3890895216_0",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Deals with enterprise data modeling and object-oriented design, which shares some architectural themes, but is focused on legacy Teamcenter systems rather than modern modular design contracts.",
+      "reason_rejudged": "This is a Teamcenter Enterprise developer role dealing with PLM software, which is completely unrelated to design systems, modular component hierarchies, and tokenized design contracts."
+    },
+    {
+      "query_id": "h25",
+      "chunk_id": "3899540393_1",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is focused on machine learning lifecycle and data science, which does not align with the software engineering focus of the query.",
+      "reason_rejudged": "This is a Principal Data Scientist role focused on machine learning and predictive modeling, which is entirely unrelated to the frontend engineering and design systems domain of the query."
+    },
+    {
+      "query_id": "h29",
+      "chunk_id": "3891075552_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a Business Analyst role, not a web development role, despite the mention of Figma.",
+      "reason_rejudged": "The candidate is for a Business Analyst role requiring five years of experience, which does not match the entry-level web developer query."
+    },
+    {
+      "query_id": "q45",
+      "chunk_id": "3905241224_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "While the role involves Linux maintenance and monitoring, the primary title is Informatica Developer, which is outside the core scope of a Linux Systems Administrator.",
+      "reason_rejudged": "The candidate has experience with server monitoring, maintenance, and Linux patching, but the primary role title (Informatica IICS Developer) is in a different technical domain than a Linux Systems Administrator."
+    },
+    {
+      "query_id": "q54",
+      "chunk_id": "3906266217_6",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role requires React Native, Android, and iOS development experience, matching all core query requirements.",
+      "reason_rejudged": "Directly matches the query requirements for a Mobile Frontend Engineer with React Native, iOS, and Android cross-platform app experience."
+    },
+    {
+      "query_id": "q54",
+      "chunk_id": "3901954914_3",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role explicitly lists React Native, Android, and mobile development as core requirements, aligning perfectly with the query.",
+      "reason_rejudged": "Strongly matches the criteria, specifically looking for a Mobile Developer with React Native, Android, TypeScript, and cross-platform capabilities."
+    },
+    {
+      "query_id": "q02",
+      "chunk_id": "3902839618_0",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is for a Cyber Developer, which is an unrelated domain to Computer Vision.",
+      "reason_rejudged": "The candidate excerpt is for a Junior Python Developer in a cyber security program requiring a TS/SCI clearance, which does not involve computer vision, OpenCV, PyTorch, or object detection."
+    },
+    {
+      "query_id": "h22",
+      "chunk_id": "3894210251_6",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role emphasizes automating and controlling cloud environments through code, which directly supports the requirement for automated vulnerability containment.",
+      "reason_rejudged": "The candidate focuses on cloud security management, IAM/least-privilege concepts, and automation in AWS/Azure, directly aligning with the query."
+    },
+    {
+      "query_id": "h22",
+      "chunk_id": "3887885428_14",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Mentions privileged access systems and user credential management, but lacks the specific focus on automated vulnerability containment and cloud-native boundary enforcement.",
+      "reason_rejudged": "The excerpt explicitly emphasizes privileged access management, enterprise identity records, and stopping adversaries, matching identity boundaries and security containment."
+    },
+    {
+      "query_id": "h22",
+      "chunk_id": "3889441937_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is relevant to cloud security, but the excerpt focuses on general monitoring and incident response rather than the specific query requirements of least-privilege boundaries and automated containment.",
+      "reason_rejudged": "While it is a cloud security engineering role involving infrastructure monitoring and risk reduction, it lacks explicit emphasis on least-privilege boundary enforcement and automated containment."
+    },
+    {
+      "query_id": "h22",
+      "chunk_id": "3891274515_3",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Focuses on general cloud strategy and CI/CD pipelines without addressing identity boundaries or security containment.",
+      "reason_rejudged": "The role focuses broadly on cloud strategy, application development, and CI/CD pipelines rather than cloud identity boundaries and vulnerability containment."
+    },
+    {
+      "query_id": "h22",
+      "chunk_id": "3894542899_2",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This role explicitly requires experience with cloud security best practices, authentication, authorization, and vulnerability management in cloud environments.",
+      "reason_rejudged": "The candidate requires Azure security and authorization/authentication experience, but does not explicitly highlight least-privilege enforcement and automated vulnerability containment."
+    },
+    {
+      "query_id": "q50",
+      "chunk_id": "3901983820_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate uses React and Python (Flask), but lacks the specific FastAPI requirement and is focused on internal data integration rather than general web apps.",
+      "reason_rejudged": "The candidate has full-stack experience with React and end-to-end web apps, but uses Flask instead of FastAPI and does not mention Python/TypeScript comprehensively."
+    },
+    {
+      "query_id": "q50",
+      "chunk_id": "3900975697_3",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate matches the full-stack role and TypeScript/React requirements but lacks the specific Python and FastAPI experience requested in the query.",
+      "reason_rejudged": "The candidate explicitly requires TypeScript and React for a Full Stack Engineer role, but lacks mention of Python and FastAPI."
+    },
+    {
+      "query_id": "q50",
+      "chunk_id": "3891074558_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "Mentions Python as an option, but the role is generic and does not specifically require FastAPI.",
+      "reason_rejudged": "The candidate matches the general full-stack web application scope and mentions React and Python among broad options, but lacks specific FastAPI and TypeScript requirements."
+    },
+    {
+      "query_id": "q21",
+      "chunk_id": "3901939205_1",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role requires 5+ years of experience, making it unsuitable for an entry-level search despite the matching technology stack.",
+      "reason_rejudged": "The candidate has the correct technical stack (Python, Django, relational databases, Git), but has 5+ years of experience which does not match the entry-level seniority requested in the query."
+    },
+    {
+      "query_id": "q35",
+      "chunk_id": "3902363895_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "While the candidate has strong MySQL experience, the job description explicitly excludes candidates with a DBA background, making it a poor fit for the requested DBA role.",
+      "reason_rejudged": "The candidate's core stack includes MySQL, but the hiring manager explicitly requests a developer/architect background rather than a DBA, and the query specifically asks for a Database Administrator."
+    },
+    {
+      "query_id": "h28",
+      "chunk_id": "3884439884_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role focuses on React Native and rendering frameworks, which is relevant, but it is heavily skewed toward native mobile performance rather than shared web/mobile presentation layers.",
+      "reason_rejudged": "The candidate focuses on React Native mobile development and rendering frameworks, which partially aligns with the mobile presentation layer query, but lacks specific mention of web, screen readers, or low-bandwidth adaptations."
+    },
+    {
+      "query_id": "h28",
+      "chunk_id": "3894866951_5",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role is strictly for a Backend Engineer focused on APIs and data modeling, with no relevance to front-end presentation or accessibility.",
+      "reason_rejudged": "The candidate is a backend engineer focused on APIs, data modeling, and persistence layers, which is completely unrelated to the mobile and web presentation layers and accessibility requirements in the query."
+    },
+    {
+      "query_id": "q36",
+      "chunk_id": "3901390836_1",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has strong Kafka and data streaming experience, but the excerpt does not explicitly mention Debezium or CDC-based replication.",
+      "reason_rejudged": "The candidate has extensive Kafka development and connector experience, matching the core technical requirements for a data integration and replication role."
+    },
+    {
+      "query_id": "q36",
+      "chunk_id": "3886485504_2",
+      "original_score": 0,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The content is administrative and lacks any technical relevance to data engineering or replication.",
+      "reason_rejudged": "The excerpt describes a general IT application software specialist role without any mention of data integration, CDC, Debezium, or Kafka."
+    },
+    {
+      "query_id": "q56",
+      "chunk_id": "3886847141_6",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate mentions containerized applications and full-stack experience, but lacks the specific Go and React requirements requested in the query.",
+      "reason_rejudged": "Matches the Full Stack and containerized web application aspects, but lacks Golang and React, focusing instead on Python, Java, or C#."
+    },
+    {
+      "query_id": "q56",
+      "chunk_id": "3901614633_0",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "This is a backend-focused role that does not include the frontend or database requirements specified in the query.",
+      "reason_rejudged": "Has the required Golang skill, but is strictly a back-end role missing React, full-stack scope, and PostgreSQL."
+    },
+    {
+      "query_id": "q55",
+      "chunk_id": "3904952655_1",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt is generic and does not mention any of the specific technologies requested in the query.",
+      "reason_rejudged": "The candidate is a Frontend Engineer, but the excerpt lacks specific mention of Vue.js, Pinia, TypeScript, or Vite."
+    },
+    {
+      "query_id": "q55",
+      "chunk_id": "3905233879_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate lists Vue 2 and Vuex, failing to meet the modern Vue 3, Pinia, and Vite requirements.",
+      "reason_rejudged": "The candidate focuses on Vue development, but mentions older tools like Vuex instead of Pinia, and lacks TypeScript and Vite."
+    },
+    {
+      "query_id": "q55",
+      "chunk_id": "3884430666_0",
+      "original_score": 2,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate explicitly lists all core requirements: Vue 3, Composition API, Pinia, TypeScript, and Vite.",
+      "reason_rejudged": "The candidate directly matches the query with explicit requirements for VueJS 3.0, pinia state management, and vue router."
+    },
+    {
+      "query_id": "h01",
+      "chunk_id": "3899527119_2",
+      "original_score": 1,
+      "rejudged_score": 0,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role involves infrastructure deployment and automation, but it is focused on IT/Datadog rather than machine learning model deployment.",
+      "reason_rejudged": "The role focuses on automation, monitoring with Datadog, and infrastructure rather than end-to-end machine learning model deployment."
+    },
+    {
+      "query_id": "q60",
+      "chunk_id": "3903824682_0",
+      "original_score": 0,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The excerpt is a generic company description and provides no information regarding the candidate's technical skills or experience.",
+      "reason_rejudged": "The candidate has the correct title and seniority (Staff Frontend Engineer, Interface Architecture), but the provided excerpt only contains company background information without specific details on micro-frontends or module federation."
+    },
+    {
+      "query_id": "q60",
+      "chunk_id": "3905878060_2",
+      "original_score": 1,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The role matches the seniority and core frontend stack, but lacks specific mention of micro-frontends or module federation.",
+      "reason_rejudged": "The candidate matches the title and seniority (Staff Front-End Product Engineer) and frontend focus, but the requirements lack explicit mention of micro-frontends architecture, performance optimization, or module federation."
+    },
+    {
+      "query_id": "q14",
+      "chunk_id": "3904388250_2",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate explicitly lists Python, FastAPI, and backend API development as preferred experience, making it highly relevant despite being a new grad role.",
+      "reason_rejudged": "The candidate excerpt mentions Python and FastAPI, but the role title is 'New Grad Back-End Software Engineer', indicating an entry-level seniority mismatch for a standard developer query, though the tech stack partially aligns."
+    },
+    {
+      "query_id": "q47",
+      "chunk_id": "3903496529_1",
+      "original_score": 1,
+      "rejudged_score": 2,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate has relevant Jenkins and pipeline experience, but the role is focused on GCP DevOps rather than specialized release engineering.",
+      "reason_rejudged": "The candidate has strong experience with Jenkins Pipelines and core DevOps tools, directly matching the deployment and CI/CD requirements of the query."
+    },
+    {
+      "query_id": "q47",
+      "chunk_id": "3904403027_2",
+      "original_score": 2,
+      "rejudged_score": 1,
+      "original_model": "gemini-3.1-flash-lite",
+      "rejudged_model": "gemini-3.5-flash-lite",
+      "reason_original": "The candidate explicitly focuses on CI/CD pipeline implementation and management, which aligns directly with the core responsibilities of a Release Engineer focused on automated deployments.",
+      "reason_rejudged": "The candidate shows relevant CI/CD pipeline and DevOps experience, but lacks explicit mention of release engineering specifics like blue-green/canary deployments or Jenkins."
+    }
+  ]
+}

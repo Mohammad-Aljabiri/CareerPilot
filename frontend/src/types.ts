@@ -92,6 +92,7 @@ export interface QualityLatencyEntry {
   mrr_strict: number;
   p50_latency_ms: number;
   p95_latency_ms: number;
+  unjudged_at_10?: number;
 }
 
 export interface AblationSystemMetric {
@@ -109,6 +110,7 @@ export interface AblationSystemMetric {
   mean_mrr_strict?: number;
   mean_recall_at_20_lenient?: number;
   mean_recall_at_20_strict?: number;
+  unjudged_at_10?: number;
   ci_95?: Record<string, [number, number]>;
   stage_latency?: StageLatency;
   device?: string;

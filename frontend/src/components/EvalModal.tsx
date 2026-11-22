@@ -12,7 +12,7 @@ const SYSTEM_LABELS: Record<string, { name: string; tag: string }> = {
   dense_only: { name: 'Dense-only', tag: 'BGE-M3 Dense Vectors' },
   sparse_only: { name: 'Sparse-only', tag: 'BGE-M3 Lexical Weights' },
   hybrid_rrf: { name: 'Hybrid RRF', tag: 'Dense + Sparse Fusion' },
-  hybrid_reranker: { name: 'Hybrid + Reranker', tag: 'Cross-Encoder Stage 2 (FP16 GPU)' },
+  hybrid_reranker: { name: 'Hybrid + Reranker', tag: 'Cross-Encoder Stage 2 (Depth 15, FP32, len=192)' },
 };
 
 export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
@@ -125,6 +125,7 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                       <th className="px-2.5 py-2.5 text-center font-semibold">nDCG@10 (95% CI)</th>
                       <th className="px-2.5 py-2.5 text-center font-semibold">Strict MRR</th>
                       <th className="px-2.5 py-2.5 text-center font-semibold">Recall@20 (Str)</th>
+                      <th className="px-2.5 py-2.5 text-center font-semibold">Unjudged@10</th>
                       <th className="px-2.5 py-2.5 text-right font-semibold">p50 Latency</th>
                       <th className="px-3 py-2.5 text-right font-semibold">p95 Latency</th>
                     </tr>
@@ -132,7 +133,7 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                   <tbody className="divide-y divide-stone-100 font-mono text-xs dark:divide-stone-800">
                     {ablationRows.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="py-8 text-center text-xs text-stone-500 font-sans">
+                        <td colSpan={9} className="py-8 text-center text-xs text-stone-500 font-sans">
                           No ablation metrics available.
                         </td>
                       </tr>
@@ -182,18 +183,26 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                           <td className="px-2.5 py-2.5 text-center text-stone-800 dark:text-stone-200">
                             {((row.mean_recall_at_20_strict ?? row.recall_at_5) * 100).toFixed(1)}%
                           </td>
+                          <td className="px-2.5 py-2.5 text-center text-stone-500 font-mono">
+                            {((row.unjudged_at_10 ?? 0) * 100).toFixed(1)}%
+                          </td>
                           <td className="px-2.5 py-2.5 text-right text-stone-600 dark:text-stone-400">
-                            {row.p50_latency_ms.toFixed(1)} ms
+                            {selectedSplit === 'combined' ? `${row.p50_latency_ms.toFixed(1)} ms` : '—*'}
                           </td>
                           <td className="px-3 py-2.5 text-right text-stone-600 dark:text-stone-400">
-                            {row.p95_latency_ms.toFixed(1)} ms
+                            {selectedSplit === 'combined' ? `${row.p95_latency_ms.toFixed(1)} ms` : '—*'}
                           </td>
                         </tr>
                       );
-                    })}
+                    }))}
                   </tbody>
                 </table>
               </div>
+              {selectedSplit !== 'combined' && (
+                <div className="mt-1 text-[10px] text-stone-400 italic">
+                  * Latency is measured globally once across all 90 queries (end-to-end encoding + Qdrant + rerank) and is not partitioned per query difficulty split.
+                </div>
+              )}
 
               {/* Latency Breakdown & GPU Acceleration Info */}
               {rerankerSys?.stage_latency && (
@@ -217,8 +226,13 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
               {/* Paired Significance Testing */}
               {pairedTests && (
                 <div className="mt-3 rounded-xl border border-stone-200 bg-stone-50/50 p-3.5 dark:border-stone-800 dark:bg-stone-800/30">
-                  <div className="text-xs font-semibold text-stone-800 dark:text-stone-200">
-                    Paired Bootstrap Hypothesis Tests (1,000 resamples):
+                  <div className="flex items-center justify-between">
+                    <div className="text-xs font-semibold text-stone-800 dark:text-stone-200">
+                      Paired Bootstrap Significance Tests (10,000 resamples, null-centered):
+                    </div>
+                    <div className="text-[10px] text-stone-400">
+                      Uncorrected for multiple comparisons
+                    </div>
                   </div>
                   <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs font-mono">
                     {pairedTests.reranker_vs_hybrid_rrf && (
@@ -227,7 +241,7 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                           Hybrid+Reranker vs. Hybrid RRF:
                         </div>
                         <div className="mt-1 text-[11px] text-stone-600 dark:text-stone-400">
-                          ΔnDCG@10: +{pairedTests.reranker_vs_hybrid_rrf.ndcg_at_10?.delta_mean.toFixed(4)}{' '}
+                          ΔnDCG@10: {pairedTests.reranker_vs_hybrid_rrf.ndcg_at_10?.delta_mean >= 0 ? '+' : ''}{pairedTests.reranker_vs_hybrid_rrf.ndcg_at_10?.delta_mean.toFixed(4)}{' '}
                           (p={pairedTests.reranker_vs_hybrid_rrf.ndcg_at_10?.p_value.toFixed(4)},{' '}
                           {pairedTests.reranker_vs_hybrid_rrf.ndcg_at_10?.statistically_significant ? (
                             <span className="text-emerald-600 dark:text-emerald-400 font-bold">p &lt; 0.05</span>
@@ -244,9 +258,43 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                           Hybrid+Reranker vs. Sparse-only:
                         </div>
                         <div className="mt-1 text-[11px] text-stone-600 dark:text-stone-400">
-                          ΔnDCG@10: +{pairedTests.reranker_vs_sparse_only.ndcg_at_10?.delta_mean.toFixed(4)}{' '}
+                          ΔnDCG@10: {pairedTests.reranker_vs_sparse_only.ndcg_at_10?.delta_mean >= 0 ? '+' : ''}{pairedTests.reranker_vs_sparse_only.ndcg_at_10?.delta_mean.toFixed(4)}{' '}
                           (p={pairedTests.reranker_vs_sparse_only.ndcg_at_10?.p_value.toFixed(4)},{' '}
                           {pairedTests.reranker_vs_sparse_only.ndcg_at_10?.statistically_significant ? (
+                            <span className="text-emerald-600 dark:text-emerald-400 font-bold">p &lt; 0.05</span>
+                          ) : (
+                            'not significant'
+                          )}
+                          )
+                        </div>
+                      </div>
+                    )}
+                    {pairedTests.hybrid_rrf_vs_sparse_only && (
+                      <div className="rounded-lg border border-stone-200/80 bg-white p-2.5 dark:border-stone-700/60 dark:bg-stone-800/70">
+                        <div className="font-sans font-medium text-stone-700 dark:text-stone-300">
+                          Hybrid RRF vs. Sparse-only:
+                        </div>
+                        <div className="mt-1 text-[11px] text-stone-600 dark:text-stone-400">
+                          ΔnDCG@10: {pairedTests.hybrid_rrf_vs_sparse_only.ndcg_at_10?.delta_mean >= 0 ? '+' : ''}{pairedTests.hybrid_rrf_vs_sparse_only.ndcg_at_10?.delta_mean.toFixed(4)}{' '}
+                          (p={pairedTests.hybrid_rrf_vs_sparse_only.ndcg_at_10?.p_value.toFixed(4)},{' '}
+                          {pairedTests.hybrid_rrf_vs_sparse_only.ndcg_at_10?.statistically_significant ? (
+                            <span className="text-emerald-600 dark:text-emerald-400 font-bold">p &lt; 0.05</span>
+                          ) : (
+                            'not significant'
+                          )}
+                          )
+                        </div>
+                      </div>
+                    )}
+                    {pairedTests.hybrid_rrf_vs_dense_only && (
+                      <div className="rounded-lg border border-stone-200/80 bg-white p-2.5 dark:border-stone-700/60 dark:bg-stone-800/70">
+                        <div className="font-sans font-medium text-stone-700 dark:text-stone-300">
+                          Hybrid RRF vs. Dense-only:
+                        </div>
+                        <div className="mt-1 text-[11px] text-stone-600 dark:text-stone-400">
+                          ΔnDCG@10: {pairedTests.hybrid_rrf_vs_dense_only.ndcg_at_10?.delta_mean >= 0 ? '+' : ''}{pairedTests.hybrid_rrf_vs_dense_only.ndcg_at_10?.delta_mean.toFixed(4)}{' '}
+                          (p={pairedTests.hybrid_rrf_vs_dense_only.ndcg_at_10?.p_value.toFixed(4)},{' '}
+                          {pairedTests.hybrid_rrf_vs_dense_only.ndcg_at_10?.statistically_significant ? (
                             <span className="text-emerald-600 dark:text-emerald-400 font-bold">p &lt; 0.05</span>
                           ) : (
                             'not significant'
@@ -273,6 +321,7 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                           <th className="px-3 py-2 text-center font-semibold">Ablation Type</th>
                           <th className="px-3 py-2 text-center font-semibold">nDCG@10</th>
                           <th className="px-3 py-2 text-center font-semibold">Strict MRR</th>
+                          <th className="px-3 py-2 text-center font-semibold">Unjudged@10</th>
                           <th className="px-3 py-2 text-right font-semibold">p50 Latency</th>
                         </tr>
                       </thead>
@@ -288,6 +337,9 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                             </td>
                             <td className="px-3 py-2 text-center text-stone-800 dark:text-stone-200">
                               {cfg.mrr_strict.toFixed(4)}
+                            </td>
+                            <td className="px-3 py-2 text-center text-stone-500">
+                              {((cfg.unjudged_at_10 ?? 0) * 100).toFixed(1)}%
                             </td>
                             <td className="px-3 py-2 text-right text-stone-600 dark:text-stone-400">
                               {cfg.p50_latency_ms.toFixed(1)} ms
