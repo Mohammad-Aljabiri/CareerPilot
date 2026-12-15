@@ -65,6 +65,11 @@ Evaluated via `eval/run.py` against the full Qdrant server (`35,963` chunks, `6,
 2. **Zero-Strict Query Exclusion**: 4 queries (`q23`, `q36`, `q57`, `h23`) have zero score-2 ground-truth items and are excluded from all strict metrics ($N=86$ Combined, $N=57$ Easy, $N=29$ Hard).
 3. **Pooling Cutoff**: Candidate pooling was performed up to depth 50 (plus depth 20 for first-stage ablations and depth 10 for live job-dedup runs); unretrieved items in the 35,963-chunk corpus remain unjudged.
 4. **Historical Snapshot**: Postings are from a US-heavy 2023–2024 LinkedIn snapshot.
+5. **Latency Scope**: Reported latency covers retrieval and reranking only; it excludes the Gemini synthesis call.
+6. **Hybrid RRF vs. Sparse Baseline**: At chunk level, hybrid RRF does not significantly outperform sparse-only (`nDCG@10` `0.4940` for both); the reranker provides the measurable gain.
+7. **Docker Verification**: Docker setup is documented but was not run or verified.
+8. **CV Evaluation**: CV skill-gap evaluation was not performed.
+9. **Pooling Bias**: Labels for newly retrieved candidates were added after the first retrieval run, so labeling was influenced by retrieved results (pooling bias).
 
 ---
 
