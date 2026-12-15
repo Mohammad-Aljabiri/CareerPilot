@@ -127,3 +127,23 @@ def test_gemini_synthesizer_closes_managed_client(sample_citations):
     mock_client.__enter__.assert_called_once()
     mock_client.__exit__.assert_called_once()
     assert "Python required" in summary
+
+
+def test_gemini_synthesizer_generate_json_uses_short_timeout():
+    """Verify generate_json creates httpx.Client with timeout <= 10s."""
+    mock_client = MagicMock()
+    mock_client.__enter__.return_value = mock_client
+    mock_response = MagicMock()
+    mock_response.status_code = 200
+    mock_response.json.return_value = {
+        "candidates": [{"content": {"parts": [{"text": '{"intent": "SEMANTIC_RETRIEVAL"}'}]}}]
+    }
+    mock_client.post.return_value = mock_response
+
+    synth = GeminiSynthesizer(api_key="fake-test-key", http_client=None)
+    with patch("careerpilot.gemini_synthesizer.httpx.Client", return_value=mock_client) as client_cls:
+        out = synth.generate_json("Return JSON")
+
+    assert out == '{"intent": "SEMANTIC_RETRIEVAL"}'
+    timeout_arg = client_cls.call_args.kwargs["timeout"]
+    assert timeout_arg <= 10.0

@@ -21,7 +21,7 @@ from careerpilot.retriever import (
     build_qdrant_filter,
     format_grounded_context,
 )
-from careerpilot.router import QueryIntent, RouterDecision, TriModalRouter
+from careerpilot.router import QueryIntent, QueryPlan, RouterDecision, TriModalRouter
 from careerpilot.vector_store import CareerPilotVectorStore
 
 __version__ = "0.1.0"
@@ -37,6 +37,7 @@ __all__ = [
     "CareerPilotVectorStore",
     "PandasAnalyticsEngine",
     "QueryIntent",
+    "QueryPlan",
     "RetrievalFilter",
     "RetrievalResponse",
     "RouterDecision",

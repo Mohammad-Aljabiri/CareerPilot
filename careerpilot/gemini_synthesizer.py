@@ -233,6 +233,69 @@ class GeminiSynthesizer:
             logger.warning("Failed calling Gemini multimodal vision for PDF: %s", e)
         return ""
 
+    def _client_context(self, timeout: float = 25.0) -> Any:
+        """Return injected HTTP client context or create a managed httpx.Client."""
+        return (
+            nullcontext(self._http_client)
+            if self._http_client is not None
+            else httpx.Client(timeout=timeout)
+        )
+
+    @staticmethod
+    def _extract_candidate_text(data: Any) -> str | None:
+        """Extract text from the first candidate in a Gemini response payload."""
+        if not isinstance(data, dict):
+            return None
+        candidates = data.get("candidates", [])
+        if not candidates:
+            return None
+        parts = candidates[0].get("content", {}).get("parts", [])
+        if parts and isinstance(parts[0], dict) and "text" in parts[0]:
+            return str(parts[0]["text"]).strip()
+        return None
+
+    @staticmethod
+    def _strip_json_fences(raw_text: str) -> str:
+        """Strip optional markdown code fences surrounding JSON output."""
+        cleaned = raw_text.strip()
+        if cleaned.startswith("```"):
+            cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+            cleaned = re.sub(r"\s*```$", "", cleaned)
+        return cleaned.strip()
+
+    def generate_json(
+        self,
+        prompt: str,
+        temperature: float = 0.0,
+        max_output_tokens: int = 512,
+    ) -> str | None:
+        """Call Gemini for JSON-only output, returning None if unconfigured or on failure."""
+        if not self.is_configured:
+            return None
+
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "temperature": temperature,
+                "maxOutputTokens": max_output_tokens,
+                "responseMimeType": "application/json",
+            },
+        }
+
+        try:
+            with self._client_context(timeout=8.0) as client:
+                status_code, data = self._execute_gemini_call(client, payload)
+            if status_code == 200:
+                text = self._extract_candidate_text(data)
+                if text:
+                    return self._strip_json_fences(text)
+                logger.warning("Gemini JSON call returned empty or unparseable candidates: %s", data)
+                return None
+            logger.warning("Gemini JSON call failed (status %d)", status_code)
+        except (httpx.HTTPError, ValueError, OSError, KeyError, IndexError, TypeError) as exc:
+            logger.warning("Failed calling Gemini for JSON output: %s", exc)
+        return None
+
     def synthesize_response(
         self,
         query: str,

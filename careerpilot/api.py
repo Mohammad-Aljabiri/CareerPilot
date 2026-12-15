@@ -27,7 +27,11 @@ from careerpilot.retriever import (
     RetrievalResponse,
     SourceCitation,
 )
-from careerpilot.router import QueryIntent, TriModalRouter
+from careerpilot.router import (
+    QueryIntent,
+    TriModalRouter,
+    normalize_qdrant_experience_level,
+)
 from careerpilot.vector_store import CareerPilotVectorStore
 
 logger = logging.getLogger(__name__)
@@ -65,7 +69,7 @@ def get_router() -> TriModalRouter:
     if _router is None:
         with _singleton_lock:
             if _router is None:
-                _router = TriModalRouter()
+                _router = TriModalRouter(synthesizer=get_gemini_synthesizer())
     return _router
 
 
@@ -347,16 +351,40 @@ def search_jobs(payload: SearchRequest) -> RetrievalResponse:
 def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryResponse:
     """Tri-modal query execution: routes between Pandas Engine, CV Matcher, and Hybrid RAG."""
     router = get_router()
+    synthesizer = get_gemini_synthesizer()
     decision = router.route(
         query=payload.query,
         has_file_attachment=payload.has_file_attachment,
         file_name=payload.file_name,
+        synthesizer=synthesizer,
     )
+
+    effective_plan = decision.plan
+    if effective_plan is not None:
+        effective_plan = effective_plan.model_copy(
+            update={
+                "location": payload.location if payload.location is not None else effective_plan.location,
+                "remote_allowed": (
+                    payload.remote_allowed
+                    if payload.remote_allowed is not None
+                    else effective_plan.remote_allowed
+                ),
+                "experience_level": (
+                    payload.experience_level
+                    if payload.experience_level is not None
+                    else effective_plan.experience_level
+                ),
+            }
+        )
 
     # 1. Quantitative / Statistical intent -> Pandas Engine
     if decision.intent == QueryIntent.COUNTING_ANALYTICS:
         engine = get_pandas_engine()
-        result = engine.execute_analytics_query(payload.query)
+        result = engine.execute_analytics_query(
+            effective_plan if effective_plan is not None else payload.query
+        )
+        if effective_plan is not None:
+            result = {**result, "plan": effective_plan.model_dump()}
         return UnifiedQueryResponse(
             query=payload.query,
             intent=decision.intent,
@@ -374,9 +402,21 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
         report = matcher.match_cv(
             cv_source=payload.query,
             top_k=payload.top_k,
-            location=payload.location,
-            remote_allowed=payload.remote_allowed,
-            experience_level=payload.experience_level,
+            location=(
+                payload.location
+                if payload.location is not None
+                else (effective_plan.location if effective_plan else None)
+            ),
+            remote_allowed=(
+                payload.remote_allowed
+                if payload.remote_allowed is not None
+                else (effective_plan.remote_allowed if effective_plan else None)
+            ),
+            experience_level=(
+                payload.experience_level
+                if payload.experience_level is not None
+                else (effective_plan.experience_level if effective_plan else None)
+            ),
         )
         analyses = report.top_matches
         summary = (
@@ -402,10 +442,29 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
 
     # 3. Qualitative / Semantic intent -> Hybrid Retrieval + Cross-Encoder Reranker + Gemini Synthesis
     retriever = get_retriever()
+    inferred_location = effective_plan.location if effective_plan else None
+    inferred_remote = effective_plan.remote_allowed if effective_plan else None
+    inferred_exp = (
+        normalize_qdrant_experience_level(effective_plan.experience_level)
+        if effective_plan
+        else None
+    )
+
+    explicit_exp = (
+        normalize_qdrant_experience_level(payload.experience_level) or payload.experience_level
+        if payload.experience_level is not None
+        else None
+    )
+    resolved_location = payload.location if payload.location is not None else inferred_location
+    resolved_remote = (
+        payload.remote_allowed if payload.remote_allowed is not None else inferred_remote
+    )
+    resolved_exp = explicit_exp if payload.experience_level is not None else inferred_exp
+
     filters = RetrievalFilter(
-        location=payload.location,
-        remote_allowed=payload.remote_allowed,
-        experience_level=payload.experience_level,
+        location=resolved_location,
+        remote_allowed=resolved_remote,
+        experience_level=resolved_exp,
     )
     retrieval_res = retriever.retrieve(
         query=payload.query,
@@ -413,15 +472,36 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
         filters=filters,
     )
 
+    used_inferred_filter = (
+        (payload.location is None and inferred_location is not None)
+        or (payload.remote_allowed is None and inferred_remote is not None)
+        or (payload.experience_level is None and inferred_exp is not None)
+    )
+    if not retrieval_res.citations and used_inferred_filter:
+        # Relax inferred QueryPlan filters when casual phrasing yields zero Qdrant matches
+        explicit_only_filters = RetrievalFilter(
+            location=payload.location,
+            remote_allowed=payload.remote_allowed,
+            experience_level=explicit_exp,
+        )
+        retrieval_res = retriever.retrieve(
+            query=payload.query,
+            top_k=payload.top_k,
+            filters=explicit_only_filters,
+        )
+
     if not retrieval_res.citations:
         summary = "No matching job postings found for the query."
     else:
-        synthesizer = get_gemini_synthesizer()
         summary = synthesizer.synthesize_response(
             query=payload.query,
             grounded_context=retrieval_res.grounded_context,
             citations=retrieval_res.citations,
         )
+
+    sem_data: dict[str, Any] = {"grounded_context": retrieval_res.grounded_context}
+    if effective_plan is not None:
+        sem_data["plan"] = effective_plan.model_dump()
 
     return UnifiedQueryResponse(
         query=payload.query,
@@ -431,7 +511,7 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
         target_engine=decision.target_engine,
         summary=summary,
         citations=retrieval_res.citations,
-        data={"grounded_context": retrieval_res.grounded_context},
+        data=sem_data,
     )
 
 

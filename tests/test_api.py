@@ -401,3 +401,140 @@ def test_cv_match_request_defaults_and_reranker_wiring():
         assert matcher.vector_store is mock_retriever.vector_store
         assert matcher.embedder is mock_retriever.embedder
         assert matcher.reranker is mock_retriever.reranker
+
+
+def test_api_query_compound_analytics_and_qualitative_comparison():
+    """Verify /api/v1/query wires QueryPlan for compound analytics and qualitative comparisons."""
+    # Compound analytics query executes all extracted filters via Pandas
+    req = UnifiedQueryRequest(query="How many remote Python jobs in Austin?")
+    res = route_and_execute_query(req)
+    assert res.intent == QueryIntent.COUNTING_ANALYTICS
+    assert res.target_engine == "PandasAnalyticsEngine"
+    assert res.data["filters"]["skills"] == ["Python"]
+    assert res.data["filters"]["remote_allowed"] is True
+    assert res.data["filters"]["location"] == "Austin"
+    assert res.data["plan"]["analytics_op"] == "count"
+    assert "Austin" in res.summary
+    assert "Python" in res.summary
+
+    # Qualitative comparison routes to HybridRAGRetriever instead of Pandas
+    mock_retrieval = RetrievalResponse(
+        query="Compare responsibilities of ML engineer vs data scientist",
+        total_candidates=1,
+        citations=[
+            SourceCitation(
+                chunk_id="c1",
+                job_id="j1",
+                title="ML Engineer",
+                company_name="ExampleAI",
+                location="Remote",
+                job_posting_url="https://www.linkedin.com/jobs/view/j1",
+                content="Builds production ML pipelines.",
+            )
+        ],
+        grounded_context="[1] ML Engineer: Builds production ML pipelines.",
+    )
+    with (
+        patch("careerpilot.api.get_retriever") as mock_get_retriever,
+        patch("careerpilot.api.get_gemini_synthesizer") as mock_get_synth,
+    ):
+        mock_retriever = MagicMock()
+        mock_retriever.retrieve.return_value = mock_retrieval
+        mock_get_retriever.return_value = mock_retriever
+
+        mock_synth = MagicMock()
+        mock_synth.is_configured = False
+        mock_synth.synthesize_response.return_value = "**Takeaway:** ML engineers focus on production pipelines [1]."
+        mock_get_synth.return_value = mock_synth
+
+        cmp_req = UnifiedQueryRequest(query="Compare responsibilities of ML engineer vs data scientist")
+        cmp_res = route_and_execute_query(cmp_req)
+        assert cmp_res.intent == QueryIntent.SEMANTIC_RETRIEVAL
+        assert cmp_res.target_engine == "HybridRAGRetriever"
+        assert "production pipelines" in cmp_res.summary
+
+
+def test_api_semantic_retrieval_normalizes_experience_and_relaxes_inferred_filters():
+    """Verify Qdrant experience_level normalization and automatic relaxation of inferred filters."""
+    import json
+
+    mock_citation = SourceCitation(
+        chunk_id="c1",
+        job_id="j1",
+        title="Backend Engineer",
+        company_name="Acme",
+        location="New York, NY",
+        job_posting_url="https://www.linkedin.com/jobs/view/j1",
+        content="Build scalable Python APIs.",
+    )
+    empty_res = RetrievalResponse(
+        query="What do senior backend engineers work on in Silicon Valley?",
+        total_candidates=0,
+        citations=[],
+        grounded_context="",
+    )
+    relaxed_res = RetrievalResponse(
+        query="What do senior backend engineers work on in Silicon Valley?",
+        total_candidates=1,
+        citations=[mock_citation],
+        grounded_context="[1] Backend Engineer: Build scalable Python APIs.",
+    )
+
+    llm_plan_json = json.dumps(
+        {
+            "intent": "SEMANTIC_RETRIEVAL",
+            "analytics_op": None,
+            "roles": ["backend engineer"],
+            "skills": [],
+            "location": "Silicon Valley",
+            "remote_allowed": None,
+            "experience_level": "senior",
+        }
+    )
+
+    with (
+        patch("careerpilot.api.get_retriever") as mock_get_retriever,
+        patch("careerpilot.api.get_gemini_synthesizer") as mock_get_synth,
+    ):
+        mock_retriever = MagicMock()
+        # First call with inferred location="Silicon Valley" returns empty -> retries without inferred filters
+        mock_retriever.retrieve.side_effect = [empty_res, relaxed_res]
+        mock_get_retriever.return_value = mock_retriever
+
+        mock_synth = MagicMock()
+        mock_synth.is_configured = True
+        mock_synth.generate_json.return_value = llm_plan_json
+        mock_synth.synthesize_response.return_value = "**Takeaway:** Backend engineers build APIs [1]."
+        mock_get_synth.return_value = mock_synth
+
+        req = UnifiedQueryRequest(query="What do senior backend engineers work on in Silicon Valley?")
+        res = route_and_execute_query(req)
+
+        assert res.intent == QueryIntent.SEMANTIC_RETRIEVAL
+        assert mock_retriever.retrieve.call_count == 2
+        first_filters = mock_retriever.retrieve.call_args_list[0].kwargs["filters"]
+        assert first_filters.experience_level == "Mid-Senior level"
+        assert first_filters.location == "Silicon Valley"
+        second_filters = mock_retriever.retrieve.call_args_list[1].kwargs["filters"]
+        assert second_filters.location is None
+        assert second_filters.experience_level is None
+        assert len(res.citations) == 1
+
+        # Unrecognized experience_level from LLM planner is ignored rather than sent to Qdrant
+        mock_retriever.retrieve.reset_mock()
+        mock_retriever.retrieve.side_effect = [relaxed_res]
+        mock_synth.generate_json.return_value = json.dumps(
+            {
+                "intent": "SEMANTIC_RETRIEVAL",
+                "analytics_op": None,
+                "roles": ["backend engineer"],
+                "skills": [],
+                "location": None,
+                "remote_allowed": None,
+                "experience_level": "ninja-level",
+            }
+        )
+        res2 = route_and_execute_query(UnifiedQueryRequest(query="What do ninja backend engineers do?"))
+        assert res2.intent == QueryIntent.SEMANTIC_RETRIEVAL
+        passed_filters = mock_retriever.retrieve.call_args_list[0].kwargs["filters"]
+        assert passed_filters.experience_level is None
