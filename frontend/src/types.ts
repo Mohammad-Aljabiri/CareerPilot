@@ -65,6 +65,7 @@ export interface SkillGapAnalysis {
   experience_level?: string;
   match_score: number;
   fit_percentage: number;
+  fit_display_pct?: number;
   required_count?: number;
   seniority_match?: 'match' | 'stretch';
   matched_skills: string[];

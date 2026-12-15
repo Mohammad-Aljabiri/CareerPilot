@@ -154,7 +154,7 @@ export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report
         </h3>
 
         {report.top_matches.map((match) => {
-          const fit = match.fit_percentage;
+          const fit = match.fit_display_pct ?? match.fit_percentage;
 
           return (
             <div
@@ -191,7 +191,7 @@ export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report
                   <div className="flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-mono font-semibold text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100">
                     <Award className="h-3.5 w-3.5 text-accent" />
                     <span>
-                      {fit.toFixed(0)}% Fit ({match.matched_skills.length}/{match.required_count ?? match.required_skills.length})
+                      {fit.toFixed(0)}% Skill match ({match.matched_skills.length}/{match.required_count ?? match.required_skills.length})
                     </span>
                   </div>
 

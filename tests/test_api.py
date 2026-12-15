@@ -197,7 +197,10 @@ def test_cv_match_endpoint_mocked():
                 remote_allowed=True,
                 experience_level="Mid-Senior level",
                 match_score=0.95,
-                fit_percentage=85.0,
+                fit_percentage=60.0,
+                fit_display_pct=75.0,
+                required_count=4,
+                seniority_match="stretch",
                 matched_skills=["Python", "PyTorch", "Docker"],
                 missing_skills=["Kubernetes"],
                 required_skills=["Python", "PyTorch", "Docker", "Kubernetes"],
@@ -217,7 +220,10 @@ def test_cv_match_endpoint_mocked():
         res = match_cv_endpoint(req)
         assert res.total_jobs_evaluated == 1
         assert len(res.top_matches) == 1
-        assert res.top_matches[0].fit_percentage == 85.0
+        assert res.top_matches[0].fit_percentage == 60.0
+        assert res.top_matches[0].fit_display_pct == 75.0
+        assert res.top_matches[0].required_count == 4
+        assert res.top_matches[0].seniority_match == "stretch"
         assert "Kubernetes" in res.top_matches[0].missing_skills
 
 

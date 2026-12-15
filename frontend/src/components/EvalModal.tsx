@@ -411,7 +411,10 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                   <p className="mt-1.5 text-xs text-stone-500 dark:text-stone-400">
                     Synthetic regression benchmark ({cvCount} profiles):{' '}
                     <span className="font-mono">mean_skill_precision/recall/f1</span> serves as a canonical
-                    taxonomy extraction sanity check, distinct from real-world candidate generalization.
+                    taxonomy extraction sanity check, distinct from real-world candidate generalization.{' '}
+                    <span className="font-mono">Seniority Mismatch@5</span> uses the same rule-based
+                    seniority classifier as the ranking penalty (so 0% is by construction) and is
+                    measured on {cvEval?.entry_level_cvs_count ?? 5} entry-level synthetic CVs.
                   </p>
                   <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                     <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-800/50">

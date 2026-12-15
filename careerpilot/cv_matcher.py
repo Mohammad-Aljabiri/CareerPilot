@@ -233,7 +233,13 @@ class SkillGapAnalysis(BaseModel):
         default=None,
         description="Optional cross-encoder rerank logit score",
     )
-    fit_percentage: float = Field(description="Calibrated percentage of required skills candidate meets (0-100)")
+    fit_percentage: float = Field(
+        description="Shrinkage-calibrated percentage of required skills used for ranking (0-100)"
+    )
+    fit_display_pct: float = Field(
+        default=0.0,
+        description="Plain matched/required skill match percentage for UI display (0-100)",
+    )
     required_count: int = Field(
         default=0,
         description="Count of recognized required technical skills in the job posting",
@@ -597,13 +603,14 @@ class CVMatcher:
             required_skills = sorted(job_skills)
             required_count = len(required_skills)
 
-            # Shrinkage-calibrated fit score prevents small skill lists from inflating to 100%
-            # and guarantees zero-skill jobs get 0.0%.
+            # Shrinkage-calibrated fit score prevents small skill lists from inflating ranking,
+            # while fit_display_pct exposes plain matched/required % for UI display.
             fit_pct = compute_calibrated_fit(
                 matched_count=len(matched),
                 required_count=required_count,
                 shrinkage_prior=self.settings.cv_fit_shrinkage_prior,
             )
+            fit_display_pct = (len(matched) / required_count * 100.0) if required_count > 0 else 0.0
 
             job_experience_level = p.get("experience_level")
             seniority_factor, seniority_match = compute_seniority_factor(
@@ -648,6 +655,7 @@ class CVMatcher:
                 match_score=float(entry["best_score"]),
                 rerank_score=rerank_score,
                 fit_percentage=round(fit_pct, 1),
+                fit_display_pct=round(fit_display_pct, 1),
                 required_count=required_count,
                 seniority_match=seniority_match,
                 matched_skills=matched,

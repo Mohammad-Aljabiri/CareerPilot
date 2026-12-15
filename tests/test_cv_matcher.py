@@ -246,8 +246,10 @@ def test_zero_skill_job_not_100_fit_and_cannot_outrank_matched_job(embedder: BGE
     by_id = {m.job_id: m for m in report.top_matches}
     assert by_id["job_zero"].required_skills == []
     assert by_id["job_zero"].fit_percentage == 0.0
+    assert by_id["job_zero"].fit_display_pct == 0.0
     assert report.top_matches[0].job_id == "job_tech"
     assert report.top_matches[0].fit_percentage > 0.0
+    assert report.top_matches[0].fit_display_pct > 0.0
 
 
 @pytest.mark.slow
@@ -338,6 +340,7 @@ def test_jobs_without_requirements_header_match_and_aggregate_skills(embedder: B
     assert match.matched_skills == ["Docker", "FastAPI", "Python"]
     assert match.missing_skills == ["PostgreSQL"]
     assert match.fit_percentage == 50.0
+    assert match.fit_display_pct == 75.0
 
 
 @pytest.mark.slow
@@ -463,7 +466,9 @@ def test_reranker_blend_scale_alignment(embedder: BGEM3Embedder):
     report = matcher.match_cv("Software Engineer skilled in Python and Docker.", top_k=5)
     assert [m.job_id for m in report.top_matches] == ["job_low_fit", "job_high_fit"]
     assert report.top_matches[0].fit_percentage == 25.0
+    assert report.top_matches[0].fit_display_pct == 50.0
     assert report.top_matches[1].fit_percentage == 40.0
+    assert report.top_matches[1].fit_display_pct == 66.7
 
 
 @pytest.mark.slow
@@ -712,3 +717,7 @@ def test_cv_matcher_seniority_ordering_and_tiebreak_mocked():
     assert by_id["j_principal"].seniority_match == "stretch"
     assert by_id["j_entry_high_fit"].required_count == 4
     assert by_id["j_entry_high_fit"].fit_percentage == 66.7
+    assert by_id["j_entry_high_fit"].fit_display_pct == 100.0
+    assert by_id["j_entry_low_fit"].required_count == 6
+    assert by_id["j_entry_low_fit"].fit_percentage == 25.0
+    assert by_id["j_entry_low_fit"].fit_display_pct == 33.3

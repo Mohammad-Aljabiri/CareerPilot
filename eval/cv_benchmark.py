@@ -108,7 +108,9 @@ def evaluate_cv_match_result(
 
     zero_skill_top5_count = sum(1 for m in top_matches if len(m.required_skills) == 0)
     zero_skill_leak_count = sum(
-        1 for m in top_matches if len(m.required_skills) == 0 and m.fit_percentage > 0.0
+        1
+        for m in top_matches
+        if len(m.required_skills) == 0 and (m.fit_percentage > 0.0 or m.fit_display_pct > 0.0)
     )
 
     forbidden_terms = [
