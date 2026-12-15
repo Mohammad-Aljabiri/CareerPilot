@@ -15,7 +15,6 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  health,
   theme,
   onToggleTheme,
   onClearHistory,
@@ -23,97 +22,87 @@ export const Header: React.FC<HeaderProps> = ({
   activeTab,
   onSelectTab,
 }) => {
-  const isHealthy = health?.status === 'healthy';
-
   return (
-    <header className="sticky top-0 z-30 w-full border-b border-stone-200/80 bg-stone-50/90 backdrop-blur-md dark:border-stone-800/80 dark:bg-stone-950/90 transition-colors">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
-        {/* Left: Brand + Status Dot */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <span className="font-serif text-lg font-bold tracking-tight text-stone-950 dark:text-white">
-              CareerPilot
-            </span>
-
-            {/* Quiet API Status Dot */}
-            <div
-              className="flex items-center gap-1.5"
-              title={
-                isHealthy
-                  ? 'API Online • BGE-M3 + Qdrant + Pandas'
-                  : health?.error || 'Connecting to backend...'
-              }
-            >
-              <span
-                aria-label={isHealthy ? 'API Online' : 'API Offline'}
-                className={`h-2 w-2 rounded-full ${
-                  isHealthy ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
-                }`}
-              />
-              <span className="sr-only">{isHealthy ? 'API Online' : 'API Offline'}</span>
-            </div>
-          </div>
+    <header className="sticky top-0 z-30 w-full border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/90 backdrop-blur-md transition-colors">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        {/* Left: Editorial Wordmark */}
+        <div className="flex items-center shrink-0">
+          <span className="font-editorial text-xl font-medium tracking-tight text-[var(--text-primary)]">
+            CareerPilot
+          </span>
         </div>
 
-        {/* Center: Underlined Tabs */}
-        <nav className="flex items-center gap-1 sm:gap-6 -mb-[1px] overflow-x-auto scrollbar-none" aria-label="Main Navigation">
+        {/* Center: Segmented Tabs with Crisp Terracotta Indicator */}
+        <nav
+          className="inline-flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-0.5 overflow-x-auto scrollbar-none"
+          aria-label="Main Navigation"
+        >
           <button
             type="button"
             onClick={() => onSelectTab('chat')}
-            className={`border-b-2 py-3.5 px-2 text-xs sm:text-sm whitespace-nowrap transition-colors ${
+            className={`relative rounded-md border px-3 py-1 text-xs sm:text-[13px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'chat'
-                ? 'border-accent font-semibold text-stone-950 dark:border-accent dark:text-stone-50'
-                : 'border-transparent font-medium text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
+                ? 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <span className="hidden sm:inline">Job Q&A</span>
-            <span className="sm:hidden inline">Q&A</span>
+            <span className="hidden sm:inline">Job Q&amp;A</span>
+            <span className="sm:hidden inline">Q&amp;A</span>
+            {activeTab === 'chat' && (
+              <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[var(--accent)]" />
+            )}
           </button>
 
           <button
             type="button"
             onClick={() => onSelectTab('resume')}
-            className={`border-b-2 py-3.5 px-2 text-xs sm:text-sm whitespace-nowrap transition-colors ${
+            className={`relative rounded-md border px-3 py-1 text-xs sm:text-[13px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'resume'
-                ? 'border-accent font-semibold text-stone-950 dark:border-accent dark:text-stone-50'
-                : 'border-transparent font-medium text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
+                ? 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <span className="hidden sm:inline">Resume Gap Analysis</span>
             <span className="sm:hidden inline">Resume Gap</span>
+            {activeTab === 'resume' && (
+              <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[var(--accent)]" />
+            )}
           </button>
 
           <button
             type="button"
             onClick={() => onSelectTab('analytics')}
-            className={`border-b-2 py-3.5 px-2 text-xs sm:text-sm whitespace-nowrap transition-colors ${
+            className={`relative rounded-md border px-3 py-1 text-xs sm:text-[13px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'analytics'
-                ? 'border-accent font-semibold text-stone-950 dark:border-accent dark:text-stone-50'
-                : 'border-transparent font-medium text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'
+                ? 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <span className="hidden sm:inline">Market Analytics</span>
             <span className="sm:hidden inline">Analytics</span>
+            {activeTab === 'analytics' && (
+              <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[var(--accent)]" />
+            )}
           </button>
         </nav>
 
-        {/* Right: Actions */}
-        <div className="flex items-center gap-1 sm:gap-2 text-xs font-mono text-stone-500 dark:text-stone-400 shrink-0">
+        {/* Right: Quiet Controls */}
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={onOpenEval}
             title="View empirical IR & CV evaluation metrics"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs hover:text-stone-900 dark:hover:text-stone-100 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors"
           >
-            <BarChart2 className="h-3.5 w-3.5 text-stone-400" />
-            <span>Benchmarks</span>
+            <BarChart2 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Benchmarks</span>
           </button>
 
           <button
             type="button"
             onClick={onClearHistory}
             title="Clear chat history"
-            className="flex items-center gap-1 rounded p-1 sm:px-2 sm:py-1 hover:text-stone-900 dark:hover:text-stone-100 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] px-2 py-1.5 sm:px-2.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Clear</span>
@@ -124,9 +113,9 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={onToggleTheme}
             title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             aria-label="Toggle theme"
-            className="flex h-7 w-7 items-center justify-center rounded text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-hairline)] text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors"
           >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
           </button>
         </div>
       </div>

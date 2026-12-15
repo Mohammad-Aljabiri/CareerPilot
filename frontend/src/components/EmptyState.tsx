@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpRight, Search, FileCheck, Database, Sparkles } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 
 interface EmptyStateProps {
   onSelectPrompt: (prompt: string) => void;
@@ -9,30 +9,30 @@ interface EmptyStateProps {
 
 const EXAMPLE_QUESTIONS = [
   {
+    index: '01',
     title: 'What do ML internships look for?',
-    description: 'Synthesizes qualifications and skills across real machine learning intern postings.',
-    icon: Search,
+    description: 'Summarize common qualifications and technical skills across ML intern postings.',
     actionType: 'prompt',
     query: 'What do ML internships look for?',
   },
   {
+    index: '02',
     title: 'Remote AI roles for entry level',
-    description: 'Retrieves remote-friendly entry level AI postings with compensation and requirements.',
-    icon: Search,
+    description: 'Find remote-friendly entry-level AI postings with salary ranges and requirements.',
     actionType: 'prompt',
     query: 'Remote AI roles for entry level',
   },
   {
+    index: '03',
     title: 'Skills gap for my resume',
-    description: 'Upload your CV or paste experience to map 64 technical skills against target roles.',
-    icon: FileCheck,
+    description: 'Upload your resume or paste experience to compare 64 skills against open roles.',
     actionType: 'tab',
     query: '',
   },
   {
+    index: '04',
     title: 'Most requested tools in data roles',
-    description: 'Runs deterministic pandas aggregation on Docker, Python, SQL, and cloud demand.',
-    icon: Database,
+    description: 'Compare how often Docker, Python, SQL, and cloud tools appear in data roles.',
     actionType: 'prompt',
     query: 'Most requested tools in data roles',
   },
@@ -52,59 +52,43 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col px-4 py-12 sm:px-6">
-      {/* Editorial Intro */}
-      <div className="mb-10 text-center sm:text-left max-w-2xl">
-        <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-accent mb-2.5">
-          <Sparkles className="h-3 w-3" />
-          <span>Job Market Intelligence</span>
-        </div>
-        <h1 className="font-serif text-3xl font-bold tracking-tight text-stone-900 dark:text-stone-100 sm:text-4xl">
-          Search and evaluate tech roles with grounded precision.
+    <div className="mx-auto flex w-full max-w-4xl flex-col px-4 py-12 pb-16 sm:px-6">
+      <div className="mb-10 max-w-2xl">
+        <h1 className="font-editorial text-3xl font-normal tracking-tight text-[var(--text-primary)] sm:text-4xl">
+          Explore tech hiring trends and role requirements.
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
-          Deterministic pandas aggregation for market numbers, hybrid vector search for role
-          requirements, and automated CV skill gap analysis — backed by {indexedJobs.toLocaleString()} verified postings.
+        <p className="mt-3 text-sm leading-relaxed text-[var(--text-muted)]">
+          Search <span className="tabular-nums">{indexedJobs.toLocaleString()}</span> archived tech postings, compare role requirements, or check your resume for skill gaps.
         </p>
       </div>
 
-      {/* 4 Clickable Example Questions */}
       <div>
-        <h2 className="mb-3 text-xs font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500">
-          Explore example inquiries
+        <h2 className="mb-3 text-xs font-medium text-[var(--text-muted)]">
+          Try asking
         </h2>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {EXAMPLE_QUESTIONS.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => handleItemClick(item)}
-                className="group relative flex flex-col justify-between rounded-xl border border-stone-200/90 bg-white p-4.5 text-left transition-all duration-150 hover:border-accent hover:shadow-xs dark:border-stone-800 dark:bg-stone-900/80 dark:hover:border-accent"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-sm text-stone-900 group-hover:text-accent dark:text-stone-100 transition-colors">
-                      {item.title}
-                    </span>
-                    <ArrowUpRight className="h-4 w-4 text-stone-400 group-hover:text-accent transition-colors shrink-0" />
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
-                    {item.description}
-                  </p>
-                </div>
-
-                <div className="mt-4 flex items-center gap-1.5 text-[11px] font-mono text-stone-400 dark:text-stone-500 group-hover:text-accent/80 transition-colors">
-                  <Icon className="h-3 w-3" />
-                  <span>
-                    {item.actionType === 'tab' ? 'Open Matcher' : 'Run Query'}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          {EXAMPLE_QUESTIONS.map((item) => (
+            <button
+              key={item.index}
+              type="button"
+              onClick={() => handleItemClick(item)}
+              className="group flex h-full flex-col justify-start rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-left shadow-[0_1px_2px_rgba(28,25,23,0.03)] transition-colors duration-150 hover:border-[var(--accent-border)] dark:shadow-none"
+            >
+              <div className="flex w-full items-center justify-between">
+                <span className="font-mono text-[11px] font-medium tabular-nums text-[var(--accent)] opacity-85">
+                  {item.index}
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]" />
+              </div>
+              <span className="mt-2 text-sm font-medium text-[var(--text-primary)]">
+                {item.title}
+              </span>
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
+                {item.description}
+              </p>
+            </button>
+          ))}
         </div>
       </div>
     </div>

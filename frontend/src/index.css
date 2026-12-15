@@ -3,31 +3,72 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-serif: 'Newsreader', Georgia, Cambria, 'Times New Roman', serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-editorial: 'Newsreader', Georgia, Cambria, 'Times New Roman', serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --color-accent: #c2410c;
-  --color-accent-hover: #9a3412;
+  --color-accent: #C25423;
+  --color-accent-hover: #A84419;
 }
 
 @layer base {
   :root {
     color-scheme: light;
-    --font-serif: 'Newsreader', Georgia, Cambria, 'Times New Roman', serif;
-    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-editorial: 'Newsreader', Georgia, Cambria, 'Times New Roman', serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --color-accent: #c2410c;
-    --color-accent-hover: #9a3412;
+
+    --bg-canvas: #F9F7F3;
+    --bg-surface: #FFFFFF;
+    --bg-elevated: #F2EFE9;
+    --border-hairline: rgba(28, 25, 23, 0.10);
+    --border-strong: rgba(28, 25, 23, 0.18);
+    --text-primary: #1C1917;
+    --text-muted: #6E675F;
+
+    --accent: #C25423;
+    --accent-soft: rgba(217, 107, 56, 0.12);
+    --accent-border: rgba(194, 84, 35, 0.32);
+
+    --emerald-text: #047857;
+    --emerald-accent: #10B981;
+    --emerald-bg: rgba(16, 185, 129, 0.10);
+    --emerald-border: rgba(16, 185, 129, 0.24);
+
+    --amber-text: #B45309;
+    --amber-accent: #D97706;
+    --amber-bg: rgba(217, 119, 6, 0.10);
+    --amber-border: rgba(217, 119, 6, 0.24);
   }
 
   :root.dark {
     color-scheme: dark;
-    --color-accent: #ea580c;
-    --color-accent-hover: #f97316;
+    --bg-canvas: #11100F;
+    --bg-surface: #181715;
+    --bg-elevated: #211F1C;
+    --border-hairline: rgba(255, 248, 240, 0.08);
+    --border-strong: rgba(255, 248, 240, 0.16);
+    --text-primary: #F3EFE8;
+    --text-muted: #9C958B;
+
+    --accent: #D96B38;
+    --accent-soft: rgba(217, 107, 56, 0.12);
+    --accent-border: rgba(217, 107, 56, 0.35);
+
+    --emerald-text: #34D399;
+    --emerald-accent: #10B981;
+    --emerald-bg: rgba(16, 185, 129, 0.12);
+    --emerald-border: rgba(16, 185, 129, 0.25);
+
+    --amber-text: #FBBF24;
+    --amber-accent: #F59E0B;
+    --amber-bg: rgba(245, 158, 11, 0.12);
+    --amber-border: rgba(245, 158, 11, 0.25);
   }
 
   body {
     font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     line-height: 1.6;
     letter-spacing: -0.011em;
   }
@@ -35,6 +76,10 @@
   code, pre, kbd {
     font-family: var(--font-mono);
   }
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
 }
 
 /* Citation Chip & Group Styling */
@@ -50,69 +95,49 @@
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   line-height: 1;
-  font-weight: 600;
-  padding: 1.5px 5px;
+  font-weight: 500;
+  padding: 2px 5px;
   border-radius: 4px;
-  background-color: #f5f5f4;
-  color: #57534e;
-  border: 1px solid #e7e5e4;
+  background-color: var(--bg-elevated);
+  color: var(--text-muted);
+  border: 1px solid var(--border-hairline);
   cursor: pointer;
   transition: all 0.15s ease-in-out;
   user-select: none;
   vertical-align: 1px;
 }
 
-.dark .citation-chip {
-  background-color: #292524;
-  color: #d6d3d1;
-  border-color: #44403c;
-}
-
 .citation-chip:hover {
-  background-color: var(--color-accent);
-  color: #ffffff;
-  border-color: var(--color-accent);
-}
-
-.dark .citation-chip:hover {
-  background-color: var(--color-accent);
-  color: #ffffff;
-  border-color: var(--color-accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
 }
 
 .citation-chip.is-active {
-  background-color: var(--color-accent) !important;
+  background-color: var(--accent) !important;
   color: #ffffff !important;
-  border-color: var(--color-accent) !important;
-  box-shadow: 0 0 0 2px rgba(194, 65, 12, 0.35);
+  border-color: var(--accent) !important;
 }
 
 .dark .citation-chip.is-active {
-  box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.45);
+  color: #11100F !important;
 }
 
 /* Prose Typography for Chat Assistant Output */
 .prose-careerpilot {
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.65;
-  color: #292524;
-}
-
-.dark .prose-careerpilot {
-  color: #e7e5e4;
+  color: var(--text-primary);
 }
 
 .prose-careerpilot > p:first-of-type {
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.65;
   margin-bottom: 0.85rem;
-  color: #1c1917;
-}
-
-.dark .prose-careerpilot > p:first-of-type {
-  color: #fafaf9;
+  color: var(--text-primary);
 }
 
 .prose-careerpilot p {
@@ -127,45 +152,33 @@
 .prose-careerpilot strong,
 .prose-careerpilot b {
   font-weight: 600;
-  color: #0c0a09;
-}
-
-.dark .prose-careerpilot strong,
-.dark .prose-careerpilot b {
-  color: #ffffff;
+  color: var(--text-primary);
 }
 
 .prose-careerpilot h1,
 .prose-careerpilot h2,
 .prose-careerpilot h3,
 .prose-careerpilot h4 {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  color: #0c0a09;
-  letter-spacing: -0.015em;
-}
-
-.dark .prose-careerpilot h1,
-.dark .prose-careerpilot h2,
-.dark .prose-careerpilot h3,
-.dark .prose-careerpilot h4 {
-  color: #fafaf9;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
 }
 
 .prose-careerpilot h1 {
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   margin-top: 1.2rem;
   margin-bottom: 0.5rem;
 }
 
 .prose-careerpilot h2 {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   margin-top: 1rem;
   margin-bottom: 0.4rem;
 }
 
 .prose-careerpilot h3 {
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   margin-top: 0.9rem;
   margin-bottom: 0.35rem;
 }
@@ -174,78 +187,56 @@
   list-style-type: disc;
   padding-left: 1.25rem;
   margin-top: 0.5rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.85rem;
 }
 
 .prose-careerpilot ol {
   list-style-type: decimal;
   padding-left: 1.25rem;
   margin-top: 0.5rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.85rem;
 }
 
 .prose-careerpilot li {
-  margin-bottom: 0.4rem;
-  padding-left: 0.15rem;
+  margin-bottom: 0.5rem;
+  padding-left: 0.2rem;
 }
 
 .prose-careerpilot li::marker {
-  color: #a8a29e;
-}
-
-.dark .prose-careerpilot li::marker {
-  color: #78716c;
+  color: var(--text-muted);
 }
 
 .prose-careerpilot code {
   font-family: var(--font-mono);
   font-size: 12.5px;
-  background-color: #f5f5f4;
-  color: #1c1917;
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
   padding: 0.15rem 0.35rem;
   border-radius: 4px;
-  border: 1px solid #e7e5e4;
-}
-
-.dark .prose-careerpilot code {
-  background-color: #292524;
-  color: #fafaf9;
-  border-color: #44403c;
+  border: 1px solid var(--border-hairline);
 }
 
 .prose-careerpilot pre {
   font-family: var(--font-mono);
   font-size: 12px;
-  background-color: #f5f5f4;
-  color: #1c1917;
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
   padding: 0.75rem 1rem;
   border-radius: 8px;
-  border: 1px solid #e7e5e4;
+  border: 1px solid var(--border-hairline);
   overflow-x: auto;
   margin: 0.75rem 0;
 }
 
-.dark .prose-careerpilot pre {
-  background-color: #1c1917;
-  color: #fafaf9;
-  border-color: #292524;
-}
-
 .prose-careerpilot blockquote {
-  border-left: 2px solid #d6d3d1;
+  border-left: 2px solid var(--border-strong);
   padding-left: 0.85rem;
-  font-style: italic;
-  color: #57534e;
+  color: var(--text-muted);
   margin: 0.75rem 0;
 }
 
-.dark .prose-careerpilot blockquote {
-  border-color: #44403c;
-  color: #a8a29e;
-}
-
 .prose-careerpilot a {
-  color: var(--color-accent);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 2px;
   transition: opacity 0.15s;
@@ -257,12 +248,8 @@
 
 .prose-careerpilot hr {
   border: 0;
-  border-top: 1px solid #e7e5e4;
+  border-top: 1px solid var(--border-hairline);
   margin: 1.25rem 0;
-}
-
-.dark .prose-careerpilot hr {
-  border-top-color: #292524;
 }
 
 /* Custom scrollbars */
@@ -274,11 +261,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(120, 113, 108, 0.25);
+  background: rgba(110, 103, 95, 0.25);
   border-radius: 9999px;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(168, 162, 158, 0.2);
+  background: rgba(156, 149, 139, 0.22);
 }
 
 /* Code block highlight styling */

@@ -242,7 +242,7 @@ export default function App() {
   const indexedChunks = health?.indexed_chunks ?? 35963;
 
   return (
-    <div className="flex h-screen flex-col bg-stone-50 font-sans text-stone-900 transition-colors duration-150 dark:bg-stone-950 dark:text-stone-100">
+    <div className="flex h-screen flex-col bg-[var(--bg-canvas)] font-sans text-[var(--text-primary)] transition-colors duration-150">
       <Header
         health={health}
         theme={theme}
@@ -296,12 +296,14 @@ export default function App() {
           )}
         </div>
 
-        {/* Quiet Editorial Footer */}
-        <Footer
-          onOpenEval={() => setIsEvalOpen(true)}
-          indexedJobs={indexedJobs}
-          indexedChunks={indexedChunks}
-        />
+        {/* Quiet Editorial Footer (omitted on Chat view to avoid colliding with anchored input bar) */}
+        {activeTab !== 'chat' && (
+          <Footer
+            onOpenEval={() => setIsEvalOpen(true)}
+            indexedJobs={indexedJobs}
+            indexedChunks={indexedChunks}
+          />
+        )}
       </main>
 
       {/* Input bar only shown in Chat tab */}

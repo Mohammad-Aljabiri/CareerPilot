@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  Award,
-  CheckCircle2,
-  AlertTriangle,
-  Lightbulb,
-  ExternalLink,
-  User,
-  Briefcase,
-  Layers,
-} from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import type { CVMatchReport } from '../types';
 
 interface SkillsGapVisualizerProps {
@@ -32,249 +23,274 @@ function formatRoleTitle(role: string): string {
   );
 }
 
+function getInitials(name?: string): string {
+  if (!name || !name.trim()) return 'CP';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report }) => {
   const profile = report.candidate_profile;
-  const hasExtractedSkills =
-    (profile.technical_skills?.length || 0) + (profile.tools_and_frameworks?.length || 0) > 0;
+  const technicalSkills = profile.technical_skills || [];
+  const toolsAndFrameworks = profile.tools_and_frameworks || [];
+  const allSkills = [...technicalSkills, ...toolsAndFrameworks];
+  const totalSkillsCount = allSkills.length;
+  const initials = getInitials(profile.candidate_name);
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Candidate Profile Summary Header Card */}
-      <div className="rounded-2xl border border-stone-200/90 bg-white p-6 shadow-2xs dark:border-stone-800 dark:bg-stone-900">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4 dark:border-stone-800">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200">
-              <User className="h-4 w-4" />
-            </div>
-            <div>
-              <h2 className="font-serif text-lg font-bold text-stone-900 dark:text-stone-100">
-                {profile.candidate_name || 'Candidate Profile'}
-              </h2>
-              <p className="text-xs text-stone-500 dark:text-stone-400 font-mono">
-                {profile.experience_level}
-                {profile.years_of_experience != null &&
-                  ` • ~${profile.years_of_experience} yrs experience`}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-mono text-stone-600 dark:border-stone-700 dark:text-stone-300">
-            <Briefcase className="h-3.5 w-3.5 text-stone-400" />
-            <span>Evaluated against {report.total_jobs_evaluated} roles</span>
-          </div>
-        </div>
-
-        {/* Extracted Skills */}
-        <div className="mt-4 flex flex-col gap-3">
-          {profile.target_roles && profile.target_roles.length > 0 && (
-            <div className="flex items-center gap-2 flex-wrap text-xs font-mono">
-              <span className="text-stone-400">Target Roles:</span>
-              {profile.target_roles.map((role, idx) => (
-                <span
-                  key={idx}
-                  className="rounded bg-stone-100 px-2 py-0.5 text-stone-800 dark:bg-stone-800 dark:text-stone-200"
-                >
-                  {formatRoleTitle(role)}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {profile.education && profile.education.length > 0 && (
-            <div className="flex items-baseline gap-2 flex-wrap text-xs font-mono">
-              <span className="text-stone-400">Education:</span>
-              {profile.education.map((edu, idx) => (
-                <span
-                  key={idx}
-                  className="rounded bg-stone-100 px-2 py-0.5 text-stone-800 dark:bg-stone-800 dark:text-stone-200"
-                >
-                  {edu}
-                </span>
-              ))}
-            </div>
-          )}
-
+    <div className="flex flex-col gap-5">
+      {/* Top Summary Row */}
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+        {/* Left: Combined Profile & Skills Card */}
+        <section className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 lg:col-span-7">
           <div>
-            <span className="text-xs font-mono text-stone-400">
-              Extracted Technical Skills:
-            </span>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {hasExtractedSkills ? (
-                <>
-                  {(profile.technical_skills || []).map((skill, idx) => (
-                    <span
-                      key={`tech-${idx}`}
-                      className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5 text-xs font-mono text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                  {(profile.tools_and_frameworks || []).map((tool, idx) => (
-                    <span
-                      key={`tool-${idx}`}
-                      className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5 text-xs font-mono text-stone-700 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300"
-                    >
-                      {tool}
-                    </span>
-                  ))}
-                </>
-              ) : (
-                <span className="text-xs font-mono text-stone-400 italic">None detected</span>
-              )}
-            </div>
-          </div>
-        </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-elevated)] text-xs font-semibold tracking-tight text-[var(--text-primary)]">
+                  {initials}
+                </div>
+                <div className="min-w-0">
+                  <h2 className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+                    {profile.candidate_name || 'Candidate profile'}
+                  </h2>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    {profile.experience_level}
+                    {profile.years_of_experience != null && (
+                      <span className="tabular-nums"> · ~{profile.years_of_experience} yrs</span>
+                    )}
+                  </p>
+                </div>
+              </div>
 
-        {/* Top Market Gaps */}
-        {report.common_missing_skills && report.common_missing_skills.length > 0 && (
-          <div className="mt-4.5 rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 dark:border-stone-800 dark:bg-stone-800/40">
-            <div className="flex items-center gap-2 text-xs font-semibold text-stone-800 dark:text-stone-200">
-              <Layers className="h-3.5 w-3.5 text-accent" />
-              <span>High-Frequency Market Skill Gaps:</span>
+              <span className="text-[11px] text-[var(--text-muted)]">
+                Evaluated against{' '}
+                <span className="font-mono tabular-nums">{report.total_jobs_evaluated}</span> roles
+              </span>
             </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+
+            {(profile.target_roles?.length > 0 || profile.education?.length > 0) && (
+              <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1.5 border-t border-[var(--border-hairline)] pt-2.5 text-xs sm:grid-cols-2">
+                {profile.target_roles && profile.target_roles.length > 0 && (
+                  <div>
+                    <dt className="text-[11px] text-[var(--text-muted)]">Target role</dt>
+                    <dd className="text-[var(--text-primary)]">
+                      {profile.target_roles.map(formatRoleTitle).join(' · ')}
+                    </dd>
+                  </div>
+                )}
+
+                {profile.education && profile.education.length > 0 && (
+                  <div>
+                    <dt className="text-[11px] text-[var(--text-muted)]">Education</dt>
+                    <dd className="flex flex-col gap-0.5 text-[var(--text-primary)]">
+                      {profile.education.map((edu, idx) => (
+                        <span key={idx} className="leading-snug">
+                          {edu}
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            )}
+          </div>
+
+          {/* Skills directly below inside same card */}
+          <div className="mt-3 border-t border-[var(--border-hairline)] pt-2.5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-semibold tracking-tight text-[var(--text-primary)]">
+                Skills
+              </h3>
+              <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                {totalSkillsCount}
+              </span>
+            </div>
+
+            {totalSkillsCount === 0 ? (
+              <p className="mt-1.5 text-xs text-[var(--text-muted)]">No technical skills detected.</p>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {allSkills.map((skill, idx) => (
+                  <span
+                    key={`skill-${idx}`}
+                    className="rounded-md bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] text-[var(--text-primary)]"
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Right: Common Skill Gaps Card */}
+        <section className="flex flex-col rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 lg:col-span-5">
+          <h3 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+            Common skill gaps
+          </h3>
+          <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+            Requirements most frequently missing across top matches.
+          </p>
+
+          {report.common_missing_skills && report.common_missing_skills.length > 0 ? (
+            <div className="mt-3 flex flex-wrap content-start gap-1.5">
               {report.common_missing_skills.map(([skill, count], idx) => (
                 <span
                   key={idx}
-                  className="inline-flex items-center gap-1 rounded border border-stone-300 bg-white px-2 py-0.5 text-xs font-mono text-stone-800 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
+                  className="inline-flex items-center gap-1 rounded-md bg-[var(--amber-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--amber-text)]"
                 >
                   <span>{skill}</span>
-                  <span className="text-stone-400 text-[10px]">({count}x)</span>
+                  <span className="font-mono tabular-nums opacity-80">· {count}x</span>
                 </span>
               ))}
             </div>
-          </div>
-        )}
+          ) : (
+            <p className="mt-3 text-xs text-[var(--text-muted)]">
+              No common skill gaps identified across your top matching roles.
+            </p>
+          )}
+        </section>
       </div>
 
-      {/* Top Matching Roles */}
-      <div className="flex flex-col gap-3.5">
-        <h3 className="text-xs font-mono uppercase tracking-wider text-stone-400 dark:text-stone-500">
-          Ranked Matching Roles & Gap Analysis
-        </h3>
+      {/* Full-Width Matching Roles Section (2-Column Grid) */}
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between px-0.5">
+          <h3 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+            Matching roles
+          </h3>
+          <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+            {report.top_matches.length} {report.top_matches.length === 1 ? 'role' : 'roles'}
+          </span>
+        </div>
 
-        {report.top_matches.map((match) => {
-          const fit = match.fit_display_pct ?? match.fit_percentage;
+        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+          {report.top_matches.map((match) => {
+            const fit = Math.max(0, Math.min(100, match.fit_display_pct ?? match.fit_percentage));
+            const totalRequired = match.required_count ?? match.required_skills.length;
 
-          return (
-            <div
-              key={match.job_id}
-              className="rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900 shadow-2xs"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="font-serif text-base font-bold text-stone-900 dark:text-stone-100">
-                      {match.title}
-                    </h4>
-                    {match.remote_allowed && (
-                      <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-mono text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                        Remote Allowed
-                      </span>
-                    )}
-                    {match.seniority_match === 'stretch' && (
-                      <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-mono text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-                        Stretch role
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-1 flex items-center gap-2 text-xs text-stone-600 dark:text-stone-400 font-mono">
-                    <span className="font-semibold text-stone-800 dark:text-stone-200">
-                      {match.company_name}
-                    </span>
-                    {match.location && <span>• {match.location}</span>}
-                    {match.experience_level && <span>• {match.experience_level}</span>}
-                  </div>
-                </div>
+            return (
+              <article
+                key={match.job_id}
+                className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5"
+              >
+                <div>
+                  {/* Header row */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h4 className="text-sm font-semibold leading-snug tracking-tight text-[var(--text-primary)]">
+                          {match.title}
+                        </h4>
+                        {match.remote_allowed && (
+                          <span className="rounded bg-[var(--emerald-bg)] px-1.5 py-0.5 text-[10px] font-medium leading-none text-[var(--emerald-text)]">
+                            Remote
+                          </span>
+                        )}
+                        {match.seniority_match === 'stretch' && (
+                          <span className="rounded bg-[var(--amber-bg)] px-1.5 py-0.5 text-[10px] font-medium leading-none text-[var(--amber-text)]">
+                            Stretch
+                          </span>
+                        )}
+                      </div>
 
-                <div className="flex items-center gap-2.5">
-                  <div className="flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-mono font-semibold text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100">
-                    <Award className="h-3.5 w-3.5 text-accent" />
-                    <span>
-                      {fit.toFixed(0)}% Skill match ({match.matched_skills.length}/{match.required_count ?? match.required_skills.length})
-                    </span>
-                  </div>
-
-                  {match.job_posting_url && (
-                    <a
-                      href={match.job_posting_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1 rounded-lg border border-stone-200 px-2 py-1 text-xs font-mono text-stone-600 hover:text-accent dark:border-stone-700 dark:text-stone-400 dark:hover:text-accent transition-colors"
-                    >
-                      <span>LinkedIn</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                </div>
-              </div>
-
-              {/* Skills breakdown: Matched vs Missing */}
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-stone-200/80 bg-stone-50/70 p-3.5 dark:border-stone-800 dark:bg-stone-800/40">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-800 dark:text-stone-200">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span>Matching Skills ({match.matched_skills.length})</span>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-1 font-mono text-xs">
-                    {match.matched_skills.length > 0 ? (
-                      match.matched_skills.map((s, idx) => (
-                        <span
-                          key={idx}
-                          className="rounded border border-stone-200 bg-white px-2 py-0.5 text-stone-800 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
-                        >
-                          {s}
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--text-muted)]">
+                        <span className="font-medium text-[var(--text-primary)]">
+                          {match.company_name}
                         </span>
-                      ))
-                    ) : (
-                      <span className="text-xs text-stone-400 italic">None detected</span>
-                    )}
-                  </div>
-                </div>
+                        {match.location && <span>{match.location}</span>}
+                        {match.experience_level && <span>{match.experience_level}</span>}
+                      </div>
+                    </div>
 
-                <div className="rounded-xl border border-stone-200/80 bg-stone-50/70 p-3.5 dark:border-stone-800 dark:bg-stone-800/40">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-800 dark:text-stone-200">
-                    <AlertTriangle className="h-3.5 w-3.5 text-accent" />
-                    <span>Missing Requirements ({match.missing_skills.length})</span>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-1 font-mono text-xs">
-                    {match.missing_skills.length > 0 ? (
-                      match.missing_skills.map((s, idx) => (
-                        <span
-                          key={idx}
-                          className="rounded border border-stone-200 bg-white px-2 py-0.5 text-accent font-medium dark:border-stone-700 dark:bg-stone-900"
-                        >
-                          {s}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+                        {fit.toFixed(0)}%{' '}
+                        <span className="font-normal text-[var(--text-muted)]">
+                          ({match.matched_skills.length}/{totalRequired})
                         </span>
-                      ))
-                    ) : match.matched_skills.length > 0 ? (
-                      <span className="text-xs text-emerald-600 dark:text-emerald-400">
-                        All technical skills matched!
                       </span>
-                    ) : (
-                      <span className="text-xs text-stone-400 italic">
-                        No canonical technical skills listed
-                      </span>
-                    )}
+
+                      {match.job_posting_url && (
+                        <a
+                          href={match.job_posting_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:text-[var(--accent)] transition-colors"
+                        >
+                          <span>LinkedIn</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Compact inline Matched & Missing sections */}
+                  <div className="mt-2.5 grid grid-cols-1 gap-2.5 border-t border-[var(--border-hairline)] pt-2.5 sm:grid-cols-2">
+                    <div>
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                        <span>
+                          Matched (<span className="font-mono tabular-nums">{match.matched_skills.length}</span>)
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {match.matched_skills.length > 0 ? (
+                          match.matched_skills.map((s, idx) => (
+                            <span
+                              key={idx}
+                              className="rounded-md bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] text-[var(--text-primary)]"
+                            >
+                              {s}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-[11px] text-[var(--text-muted)]">None detected</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                        Missing (<span className="font-mono tabular-nums">{match.missing_skills.length}</span>)
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {match.missing_skills.length > 0 ? (
+                          match.missing_skills.map((s, idx) => (
+                            <span
+                              key={idx}
+                              className="rounded-md bg-[var(--amber-bg)] px-2 py-0.5 text-[11px] text-[var(--amber-text)]"
+                            >
+                              {s}
+                            </span>
+                          ))
+                        ) : match.matched_skills.length > 0 ? (
+                          <span className="text-[11px] text-[var(--emerald-text)]">
+                            All listed skills matched
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-[var(--text-muted)]">
+                            No technical skills listed
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Actionable recommendations */}
-              {match.recommendations && match.recommendations.length > 0 && (
-                <div className="mt-3.5 flex items-start gap-2.5 rounded-lg border border-stone-200/60 bg-stone-50/60 p-3 text-xs leading-relaxed text-stone-700 dark:border-stone-800/60 dark:bg-stone-800/40 dark:text-stone-300">
-                  <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
-                  <div className="flex flex-col gap-1">
+                {/* Compact gap advice line */}
+                {match.recommendations && match.recommendations.length > 0 && (
+                  <div className="mt-2 border-t border-[var(--border-hairline)] pt-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
                     {match.recommendations.map((rec, idx) => (
-                      <span key={idx}>{rec}</span>
+                      <p key={idx}>{rec}</p>
                     ))}
                   </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 };
