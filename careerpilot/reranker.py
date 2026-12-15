@@ -51,7 +51,7 @@ class BGEReranker:
         model_name_or_path: str = "BAAI/bge-reranker-v2-m3",
         use_fp16: bool | None = None,
         device: str | None = None,
-        max_length: int = 384,
+        max_length: int = 192,
     ) -> None:
         import os
 

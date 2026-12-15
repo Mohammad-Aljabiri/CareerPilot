@@ -303,7 +303,7 @@ def test_retriever_with_filters(
 
 
 def test_settings_reranker_and_rrf_defaults_and_overrides(monkeypatch):
-    """Verify Settings defaults (max_length=384, RRF 3:1, auto FP16) and env overrides."""
+    """Verify Settings defaults (max_length=192, RRF 3:1, auto FP16) and env overrides."""
     for var in (
         "RERANKER_MAX_LENGTH",
         "RERANK_MAX_LENGTH",
@@ -315,7 +315,7 @@ def test_settings_reranker_and_rrf_defaults_and_overrides(monkeypatch):
         monkeypatch.delenv(var, raising=False)
 
     defaults = Settings()
-    assert defaults.rerank_max_length == 384
+    assert defaults.rerank_max_length == 192
     assert defaults.rerank_use_fp16 is None
     assert defaults.rrf_sparse_weight == 3.0
     assert defaults.rrf_dense_weight == 1.0
@@ -344,14 +344,14 @@ def test_reranker_fp16_auto_selection_cuda_vs_cpu(monkeypatch):
         turing_reranker = BGEReranker()
         assert turing_reranker.device == "cuda"
         assert turing_reranker.use_fp16 is False
-        assert turing_reranker.max_length == 384
+        assert turing_reranker.max_length == 192
 
         # CUDA SM 8.0+ (Ampere+) + use_fp16=None -> FP16 enabled
         monkeypatch.setattr("torch.cuda.get_device_capability", lambda *_args: (8, 0))
         ampere_reranker = BGEReranker()
         assert ampere_reranker.device == "cuda"
         assert ampere_reranker.use_fp16 is True
-        assert ampere_reranker.max_length == 384
+        assert ampere_reranker.max_length == 192
 
         # Explicit override on SM 8.6 -> FP32 preserved
         monkeypatch.setattr("torch.cuda.get_device_capability", lambda *_args: (8, 6))
@@ -364,7 +364,7 @@ def test_reranker_fp16_auto_selection_cuda_vs_cpu(monkeypatch):
         cpu_reranker = BGEReranker()
         assert cpu_reranker.device == "cpu"
         assert cpu_reranker.use_fp16 is False
-        assert cpu_reranker.max_length == 384
+        assert cpu_reranker.max_length == 192
 
 
 def test_retriever_weighted_rrf_propagation_and_unweighted_helper(monkeypatch):

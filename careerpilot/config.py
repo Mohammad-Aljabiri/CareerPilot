@@ -140,7 +140,7 @@ class Settings(BaseModel):
         default_factory=lambda: _parse_optional_bool_env("RERANKER_USE_FP16", "RERANK_USE_FP16")
     )
     rerank_max_length: int = Field(
-        default_factory=lambda: int(_get_env_first("RERANKER_MAX_LENGTH", "RERANK_MAX_LENGTH") or "384")
+        default_factory=lambda: int(_get_env_first("RERANKER_MAX_LENGTH", "RERANK_MAX_LENGTH") or "192")
     )
     rerank_min_score: float | None = Field(
         default_factory=lambda: (

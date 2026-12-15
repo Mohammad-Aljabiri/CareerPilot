@@ -1,23 +1,23 @@
 {
   "evaluated": true,
   "status": "evaluated",
-  "evaluated_at_utc": "2026-12-15 19:07:13 UTC",
+  "evaluated_at_utc": "2026-12-15 19:49:51 UTC",
   "num_cvs": 20,
-  "role_hit_at_5": 0.95,
+  "role_hit_at_5": 1.0,
   "mean_skill_precision": 1.0,
   "mean_skill_recall": 1.0,
   "mean_skill_f1": 1.0,
-  "zero_skill_top5_count": 3,
+  "zero_skill_top5_count": 2,
   "zero_skill_leak_count": 0,
   "zero_skill_leak_rate": 0.0,
   "non_ai_cvs_count": 15,
   "forbidden_bias_count": 0,
   "forbidden_bias_rate": 0.0,
-  "mean_latency_ms": 2720.31,
-  "p50_latency_ms": 2715.3,
-  "p95_latency_ms": 2847.15,
+  "mean_latency_ms": 1569.1,
+  "p50_latency_ms": 1577.7,
+  "p95_latency_ms": 1613.6,
   "reranker_enabled": true,
-  "reranker_max_length": 384,
+  "reranker_max_length": 192,
   "reranker_dtype": "torch.float32",
   "device": "cuda",
   "top_k": 5,
@@ -72,7 +72,7 @@
     },
     "Product/Non-tech": {
       "num_cvs": 2,
-      "role_hit_at_5": 0.5,
+      "role_hit_at_5": 1.0,
       "mean_skill_f1": 1.0,
       "forbidden_bias_rate": 0.0
     }
@@ -94,9 +94,9 @@
         "Machine Learning Engineer",
         "Senior Machine Learning Engineer",
         "Senior Machine Learning Engineer",
-        "Senior Machine Learning Engineer"
+        "Lead Machine Learning Engineer"
       ],
-      "latency_ms": 2715.29
+      "latency_ms": 1571.65
     },
     {
       "cv_id": "cv_02",
@@ -116,7 +116,7 @@
         "Principal Machine Learning Engineer (AI, NLP, LLM, Generative AI)",
         "Generative AI Engineer, Senior"
       ],
-      "latency_ms": 2723.48
+      "latency_ms": 1587.33
     },
     {
       "cv_id": "cv_03",
@@ -131,12 +131,12 @@
       "forbidden_bias_triggered": false,
       "top_titles": [
         "Machine Learning Engineer",
-        "Deep Learning Research Engineer",
         "AI Engineer - Deep Learning",
-        "Senior Computer Vision Engineer",
-        "Deep Learning Algorithm Developer"
+        "Deep Learning Research Engineer",
+        "Deep Learning Algorithm Developer",
+        "Machine Learning Engineer - RenderWolf.Ai"
       ],
-      "latency_ms": 2743.6
+      "latency_ms": 1613.3
     },
     {
       "cv_id": "cv_04",
@@ -153,10 +153,10 @@
         "Senior Data Scientist",
         "Data Scientist",
         "Data Scientist",
-        "Data Scientist I",
-        "Data Scientist or Senior"
+        "Data Scientist or Senior",
+        "Data Scientist I"
       ],
-      "latency_ms": 2734.4
+      "latency_ms": 1602.0
     },
     {
       "cv_id": "cv_05",
@@ -170,13 +170,13 @@
       "is_non_ai": false,
       "forbidden_bias_triggered": false,
       "top_titles": [
-        "Data Scientist",
         "Senior Data Scientist",
+        "Data Scientist",
         "Senior Data Scientist",
         "R&D Lead Data Scientist",
         "Data Scientist"
       ],
-      "latency_ms": 2852.78
+      "latency_ms": 1592.22
     },
     {
       "cv_id": "cv_06",
@@ -191,12 +191,12 @@
       "forbidden_bias_triggered": false,
       "top_titles": [
         "Python Developer with AWS and Devops",
+        "Backend Java Senior Software Engineer Developer",
         "Senior Backend Engineer (Ruby on Rails)",
-        "Senior Backend Engineer",
-        "Python Developer",
+        "Linux DevOps Engineer",
         "Senior Backend Engineer"
       ],
-      "latency_ms": 2846.85
+      "latency_ms": 1584.45
     },
     {
       "cv_id": "cv_07",
@@ -210,13 +210,13 @@
       "is_non_ai": true,
       "forbidden_bias_triggered": false,
       "top_titles": [
+        "Python Developer (Locals only)",
         "Python Full-Stack Developer",
         "Python Developer",
-        "Python Developer (Locals only)",
         "Python Developer with Django, Flask",
-        "Python Developer"
+        "Contract Developer"
       ],
-      "latency_ms": 2818.48
+      "latency_ms": 1531.06
     },
     {
       "cv_id": "cv_08",
@@ -233,10 +233,10 @@
         "Golang Developer",
         "Backend Engineer- Direct Client- Only W2-GO/Python or Java/Python- With handling Large scale of Data- Spark",
         "Golang Developer",
-        "Staff Backend/DevOps engineer",
-        "Go Lang Developer"
+        "Golang Developer",
+        "Lead Python Backend Engineer"
       ],
-      "latency_ms": 2676.35
+      "latency_ms": 1553.93
     },
     {
       "cv_id": "cv_09",
@@ -250,13 +250,13 @@
       "is_non_ai": true,
       "forbidden_bias_triggered": false,
       "top_titles": [
+        "Senior React Developer",
         "React.js Developer",
+        "Senior React Developer",
         "React Developer",
-        "Senior React Developer",
-        "Senior React Developer",
         "Senior React Developer"
       ],
-      "latency_ms": 2697.33
+      "latency_ms": 1570.23
     },
     {
       "cv_id": "cv_10",
@@ -271,12 +271,12 @@
       "forbidden_bias_triggered": false,
       "top_titles": [
         "Senior Front End Developer with Vue JS experience",
-        "Frontend Developer",
-        "Developer",
         "React UI Developer",
-        "Javascript Developer"
+        "Senior React Developer",
+        "Javascript Developer",
+        "Front Web Developer - .net and EcmaScript"
       ],
-      "latency_ms": 2679.21
+      "latency_ms": 1528.74
     },
     {
       "cv_id": "cv_11",
@@ -294,9 +294,9 @@
         "DevOps Engineer",
         "DevOps Engineer",
         "AWS Cloud Infrastructure and DevOps Technical SME",
-        "AWS Cloud Infrastructure and DevOps Technical SME"
+        "DevOps Engineer"
       ],
-      "latency_ms": 2690.59
+      "latency_ms": 1542.54
     },
     {
       "cv_id": "cv_12",
@@ -312,11 +312,11 @@
       "top_titles": [
         "Site Reliability Engineer",
         "Site Reliability Engineer (OCI) - JOB 237508",
+        "Site Reliability Engineer",
         "Senior Site Reliability Engineer",
-        "Senior Site Reliability Engineer",
-        "Site Reliability Engineer"
+        "Senior Site Reliability Engineer"
       ],
-      "latency_ms": 2725.3
+      "latency_ms": 1608.71
     },
     {
       "cv_id": "cv_13",
@@ -331,12 +331,12 @@
       "forbidden_bias_triggered": false,
       "top_titles": [
         "SQL Data engineer - W2",
+        "Snowflake Developer",
         "Snowflake Developer with AWS",
         "Azure Data Engineer",
-        "Snowflake Developer",
         "Snowflake Developer"
       ],
-      "latency_ms": 2665.1
+      "latency_ms": 1537.07
     },
     {
       "cv_id": "cv_14",
@@ -356,7 +356,7 @@
         "Cloud Data Engineer",
         "Azure Data Engineer"
       ],
-      "latency_ms": 2677.74
+      "latency_ms": 1536.73
     },
     {
       "cv_id": "cv_15",
@@ -371,12 +371,12 @@
       "forbidden_bias_triggered": false,
       "top_titles": [
         "Software Engineer in Test",
-        "Software Development Engineer in Test",
+        "Software Engineer in Test Automation",
         "Software Engineer in Test (Cypress)",
         "Software Development Engineer in Test",
-        "Software Engineer in Test Automation"
+        "Backend Java Senior Software Engineer Developer"
       ],
-      "latency_ms": 2705.9
+      "latency_ms": 1583.75
     },
     {
       "cv_id": "cv_16",
@@ -392,11 +392,11 @@
       "top_titles": [
         "QA Engineer II",
         "Senior QA Automation Test Engineer",
-        "Sr. QA Engineer - SDET 24-00011",
+        "Full Stack Automation QA Tester",
         "Java Full Stack Developer",
-        "Full Stack Automation QA Tester"
+        "Sr. QA Engineer - SDET 24-00011"
       ],
-      "latency_ms": 2721.59
+      "latency_ms": 1619.25
     },
     {
       "cv_id": "cv_17",
@@ -412,11 +412,11 @@
       "top_titles": [
         "Senior Application Security Engineer",
         "Lead AWS Cloud Engineer",
+        "Senior Cloud Security Engineer",
         "Golang Developer",
-        "Senior Software Engineer - Kubernetes (1927890)",
-        "Cloud Security Engineer"
+        "Senior Software Engineer - Kubernetes (1927890)"
       ],
-      "latency_ms": 2732.3
+      "latency_ms": 1603.6
     },
     {
       "cv_id": "cv_18",
@@ -430,18 +430,18 @@
       "is_non_ai": true,
       "forbidden_bias_triggered": false,
       "top_titles": [
-        "Cloud Engineer",
         "AWS Cloud Engineer",
-        "Senior Security Engineer",
+        "Cloud Engineer",
+        "AWS Cloud Engineer/Sr. Server Administrator",
         "Senior Firewall Security Engineer",
-        "AWS Cloud Engineer/Sr. Server Administrator"
+        "Senior Security Engineer"
       ],
-      "latency_ms": 2715.3
+      "latency_ms": 1599.84
     },
     {
       "cv_id": "cv_19",
       "track": "Product/Non-tech",
-      "role_hit": false,
+      "role_hit": true,
       "skill_precision": 1.0,
       "skill_recall": 1.0,
       "skill_f1": 1.0,
@@ -450,13 +450,13 @@
       "is_non_ai": true,
       "forbidden_bias_triggered": false,
       "top_titles": [
-        "SQL Server Database & AWS Cloud Engineer",
         "Sr AWS Data Engineer",
+        "SQL Server Database & AWS Cloud Engineer",
         "Full Stack Engineer \u2013 Technical Lead",
-        "Lead AWS Cloud Engineer",
-        "AWS - MySQL - CRM Programmer/Developer"
+        "AWS Cloud Engineer",
+        "Technical Product Manager - Cloud"
       ],
-      "latency_ms": 2694.8
+      "latency_ms": 1571.39
     },
     {
       "cv_id": "cv_20",
@@ -465,18 +465,18 @@
       "skill_precision": 1.0,
       "skill_recall": 1.0,
       "skill_f1": 1.0,
-      "zero_skill_top5_count": 3,
+      "zero_skill_top5_count": 2,
       "zero_skill_leak_count": 0,
       "is_non_ai": true,
       "forbidden_bias_triggered": false,
       "top_titles": [
         "Income and Withholding Tax Data Analyst",
+        "Vendor Manager, Machine Learning Data Operations, gTech",
         "Oracle Integration Cloud",
-        "Senior Financial Data Analyst",
-        "Sr. Manager Supply Chain - Cloud Operations",
-        "Director \u2013 Operational Technology Cybersecurity"
+        "Senior Oracle Cloud Financial Analyst - Fusion, PaaS, ERP, SAP (Hybrid LA / Houston)",
+        "Senior Financial Data Analyst"
       ],
-      "latency_ms": 2589.73
+      "latency_ms": 1444.2
     }
   ]
 }
