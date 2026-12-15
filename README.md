@@ -9,7 +9,7 @@
 
 * **Dataset**: Kaggle's *"LinkedIn Job Postings (2023–2024)"* by `arshkon` (6,804 cleaned tech/AI postings, 35,963 section-aware chunks).
 * **Vector Index Modes**:
-  * **Full Server Index (Default in `.env` / `.env.example`)**: `QDRANT_URL=http://localhost:6333` backed by `qdrant_storage/` (**35,963 chunks / 6,804 unique jobs**). Start locally with:
+  * **Full Server Index (Default in `.env` / `.env.example`)**: `QDRANT_URL=http://127.0.0.1:6333` backed by `qdrant_storage/` (**35,963 chunks / 6,804 unique jobs**). Start locally with:
     ```powershell
     $env:QDRANT__STORAGE__STORAGE_PATH = ".\qdrant_storage"
     .\bin\qdrant.exe --disable-telemetry
