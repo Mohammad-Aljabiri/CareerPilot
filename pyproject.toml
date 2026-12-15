@@ -43,3 +43,6 @@ pythonpath = ["."]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 addopts = "-p no:asyncio -p no:anyio -p no:cacheprovider"
+markers = [
+    "slow: tests that load real HuggingFace embedding/reranker weights",
+]

@@ -37,6 +37,7 @@ def test_generate_point_id():
     assert len(id1) == 36
 
 
+@pytest.mark.slow
 def test_embedder_shapes_and_types(embedder: BGEM3Embedder):
     """Verify dense vector dimensions and sparse lexical dictionary output."""
     texts = [
@@ -57,6 +58,7 @@ def test_embedder_shapes_and_types(embedder: BGEM3Embedder):
             assert k >= 0
 
 
+@pytest.mark.slow
 def test_embed_query(embedder: BGEM3Embedder):
     """Verify single query embedding output."""
     dense, sparse = embedder.embed_query("Docker FastAPI Kubernetes")
@@ -66,6 +68,7 @@ def test_embed_query(embedder: BGEM3Embedder):
     assert len(sparse) > 0
 
 
+@pytest.mark.slow
 def test_vector_store_upsert_and_hybrid_search(
     embedder: BGEM3Embedder, memory_vector_store: CareerPilotVectorStore
 ):
@@ -141,6 +144,7 @@ def test_vector_store_upsert_and_hybrid_search(
     assert filtered_results[0].payload["job_id"] == "job1"
 
 
+@pytest.mark.slow
 def test_get_existing_point_ids_and_job_ids(
     embedder: BGEM3Embedder, memory_vector_store: CareerPilotVectorStore
 ):
@@ -220,6 +224,7 @@ def test_search_hybrid_prefetch_and_weights_alignment():
     assert eq_kwargs["query"] == models.FusionQuery(fusion=models.Fusion.RRF)
 
 
+@pytest.mark.slow
 def test_get_chunks_by_job_ids_paginates_scroll(
     embedder: BGEM3Embedder, memory_vector_store: CareerPilotVectorStore
 ):

@@ -175,6 +175,7 @@ def test_format_grounded_context():
     assert "No relevant job postings found" in empty_res
 
 
+@pytest.mark.slow
 def test_reranker_scoring_and_ordering(shared_reranker: BGEReranker):
     """Verify BGEReranker computes valid scores and sorts candidates descending."""
     candidates = [
@@ -204,6 +205,7 @@ def test_reranker_scoring_and_ordering(shared_reranker: BGEReranker):
     assert reranked[0]["rerank_score"] > reranked[1]["rerank_score"]
 
 
+@pytest.mark.slow
 def test_reranker_min_score_cutoff(shared_reranker: BGEReranker):
     """Verify min_score filters out chunks below relevance threshold."""
     candidates = [
@@ -224,6 +226,7 @@ def test_reranker_min_score_cutoff(shared_reranker: BGEReranker):
     assert len(reranked) == 0
 
 
+@pytest.mark.slow
 def test_reranker_job_diversity(shared_reranker: BGEReranker):
     """Verify reranker diversity collapses multiple chunks from the same job."""
     candidates = [
@@ -248,6 +251,7 @@ def test_reranker_job_diversity(shared_reranker: BGEReranker):
     assert "job_C" in job_ids
 
 
+@pytest.mark.slow
 def test_retriever_hybrid_and_citations(
     shared_embedder: BGEM3Embedder,
     shared_reranker: BGEReranker,
@@ -278,6 +282,7 @@ def test_retriever_hybrid_and_citations(
     assert "Senior AI Engineer at Anthropic Tech" in response.grounded_context
 
 
+@pytest.mark.slow
 def test_retriever_with_filters(
     shared_embedder: BGEM3Embedder,
     shared_reranker: BGEReranker,

@@ -132,6 +132,7 @@ def test_build_candidate_profile_preserves_role_acronyms():
         assert expected in profile.target_roles
 
 
+@pytest.mark.slow
 def test_cv_matcher_profile_extraction(embedder: BGEM3Embedder, test_vector_store: CareerPilotVectorStore):
     """Verify build_candidate_profile correctly populates CandidateProfile."""
     matcher = CVMatcher(vector_store=test_vector_store, embedder=embedder)
@@ -152,6 +153,7 @@ def test_cv_matcher_profile_extraction(embedder: BGEM3Embedder, test_vector_stor
     assert profile.education == ["B.S. in Computer Science."]
 
 
+@pytest.mark.slow
 def test_cv_matcher_gap_analysis(embedder: BGEM3Embedder, test_vector_store: CareerPilotVectorStore):
     """Verify end-to-end CV matching, matched vs missing skills, and fit percentage."""
     matcher = CVMatcher(vector_store=test_vector_store, embedder=embedder)
@@ -179,6 +181,7 @@ def test_cv_matcher_gap_analysis(embedder: BGEM3Embedder, test_vector_store: Car
     assert any("Kubernetes" in rec or "AWS" in rec for rec in top_match.recommendations)
 
 
+@pytest.mark.slow
 def test_zero_skill_job_not_100_fit_and_cannot_outrank_matched_job(embedder: BGEM3Embedder):
     """Verify jobs with zero extracted taxonomy skills get 0.0% fit and never outrank skill-matched jobs."""
     client = QdrantClient(":memory:")
@@ -238,6 +241,7 @@ def test_zero_skill_job_not_100_fit_and_cannot_outrank_matched_job(embedder: BGE
     assert report.top_matches[0].fit_percentage > 0.0
 
 
+@pytest.mark.slow
 def test_non_ai_resume_does_not_inject_software_engineer_ai(
     embedder: BGEM3Embedder,
     test_vector_store: CareerPilotVectorStore,
@@ -269,6 +273,7 @@ def test_non_ai_resume_does_not_inject_software_engineer_ai(
     assert "accessible UI engineering" in frontend_query
 
 
+@pytest.mark.slow
 def test_jobs_without_requirements_header_match_and_aggregate_skills(embedder: BGEM3Embedder):
     """Verify jobs lacking a requirements section still match and aggregate skills across all chunks."""
     client = QdrantClient(":memory:")
@@ -325,6 +330,7 @@ def test_jobs_without_requirements_header_match_and_aggregate_skills(embedder: B
     assert match.fit_percentage == 75.0
 
 
+@pytest.mark.slow
 def test_reranker_integration_and_fallback(
     embedder: BGEM3Embedder,
     test_vector_store: CareerPilotVectorStore,
@@ -367,6 +373,7 @@ def test_reranker_integration_and_fallback(
     assert report_reranked.top_matches[0].job_id == "job102"
 
 
+@pytest.mark.slow
 def test_cv_matcher_metadata_filters(
     embedder: BGEM3Embedder,
     test_vector_store: CareerPilotVectorStore,
@@ -388,6 +395,7 @@ def test_cv_matcher_metadata_filters(
     assert [m.job_id for m in ny_report.top_matches] == ["job102"]
 
 
+@pytest.mark.slow
 def test_reranker_blend_scale_alignment(embedder: BGEM3Embedder):
     """Verify reranker score carries true 40% weight on the 0-100 scale alongside 60% fit_percentage."""
     client = QdrantClient(":memory:")
@@ -448,6 +456,7 @@ def test_reranker_blend_scale_alignment(embedder: BGEM3Embedder):
     assert report.top_matches[1].fit_percentage == 66.7
 
 
+@pytest.mark.slow
 def test_reranker_passage_prioritizes_requirements_over_about(embedder: BGEM3Embedder):
     """Verify reranker input orders requirements and responsibilities ahead of about boilerplate."""
     client = QdrantClient(":memory:")
