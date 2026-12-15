@@ -6,6 +6,12 @@ __pycache__
 env/
 venv/
 .venv/
+knowledge-base/.venv/
+knowledge-base/qdrant_db/
+knowledge-base/postings.csv
+qdrant_storage/
+snapshots/
+bin/
 .git/
 .gitignore
 *.egg-info/
@@ -17,4 +23,5 @@ htmlcov/
 node_modules/
 frontend/dist/
 frontend/node_modules/
-knowledge-base/postings.csv
+eval/cache/
+.env

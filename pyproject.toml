@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "careerpilot"
 version = "0.1.0"
@@ -12,6 +16,13 @@ dependencies = [
     "httpx>=0.25.0,<1.0.0",
     "python-multipart>=0.0.9",
     "pypdf>=4.0.0",
+    "qdrant-client>=1.12.0",
+    "torch>=2.2.0",
+    "transformers>=4.40.0",
+    "FlagEmbedding>=1.2.0",
+    "pandas>=2.0.0",
+    "numpy>=1.26.0",
+    "tqdm>=4.66.0",
 ]
 
 [project.optional-dependencies]
@@ -19,6 +30,9 @@ dev = [
     "pytest>=7.0.0,<10.0.0",
     "ruff>=0.1.0",
 ]
+
+[tool.setuptools.packages.find]
+include = ["careerpilot*"]
 
 [tool.ruff]
 line-length = 100

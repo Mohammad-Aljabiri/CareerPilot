@@ -360,9 +360,15 @@ def upload_and_match_cv_endpoint(
                 ),
             )
 
-        content = file.file.read()
+        max_bytes = get_settings().max_cv_upload_mb * 1024 * 1024
+        content = file.file.read(max_bytes + 1)
         if not content:
             raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+        if len(content) > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Uploaded file exceeds maximum allowed size of {get_settings().max_cv_upload_mb} MB.",
+            )
 
         extracted_text = ""
         if suffix == ".pdf":

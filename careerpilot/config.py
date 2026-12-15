@@ -106,6 +106,9 @@ class Settings(BaseModel):
             else None
         )
     )
+    max_cv_upload_mb: int = Field(
+        default_factory=lambda: int(os.getenv("MAX_CV_UPLOAD_MB", "10"))
+    )
 
 
 def get_settings() -> Settings:
