@@ -65,6 +65,8 @@ export interface SkillGapAnalysis {
   experience_level?: string;
   match_score: number;
   fit_percentage: number;
+  required_count?: number;
+  seniority_match?: 'match' | 'stretch';
   matched_skills: string[];
   missing_skills: string[];
   required_skills: string[];
@@ -168,6 +170,10 @@ export interface CVBenchmark {
   non_ai_cvs_count?: number;
   forbidden_bias_count?: number;
   forbidden_bias_rate?: number;
+  entry_level_cvs_count?: number;
+  seniority_mismatch_count?: number;
+  seniority_mismatch_total_slots?: number;
+  seniority_mismatch_at_5?: number;
   mean_latency_ms?: number;
   p50_latency_ms?: number;
   p95_latency_ms?: number;

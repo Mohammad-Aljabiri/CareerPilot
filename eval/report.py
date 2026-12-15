@@ -387,6 +387,11 @@ def render_results_markdown(results: dict[str, Any]) -> str:
                 f"{cv.get('forbidden_bias_count', 0)}/{cv.get('non_ai_cvs_count', 0)} non-AI CVs triggered bias",
             ],
             [
+                "Seniority Mismatch@5",
+                f"{cv.get('seniority_mismatch_at_5', 0.0) * 100:.1f}%",
+                f"{cv.get('seniority_mismatch_count', 0)}/{cv.get('seniority_mismatch_total_slots', 0)} senior top-5 roles for {cv.get('entry_level_cvs_count', 0)} entry-level CVs",
+            ],
+            [
                 "Mean Match Latency",
                 f"{cv['mean_latency_ms']:.1f} ms",
                 f"p50={cv.get('p50_latency_ms', 0.0):.1f} ms, p95={cv.get('p95_latency_ms', 0.0):.1f} ms",

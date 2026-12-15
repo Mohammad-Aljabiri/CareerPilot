@@ -413,7 +413,7 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                     <span className="font-mono">mean_skill_precision/recall/f1</span> serves as a canonical
                     taxonomy extraction sanity check, distinct from real-world candidate generalization.
                   </p>
-                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                     <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-800/50">
                       <div className="text-[11px] font-medium text-stone-500">Role Hit@5</div>
                       <div className="mt-1 font-mono text-xl font-bold text-emerald-600 dark:text-emerald-400">
@@ -452,6 +452,16 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                       </div>
                       <div className="mt-0.5 text-[10px] text-stone-400">
                         {cvEval?.forbidden_bias_count ?? 0}/{cvEval?.non_ai_cvs_count ?? 0} non-AI CVs biased
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-800/50">
+                      <div className="text-[11px] font-medium text-stone-500">Seniority Mismatch@5</div>
+                      <div className="mt-1 font-mono text-xl font-bold text-stone-800 dark:text-stone-200">
+                        {((cvEval?.seniority_mismatch_at_5 ?? 0) * 100).toFixed(1)}%
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-stone-400">
+                        {cvEval?.seniority_mismatch_count ?? 0}/{cvEval?.seniority_mismatch_total_slots ?? 0} senior top-5 ({cvEval?.entry_level_cvs_count ?? 0} entry CVs)
                       </div>
                     </div>
                   </div>

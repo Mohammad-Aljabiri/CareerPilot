@@ -30,7 +30,7 @@ User Query / CV Upload
 - **Query Router (`careerpilot/router.py`)**: Structured Pydantic v2 `QueryPlan` planner (Gemini JSON output when configured) with automatic deterministic regex fallback and inferred-filter relaxation (`careerpilot/api.py`), routing between statistical analytics, CV matching, and semantic job questions.
 - **Deterministic Analytics (`careerpilot/pandas_engine.py`)**: Composable Pandas filtering (`skills`, `roles`, `location`, `remote_allowed`, `experience_level`) computing single-skill counts, multi-skill/comparison counts (e.g., `Docker, Kubernetes, or AWS`), role-filtered top tools (e.g., `Most requested tools in data roles`), remote ratios, and annualized salary stats (normalizing hourly/monthly/weekly rates and excluding anomalous rates) over `jobs_clean.jsonl`.
 - **Hybrid RAG & Reranker (`careerpilot/retriever.py`, `careerpilot/reranker.py`, `careerpilot/vector_store.py`)**: `BAAI/bge-m3` 1024-d dense + sparse lexical retrieval with **3:1 Sparse:Dense Qdrant RRF fusion**, followed by `BAAI/bge-reranker-v2-m3` (auto-FP16 gated on CUDA SM >= 8.0, `torch.float32` on SM < 8.0 or CPU, `max_length=192`, `prefetch_limit=15`, `max_chunks_per_job=1`, `top_k=5`) and Gemini synthesis (`careerpilot/gemini_synthesizer.py`) with offline extractive fallback.
-- **CV Parser & Matcher (`careerpilot/cv_parser.py`, `careerpilot/cv_matcher.py`)**: Supports `.pdf` (`pypdf` + optional Gemini vision OCR fallback), `.txt`, `.md`, and pasted CV text in both the Resume tab and Chat tab, with a configurable upload size cap (`MAX_CV_UPLOAD_MB=10`). `.docx` is not supported.
+- **CV Parser & Matcher (`careerpilot/cv_parser.py`, `careerpilot/cv_matcher.py`)**: Supports `.pdf` (`pypdf` + optional Gemini vision OCR fallback), `.txt`, `.md`, and pasted CV text in both the Resume tab and Chat tab, with a configurable upload size cap (`MAX_CV_UPLOAD_MB=10`). `.docx` is not supported. Ranks a 30-job pool by relevance × seniority factor (then fit) and applies shrinkage (`matched / (required + 2)`) so postings with few recognized skills cannot inflate to 100%.
 - **Frontend (`frontend/`)**: React 19 + TypeScript + Vite + Tailwind CSS v4 with interactive citation chips, skills-gap visualizer, analytics presets, and evaluation modal reading live metrics from `/api/v1/eval/summary` and `/health`.
 
 ---
@@ -62,29 +62,30 @@ Evaluated via `eval/run.py` against the full Qdrant server (`35,963` chunks, `6,
 - **Measured End-to-End Latency** (`cuda`, `torch.float32`, `max_length=192`, GTX 1660 SUPER, 3 warmups, 90 queries): p50 **753.52 ms** / p95 **767.01 ms** / mean **748.83 ms** (encoding **84.76 ms**, Qdrant search **18.58 ms**, GPU rerank **645.36 ms**).
 - **Live Pipeline Latency Delta vs. 1:1 Hybrid RRF Baseline**: `753.52 ms` vs. `110.22 ms` (`+643.30 ms` p50), `767.01 ms` vs. `124.21 ms` (`+642.80 ms` p95).
 
-### 3. Phase 2 CV Matching Benchmark (20 Synthetic Profiles, Production Parity)
+### 3. Phase 2 CV Matching Benchmark (25 Synthetic Profiles, Production Parity)
 
-Evaluated end-to-end with `BGEReranker` (`cuda`, `torch.float32`, `reranker_max_length=192`) against the 35,963-chunk server index. The 20-CV suite (`eval/data/synthetic_cvs.jsonl`) is a **synthetic regression benchmark** across 9 role tracks; `Skill Extraction (P / R / F1)` measures canonical 64-skill taxonomy extraction as a sanity check and is distinct from real-world candidate generalization.
+Evaluated end-to-end with `BGEReranker` (`cuda`, `torch.float32`, `reranker_max_length=192`) against the 35,963-chunk server index. The 25-CV suite (`eval/data/synthetic_cvs.jsonl`) is a **synthetic regression benchmark** across 9 role tracks (including 5 entry-level profiles); `Skill Extraction (P / R / F1)` measures canonical 64-skill taxonomy extraction as a sanity check and is distinct from real-world candidate generalization.
 
 | Metric | Value | Details |
 | :--- | :---: | :--- |
-| **Role Hit@5** | **100.0%** | 20 / 20 synthetic CVs |
+| **Role Hit@5** | **100.0%** | 25 / 25 synthetic CVs |
 | **Skill Extraction (P / R / F1)** | **100.0%** | `P=100.0%`, `R=100.0%` (canonical taxonomy sanity check) |
-| **Zero-Skill Leak Rate** | **0.0%** | `0/2` zero-skill top-5 matches > 0% fit |
-| **Forbidden Role Bias Rate** | **0.0%** | `0/15` non-AI CVs triggered AI-role bias |
-| **Mean Match Latency** | **1,569.1 ms** | `p50=1,577.7 ms`, `p95=1,613.6 ms` |
+| **Zero-Skill Leak Rate** | **0.0%** | `0/1` zero-skill top-5 matches > 0% fit |
+| **Forbidden Role Bias Rate** | **0.0%** | `0/18` non-AI CVs triggered AI-role bias |
+| **Seniority Mismatch@5** | **0.0%** | `0/25` senior top-5 roles for 5 entry-level CVs |
+| **Mean Match Latency** | **2,211.7 ms** | `p50=2,199.8 ms`, `p95=2,316.6 ms` |
 
 <details>
-<summary>Track-by-track CV benchmark breakdown (9 tracks, 20 synthetic CVs)</summary>
+<summary>Track-by-track CV benchmark breakdown (9 tracks, 25 synthetic CVs)</summary>
 
 | Track | CVs | Role Hit@5 | Mean Skill F1 | Forbidden Bias Rate |
 | :--- | :---: | :---: | :---: | :---: |
-| AI/ML Engineer | 3 | 100.0% | 100.0% | 0.0% |
-| Data Scientist | 2 | 100.0% | 100.0% | 0.0% |
-| Backend Python | 3 | 100.0% | 100.0% | 0.0% |
-| Frontend React | 2 | 100.0% | 100.0% | 0.0% |
+| AI/ML Engineer | 4 | 100.0% | 100.0% | 0.0% |
+| Data Scientist | 3 | 100.0% | 100.0% | 0.0% |
+| Backend Python | 4 | 100.0% | 100.0% | 0.0% |
+| Frontend React | 3 | 100.0% | 100.0% | 0.0% |
 | DevOps/Cloud | 2 | 100.0% | 100.0% | 0.0% |
-| Data Engineer | 2 | 100.0% | 100.0% | 0.0% |
+| Data Engineer | 3 | 100.0% | 100.0% | 0.0% |
 | QA | 2 | 100.0% | 100.0% | 0.0% |
 | Security | 2 | 100.0% | 100.0% | 0.0% |
 | Product/Non-tech | 2 | 100.0% | 100.0% | 0.0% |
@@ -103,7 +104,7 @@ Evaluated end-to-end with `BGEReranker` (`cuda`, `torch.float32`, `reranker_max_
 ### Known Limitations
 
 1. **Relevance labels are LLM-judged, not human-validated**: All 9,050 labels in `eval/data/labels_extended.jsonl` were generated by `gemini-3.1-flash-lite` without human expert annotation. A 300-pair cross-model audit against `gemini-3.5-flash-lite` measured **72.00% exact agreement** and quadratic weighted **$\kappa = 0.6815$** (below the 0.70 threshold; linear weighted $\kappa = 0.6029$, unweighted $\kappa = 0.5424$).
-2. **Synthetic CV Benchmark Scope**: The 20-CV Phase 2 evaluation (`eval/data/synthetic_cvs.jsonl`) is a regression benchmark validating role routing, canonical taxonomy extraction, zero-skill gating, and bias guards rather than a real-world candidate generalization study.
+2. **Synthetic CV Benchmark Scope**: The 25-CV Phase 2 evaluation (`eval/data/synthetic_cvs.jsonl`) is a regression benchmark validating role routing, seniority alignment, canonical taxonomy extraction, zero-skill gating, and bias guards rather than a real-world candidate generalization study.
 3. **Zero-Strict Query Exclusion**: 4 queries (`q23`, `q36`, `q57`, `h23`) have zero score-2 ground-truth items and are excluded from all strict metrics ($N=86$ Combined, $N=57$ Easy, $N=29$ Hard).
 4. **Pooling Cutoff & Pooling Bias**: Candidate pooling was performed up to depth 50 (plus depth 20 for first-stage ablations and depth 10 for live job-dedup runs); unretrieved items in the 35,963-chunk corpus remain unjudged, and labels for newly retrieved candidates were added after initial retrieval runs.
 5. **Historical Dataset Scope**: Postings come from a US-heavy 2023–2024 LinkedIn snapshot.

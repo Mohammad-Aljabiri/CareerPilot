@@ -153,6 +153,23 @@ class Settings(BaseModel):
         default_factory=lambda: int(os.getenv("MAX_CV_UPLOAD_MB", "10"))
     )
 
+    # CV Matcher Settings
+    cv_candidate_pool_size: int = Field(
+        default_factory=lambda: int(os.getenv("CV_CANDIDATE_POOL_SIZE", "30"))
+    )
+    cv_fit_shrinkage_prior: int = Field(
+        default_factory=lambda: int(os.getenv("CV_FIT_SHRINKAGE_PRIOR", "2"))
+    )
+    cv_seniority_penalty_gap1: float = Field(
+        default_factory=lambda: float(os.getenv("CV_SENIORITY_PENALTY_GAP1", "1.0"))
+    )
+    cv_seniority_penalty_gap2: float = Field(
+        default_factory=lambda: float(os.getenv("CV_SENIORITY_PENALTY_GAP2", "0.25"))
+    )
+    cv_seniority_penalty_gap3: float = Field(
+        default_factory=lambda: float(os.getenv("CV_SENIORITY_PENALTY_GAP3", "0.15"))
+    )
+
 
 def get_settings() -> Settings:
     """Returns application configuration instance."""

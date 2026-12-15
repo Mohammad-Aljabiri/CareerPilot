@@ -172,6 +172,11 @@ export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report
                         Remote Allowed
                       </span>
                     )}
+                    {match.seniority_match === 'stretch' && (
+                      <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-mono text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                        Stretch role
+                      </span>
+                    )}
                   </div>
                   <div className="mt-1 flex items-center gap-2 text-xs text-stone-600 dark:text-stone-400 font-mono">
                     <span className="font-semibold text-stone-800 dark:text-stone-200">
@@ -185,7 +190,9 @@ export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report
                 <div className="flex items-center gap-2.5">
                   <div className="flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-mono font-semibold text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100">
                     <Award className="h-3.5 w-3.5 text-accent" />
-                    <span>{fit.toFixed(0)}% Fit</span>
+                    <span>
+                      {fit.toFixed(0)}% Fit ({match.matched_skills.length}/{match.required_count ?? match.required_skills.length})
+                    </span>
                   </div>
 
                   {match.job_posting_url && (

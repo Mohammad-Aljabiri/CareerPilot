@@ -25,17 +25,109 @@ _EDUCATION_CASE_SENSITIVE_PATTERNS = (
 _EDUCATION_REGEX_CI = re.compile("|".join(_EDUCATION_CASE_INSENSITIVE_PATTERNS), re.IGNORECASE)
 _EDUCATION_REGEX_CS = re.compile("|".join(_EDUCATION_CASE_SENSITIVE_PATTERNS))
 
+_PAGE_MARKER_RE = re.compile(r"^---\s*Page\s+\d+\s*---$", re.IGNORECASE)
+_BULLET_PREFIX_RE = re.compile(r"^\s*(?:[-•*▪◦‣]|\d+\.)\s+")
+_EDUCATION_HEADING_RE = re.compile(
+    r"^(?:education(?:\s*(?:&|and)\s*training)?|academic\s+(?:background|history)|educational\s+background)$",
+    re.IGNORECASE,
+)
+_EDUCATION_INLINE_RE = re.compile(
+    r"^education\s*[:\-–|]\s*(.+)$",
+    re.IGNORECASE,
+)
+_OTHER_SECTION_HEADING_RE = re.compile(
+    r"^(?:"
+    r"(?:work\s+|professional\s+|relevant\s+|internship\s+|volunteer\s+)?experience|"
+    r"employment(?:\s+history)?|(?:work|career)\s+history|"
+    r"(?:key\s+|selected\s+|personal\s+|academic\s+|technical\s+|research\s+)?projects|"
+    r"(?:technical\s+)?skills|core\s+competencies|competencies|technologies|tech\s+stack|tools|"
+    r"(?:professional\s+|executive\s+)?summary|profile|about(?:\s+me)?|(?:career\s+)?objective|"
+    r"certifications?|certificates?|licenses?(?:\s*(?:&|and)\s*certifications?)?|training|"
+    r"publications?|papers?|research|patents?|"
+    r"awards?|honors?(?:\s*(?:&|and)\s*awards?)?|achievements?|accomplishments?|"
+    r"(?:extracurricular\s+)?activities|leadership|volunteering|community|"
+    r"languages?|interests?|hobbies|references|additional\s+information|other"
+    r")$",
+    re.IGNORECASE,
+)
+_OTHER_INLINE_SECTION_RE = re.compile(
+    r"^(?:(?:work\s+|professional\s+)?experience|projects|skills|technical\s+skills|"
+    r"summary|profile|objective|certifications?|publications?|awards?)\s*[:\-–|]\s*",
+    re.IGNORECASE,
+)
+
+
+def _normalize_heading_candidate(line: str) -> str:
+    """Strip markdown decoration and trailing punctuation from a potential heading line."""
+    cleaned = line.strip()
+    cleaned = re.sub(r"^[#*_=\-|\s]+", "", cleaned)
+    cleaned = re.sub(r"[#*_=\-|:\s]+$", "", cleaned)
+    return cleaned.strip()
+
+
+def _is_generic_non_edu_heading(raw_line: str, normalized: str) -> bool:
+    """Detect standalone markdown, colon-terminated, or ALL-CAPS headings outside education."""
+    if not normalized or len(normalized) > 45:
+        return False
+    if _EDUCATION_REGEX_CI.search(normalized) or _EDUCATION_REGEX_CS.search(normalized):
+        return False
+    stripped = raw_line.strip()
+    if stripped.startswith("#"):
+        return True
+    if stripped.endswith(":") and ":" not in stripped[:-1]:
+        return True
+    # Standalone ALL-CAPS heading (e.g. "WORK HISTORY", "KEY PROJECTS") without digits
+    return (
+        normalized.isupper()
+        and any(c.isalpha() for c in normalized)
+        and not any(c.isdigit() for c in normalized)
+        and len(normalized.split()) <= 5
+    )
+
 
 def extract_education(text: str) -> list[str]:
-    """Extract degree, institution, and GPA lines from resume text."""
+    """Extract degree, institution, and GPA lines scoped to the Education section."""
     if not text or not text.strip():
         return []
 
     results: list[str] = []
     seen: set[str] = set()
+    current_section: str | None = None
+    saw_education_section = False
+
     for raw_line in text.splitlines():
-        line = re.sub(r"^\s*(?:[-•*▪◦‣]|\d+\.)\s+", "", raw_line).strip()
-        line = re.sub(r"^education\s*[:\-–|]\s*", "", line, flags=re.IGNORECASE).strip()
+        stripped = raw_line.strip()
+        if not stripped or _PAGE_MARKER_RE.match(stripped):
+            continue
+
+        is_bullet = bool(_BULLET_PREFIX_RE.match(raw_line))
+        candidate_text = _BULLET_PREFIX_RE.sub("", raw_line).strip()
+
+        if not is_bullet:
+            inline_edu = _EDUCATION_INLINE_RE.match(stripped)
+            if inline_edu:
+                current_section = "education"
+                saw_education_section = True
+                candidate_text = inline_edu.group(1).strip()
+            else:
+                norm_heading = _normalize_heading_candidate(stripped)
+                if _EDUCATION_HEADING_RE.match(norm_heading):
+                    current_section = "education"
+                    saw_education_section = True
+                    continue
+                if _OTHER_SECTION_HEADING_RE.match(norm_heading) or _OTHER_INLINE_SECTION_RE.match(stripped):
+                    current_section = "other"
+                    continue
+                if current_section == "education" and _is_generic_non_edu_heading(raw_line, norm_heading):
+                    current_section = "other"
+                    continue
+
+        if current_section == "other":
+            continue
+        if saw_education_section and current_section != "education":
+            continue
+
+        line = re.sub(r"^education\s*[:\-–|]\s*", "", candidate_text, flags=re.IGNORECASE).strip()
         if not line:
             continue
         if _EDUCATION_REGEX_CI.search(line) or _EDUCATION_REGEX_CS.search(line):

@@ -18,7 +18,12 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from careerpilot.cv_matcher import CVMatcher, CVMatchReport
+from careerpilot.cv_matcher import (
+    CVMatcher,
+    CVMatchReport,
+    classify_job_seniority,
+    map_experience_level,
+)
 from careerpilot.retriever import CareerPilotRetriever
 from eval.metrics import compute_latency_percentiles
 
@@ -118,9 +123,22 @@ def evaluate_cv_match_result(
         or any(_matches_bias(m.title or "", forbidden_terms) for m in top_matches)
     )
 
+    cand_level = cv_record.get("experience_level") or report.candidate_profile.experience_level
+    cand_rank = map_experience_level(str(cand_level) if cand_level is not None else None)
+    is_entry_level = cand_rank is not None and cand_rank <= 1
+    if is_entry_level:
+        seniority_mismatch_slots = len(top_matches)
+        seniority_mismatch_count = sum(
+            1 for m in top_matches if (classify_job_seniority(m.experience_level, m.title) or 0) >= 3
+        )
+    else:
+        seniority_mismatch_slots = 0
+        seniority_mismatch_count = 0
+
     return {
         "cv_id": str(cv_record.get("cv_id", "")),
         "track": track,
+        "experience_level": str(cand_level or ""),
         "role_hit": bool(role_hit),
         "skill_precision": round(precision, 4),
         "skill_recall": round(recall, 4),
@@ -129,6 +147,9 @@ def evaluate_cv_match_result(
         "zero_skill_leak_count": zero_skill_leak_count,
         "is_non_ai": is_non_ai,
         "forbidden_bias_triggered": bool(forbidden_bias_triggered),
+        "is_entry_level": is_entry_level,
+        "seniority_mismatch_count": seniority_mismatch_count,
+        "seniority_mismatch_slots": seniority_mismatch_slots,
         "top_titles": [m.title for m in top_matches],
     }
 
@@ -157,6 +178,10 @@ def aggregate_cv_evaluations(
             "non_ai_cvs_count": 0,
             "forbidden_bias_count": 0,
             "forbidden_bias_rate": 0.0,
+            "entry_level_cvs_count": 0,
+            "seniority_mismatch_count": 0,
+            "seniority_mismatch_total_slots": 0,
+            "seniority_mismatch_at_5": 0.0,
             "mean_latency_ms": 0.0,
             "p50_latency_ms": 0.0,
             "p95_latency_ms": 0.0,
@@ -186,6 +211,16 @@ def aggregate_cv_evaluations(
     forbidden_bias_count = sum(1 for r in non_ai_results if r["forbidden_bias_triggered"])
     forbidden_bias_rate = (
         round(forbidden_bias_count / non_ai_count, 4) if non_ai_count > 0 else 0.0
+    )
+
+    entry_results = [r for r in per_cv_results if r.get("is_entry_level")]
+    entry_level_cvs_count = len(entry_results)
+    seniority_mismatch_count = sum(int(r.get("seniority_mismatch_count", 0)) for r in entry_results)
+    seniority_mismatch_total_slots = sum(int(r.get("seniority_mismatch_slots", 0)) for r in entry_results)
+    seniority_mismatch_at_5 = (
+        round(seniority_mismatch_count / seniority_mismatch_total_slots, 4)
+        if seniority_mismatch_total_slots > 0
+        else 0.0
     )
 
     mean_latency_ms = round(float(np.mean(latencies_ms)), 2) if latencies_ms else 0.0
@@ -229,6 +264,10 @@ def aggregate_cv_evaluations(
         "non_ai_cvs_count": non_ai_count,
         "forbidden_bias_count": forbidden_bias_count,
         "forbidden_bias_rate": forbidden_bias_rate,
+        "entry_level_cvs_count": entry_level_cvs_count,
+        "seniority_mismatch_count": seniority_mismatch_count,
+        "seniority_mismatch_total_slots": seniority_mismatch_total_slots,
+        "seniority_mismatch_at_5": seniority_mismatch_at_5,
         "mean_latency_ms": mean_latency_ms,
         "p50_latency_ms": p50_ms,
         "p95_latency_ms": p95_ms,
@@ -349,6 +388,7 @@ def stage_run_cv_benchmark(
                 "mean_skill_f1": ablation_summary["mean_skill_f1"],
                 "zero_skill_leak_rate": ablation_summary["zero_skill_leak_rate"],
                 "forbidden_bias_rate": ablation_summary["forbidden_bias_rate"],
+                "seniority_mismatch_at_5": ablation_summary["seniority_mismatch_at_5"],
                 "mean_latency_ms": ablation_summary["mean_latency_ms"],
             }
         }
@@ -390,12 +430,13 @@ def main() -> None:
         include_ablation=args.ablate,
     )
     logger.info(
-        "CV Benchmark complete: num_cvs=%d, role_hit@5=%.3f, skill_f1=%.3f, zero_leak=%.3f, bias=%.3f, mean_latency=%.1fms",
+        "CV Benchmark complete: num_cvs=%d, role_hit@5=%.3f, skill_f1=%.3f, zero_leak=%.3f, bias=%.3f, seniority_mismatch@5=%.3f, mean_latency=%.1fms",
         summary["num_cvs"],
         summary["role_hit_at_5"],
         summary["mean_skill_f1"],
         summary["zero_skill_leak_rate"],
         summary["forbidden_bias_rate"],
+        summary["seniority_mismatch_at_5"],
         summary["mean_latency_ms"],
     )
 

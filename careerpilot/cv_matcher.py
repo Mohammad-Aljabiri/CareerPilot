@@ -7,12 +7,13 @@ import math
 import re
 from collections import Counter
 from pathlib import Path
-from typing import Any, BinaryIO, ClassVar
+from typing import Any, BinaryIO, ClassVar, Literal
 
 import httpx
 from pydantic import BaseModel, Field
 from qdrant_client.http.exceptions import ApiException, ResponseHandlingException
 
+from careerpilot.config import Settings, get_settings
 from careerpilot.cv_parser import CandidateProfile, CVParser
 from careerpilot.embeddings import BGEM3Embedder
 from careerpilot.reranker import BGEReranker
@@ -116,6 +117,106 @@ def extract_skills(text: str) -> list[str]:
     return sorted(found_skills)
 
 
+SENIORITY_LEVEL_ORDER: dict[str, int] = {
+    "internship": 0,
+    "entry level": 1,
+    "associate": 2,
+    "mid-senior level": 3,
+    "director": 4,
+    "executive": 4,
+}
+
+_TITLE_SENIORITY_PATTERNS: list[tuple[re.Pattern[str], int]] = [
+    (
+        re.compile(
+            r"\b(?:director|head|vp|vice\s+president|principal|staff|executive|chief|cto|cio|ceo|ciso)\b",
+            re.IGNORECASE,
+        ),
+        4,
+    ),
+    (
+        re.compile(
+            r"\b(?:senior|lead|manager|mid[- ]?senior)\b|(?<!\w)sr\.?(?!\w)",
+            re.IGNORECASE,
+        ),
+        3,
+    ),
+    (re.compile(r"\bassociate\b", re.IGNORECASE), 2),
+    (
+        re.compile(
+            r"\b(?:entry[- ]level|junior|new\s+grad)\b|(?<!\w)jr\.?(?!\w)",
+            re.IGNORECASE,
+        ),
+        1,
+    ),
+    (re.compile(r"\bintern(?:ship)?\b", re.IGNORECASE), 0),
+]
+
+
+def map_experience_level(level: str | None) -> int | None:
+    """Map a canonical experience_level label to an ordinal rank (0..4), or None if unknown."""
+    if not level:
+        return None
+    normalized = level.strip().lower()
+    if not normalized:
+        return None
+    if normalized in SENIORITY_LEVEL_ORDER:
+        return SENIORITY_LEVEL_ORDER[normalized]
+    for pattern, rank in _TITLE_SENIORITY_PATTERNS:
+        if pattern.search(normalized):
+            return rank
+    return None
+
+
+def classify_job_seniority(experience_level: str | None, title: str | None = None) -> int | None:
+    """Resolve a job posting's ordinal seniority level (0..4) from experience_level and title."""
+    field_rank = map_experience_level(experience_level)
+    title_rank: int | None = None
+    if title:
+        for pattern, rank in _TITLE_SENIORITY_PATTERNS:
+            if pattern.search(title):
+                title_rank = rank if title_rank is None else max(title_rank, rank)
+    if field_rank is not None and title_rank is not None:
+        return max(field_rank, title_rank)
+    return title_rank if title_rank is not None else field_rank
+
+
+def compute_seniority_factor(
+    candidate_level: str | None,
+    job_experience_level: str | None,
+    job_title: str | None = None,
+    settings: Settings | None = None,
+) -> tuple[float, Literal["match", "stretch"]]:
+    """Compute multiplicative seniority factor and match label ('match' or 'stretch')."""
+    cand_rank = map_experience_level(candidate_level)
+    job_rank = classify_job_seniority(job_experience_level, job_title)
+    if cand_rank is None or job_rank is None:
+        return 1.0, "match"
+
+    gap = job_rank - cand_rank
+    if gap <= 0:
+        return 1.0, "match"
+
+    cfg = settings or get_settings()
+    if gap == 1:
+        return float(cfg.cv_seniority_penalty_gap1), "match"
+    if gap == 2:
+        return float(cfg.cv_seniority_penalty_gap2), "stretch"
+    return float(cfg.cv_seniority_penalty_gap3), "stretch"
+
+
+def compute_calibrated_fit(
+    matched_count: int,
+    required_count: int,
+    shrinkage_prior: int = 2,
+) -> float:
+    """Compute shrinkage-calibrated skill fit percentage (0-100)."""
+    if required_count <= 0 or matched_count <= 0:
+        return 0.0
+    prior = max(0, shrinkage_prior)
+    return (matched_count / (required_count + prior)) * 100.0
+
+
 class SkillGapAnalysis(BaseModel):
     """Detailed gap analysis for a single candidate-job match."""
 
@@ -132,7 +233,15 @@ class SkillGapAnalysis(BaseModel):
         default=None,
         description="Optional cross-encoder rerank logit score",
     )
-    fit_percentage: float = Field(description="Percentage of required skills candidate meets (0-100)")
+    fit_percentage: float = Field(description="Calibrated percentage of required skills candidate meets (0-100)")
+    required_count: int = Field(
+        default=0,
+        description="Count of recognized required technical skills in the job posting",
+    )
+    seniority_match: Literal["match", "stretch"] = Field(
+        default="match",
+        description="Whether job seniority aligns with candidate level ('match' or 'stretch')",
+    )
     matched_skills: list[str] = Field(default_factory=list)
     missing_skills: list[str] = Field(default_factory=list)
     required_skills: list[str] = Field(default_factory=list)
@@ -168,10 +277,12 @@ class CVMatcher:
         vector_store: CareerPilotVectorStore,
         embedder: BGEM3Embedder,
         reranker: BGEReranker | None = None,
+        settings: Settings | None = None,
     ) -> None:
         self.vector_store = vector_store
         self.embedder = embedder
         self.reranker = reranker
+        self.settings = settings or get_settings()
 
     def build_candidate_profile(
         self,
@@ -367,8 +478,14 @@ class CVMatcher:
             )
         )
 
-        # Over-fetch across sections so job_id deduplication retains >= top_k distinct jobs
-        prefetch_limit = max(top_k * 8, 50) if section_filter is None else max(top_k * 5, 30)
+        # Over-fetch across sections so job_id deduplication retains a large candidate pool
+        # before seniority down-weighting and final top_k selection.
+        candidate_pool_limit = max(top_k * 3, self.settings.cv_candidate_pool_size)
+        prefetch_limit = (
+            max(candidate_pool_limit * 5, 100)
+            if section_filter is None
+            else max(candidate_pool_limit * 3, 60)
+        )
         results = self.vector_store.search_hybrid(
             dense_query=q_dense,
             sparse_query=q_sparse,
@@ -377,7 +494,6 @@ class CVMatcher:
         )
 
         # Deduplicate by job_id while keeping all retrieved chunks per job
-        candidate_pool_limit = max(top_k * 3, 20)
         job_entries: dict[str, dict[str, Any]] = {}
         for pt in results:
             payload = dict(pt.payload or {})
@@ -478,9 +594,24 @@ class CVMatcher:
 
             matched = sorted(all_candidate_skills.intersection(job_skills))
             missing = sorted(job_skills.difference(all_candidate_skills))
+            required_skills = sorted(job_skills)
+            required_count = len(required_skills)
 
-            # Never assign 100.0% fit to jobs with zero extracted taxonomy skills
-            fit_pct = (len(matched) / len(job_skills) * 100.0) if job_skills else 0.0
+            # Shrinkage-calibrated fit score prevents small skill lists from inflating to 100%
+            # and guarantees zero-skill jobs get 0.0%.
+            fit_pct = compute_calibrated_fit(
+                matched_count=len(matched),
+                required_count=required_count,
+                shrinkage_prior=self.settings.cv_fit_shrinkage_prior,
+            )
+
+            job_experience_level = p.get("experience_level")
+            seniority_factor, seniority_match = compute_seniority_factor(
+                candidate_level=profile.experience_level,
+                job_experience_level=job_experience_level,
+                job_title=title,
+                settings=self.settings,
+            )
 
             # Generate actionable recommendations
             recs = []
@@ -489,13 +620,9 @@ class CVMatcher:
                 recs.append(
                     f"Bridge the technical gap by acquiring experience in: {', '.join(high_priority_missing)}."
                 )
-            if (
-                profile.years_of_experience
-                and p.get("experience_level") == "Mid-Senior level"
-                and profile.years_of_experience < 3
-            ):
+            if seniority_match == "stretch":
                 recs.append(
-                    "Highlight high-impact projects or leadership to qualify for Mid-Senior seniority."
+                    "Stretch role for your current experience level; highlight high-impact projects or leadership to bridge the seniority gap."
                 )
             if not recs:
                 if job_skills:
@@ -517,33 +644,33 @@ class CVMatcher:
                 job_posting_url=p.get("job_posting_url", ""),
                 work_type=p.get("work_type"),
                 remote_allowed=bool(p.get("remote_allowed", False)),
-                experience_level=p.get("experience_level"),
+                experience_level=job_experience_level,
                 match_score=float(entry["best_score"]),
                 rerank_score=rerank_score,
                 fit_percentage=round(fit_pct, 1),
+                required_count=required_count,
+                seniority_match=seniority_match,
                 matched_skills=matched,
                 missing_skills=missing,
-                required_skills=sorted(job_skills),
+                required_skills=required_skills,
                 section_snippet=snippet_source[:200],
                 recommendations=recs,
             )
 
             has_verified_match = 1 if matched else 0
-            if rerank_score is not None:
-                blended = 0.6 * fit_pct + 0.4 * self._sigmoid_pct(rerank_score)
-                sort_key: tuple[Any, ...] = (
-                    has_verified_match,
-                    blended,
-                    fit_pct,
-                    rerank_score,
-                    float(entry["best_score"]),
-                )
-            else:
-                sort_key = (
-                    has_verified_match,
-                    fit_pct,
-                    float(entry["best_score"]),
-                )
+            relevance = (
+                self._sigmoid_pct(rerank_score)
+                if rerank_score is not None
+                else float(entry["best_score"])
+            )
+            combined_score = relevance * seniority_factor
+            sort_key: tuple[Any, ...] = (
+                has_verified_match,
+                combined_score,
+                fit_pct,
+                rerank_score if rerank_score is not None else float(entry["best_score"]),
+                float(entry["best_score"]),
+            )
 
             scored_matches.append((sort_key, analysis))
 

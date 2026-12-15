@@ -20,13 +20,14 @@ from eval.cv_benchmark import (
 
 
 def test_synthetic_cvs_dataset_schema_and_skills() -> None:
-    """Verify eval/data/synthetic_cvs.jsonl has 20 valid CVs across all tracks."""
+    """Verify eval/data/synthetic_cvs.jsonl has valid CVs with level labels across all tracks."""
     cvs = load_synthetic_cvs(SYNTHETIC_CVS_PATH)
-    assert len(cvs) == 20
+    assert len(cvs) == 25
 
     required_fields = {
         "cv_id",
         "track",
+        "experience_level",
         "cv_text",
         "expected_role_keywords",
         "expected_skills",
@@ -178,8 +179,69 @@ def test_evaluate_cv_match_result_and_aggregation() -> None:
     assert agg["mean_skill_f1"] == 1.0
     assert agg["zero_skill_leak_rate"] == 0.5
     assert agg["forbidden_bias_rate"] == 0.5
+    assert agg["seniority_mismatch_at_5"] == 0.0
     assert agg["mean_latency_ms"] == 150.0
     assert agg["reranker_enabled"] is True
+
+    # Case 3: entry-level CV tracks Seniority Mismatch@5
+    entry_cv = {
+        "cv_id": "cv_entry",
+        "track": "AI/ML Engineer",
+        "experience_level": "Entry level",
+        "expected_role_keywords": ["ai engineer"],
+        "expected_skills": ["Python"],
+        "forbidden_role_bias": [],
+    }
+    entry_report = CVMatchReport(
+        candidate_profile=CandidateProfile(
+            summary="Junior AI engineer",
+            technical_skills=["Python"],
+            experience_level="Entry level",
+            target_roles=["AI Engineer"],
+        ),
+        total_jobs_evaluated=2,
+        top_matches=[
+            SkillGapAnalysis(
+                job_id="j5",
+                title="Junior AI Engineer",
+                company_name="StartAI",
+                location="Remote",
+                job_posting_url="https://example.com/j5",
+                experience_level="Entry level",
+                match_score=0.9,
+                fit_percentage=33.3,
+                required_count=1,
+                seniority_match="match",
+                matched_skills=["Python"],
+                missing_skills=[],
+                required_skills=["Python"],
+            ),
+            SkillGapAnalysis(
+                job_id="j6",
+                title="Senior AI Engineer",
+                company_name="BigAI",
+                location="Remote",
+                job_posting_url="https://example.com/j6",
+                experience_level="Mid-Senior level",
+                match_score=0.5,
+                fit_percentage=33.3,
+                required_count=1,
+                seniority_match="stretch",
+                matched_skills=["Python"],
+                missing_skills=[],
+                required_skills=["Python"],
+            ),
+        ],
+    )
+    res_entry = evaluate_cv_match_result(entry_cv, entry_report)
+    assert res_entry["is_entry_level"] is True
+    assert res_entry["seniority_mismatch_count"] == 1
+    assert res_entry["seniority_mismatch_slots"] == 2
+    agg_entry = aggregate_cv_evaluations([res_be, res_entry], [100.0, 150.0], reranker_enabled=True)
+    assert agg_entry["entry_level_cvs_count"] == 1
+    assert agg_entry["seniority_mismatch_count"] == 1
+    assert agg_entry["seniority_mismatch_total_slots"] == 2
+    assert agg_entry["seniority_mismatch_at_5"] == 0.5
 
 
 def test_evaluate_cv_benchmark_mocked_production_parity_and_ablation() -> None:

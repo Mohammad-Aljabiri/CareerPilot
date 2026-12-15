@@ -125,28 +125,29 @@ Measured on `cuda` (`torch.float32`, `max_length=192`, 3 warmup queries, 90 time
 
 ## 5. CV Matching Benchmark (Phase 2)
 
-- **Status**: `evaluated` (20 synthetic candidate profiles, With BGEReranker (Production Parity))
+- **Status**: `evaluated` (25 synthetic candidate profiles, With BGEReranker (Production Parity))
 - **Runtime Config**: `device=cuda`, `reranker_dtype=torch.float32`, `reranker_max_length=192`
-- **Benchmark Scope**: The 20-CV suite is a synthetic regression benchmark; `mean_skill_precision`/`recall`/`f1` serve as a canonical taxonomy extraction sanity check, distinct from real-world candidate generalization.
+- **Benchmark Scope**: The 25-CV suite is a synthetic regression benchmark; `mean_skill_precision`/`recall`/`f1` serve as a canonical taxonomy extraction sanity check, distinct from real-world candidate generalization.
 
-| Metric                        | Value     | Details                               |
-| :---------------------------- | --------: | ------------------------------------: |
-| Role Hit@5                    |    100.0% |                                20 CVs |
-| Skill Extraction (P / R / F1) |    100.0% |                    P=100.0%, R=100.0% |
-| Zero-Skill Leak Rate          |      0.0% | 0/2 zero-skill top-5 matches > 0% fit |
-| Forbidden Role Bias Rate      |      0.0% |        0/15 non-AI CVs triggered bias |
-| Mean Match Latency            | 1569.1 ms |          p50=1577.7 ms, p95=1613.6 ms |
+| Metric                        | Value     | Details                                       |
+| :---------------------------- | --------: | --------------------------------------------: |
+| Role Hit@5                    |    100.0% |                                        25 CVs |
+| Skill Extraction (P / R / F1) |    100.0% |                            P=100.0%, R=100.0% |
+| Zero-Skill Leak Rate          |      0.0% |         0/1 zero-skill top-5 matches > 0% fit |
+| Forbidden Role Bias Rate      |      0.0% |                0/18 non-AI CVs triggered bias |
+| Seniority Mismatch@5          |      0.0% | 0/25 senior top-5 roles for 5 entry-level CVs |
+| Mean Match Latency            | 2211.7 ms |                  p50=2199.8 ms, p95=2316.6 ms |
 
 ### 5.1 CV Benchmark by Candidate Track
 
 | Track            | CVs | Role Hit@5 | Mean Skill F1 | Forbidden Bias Rate |
 | :--------------- | --: | ---------: | ------------: | ------------------: |
-| AI/ML Engineer   |   3 |     100.0% |        100.0% |                0.0% |
-| Data Scientist   |   2 |     100.0% |        100.0% |                0.0% |
-| Backend Python   |   3 |     100.0% |        100.0% |                0.0% |
-| Frontend React   |   2 |     100.0% |        100.0% |                0.0% |
+| AI/ML Engineer   |   4 |     100.0% |        100.0% |                0.0% |
+| Data Scientist   |   3 |     100.0% |        100.0% |                0.0% |
+| Backend Python   |   4 |     100.0% |        100.0% |                0.0% |
+| Frontend React   |   3 |     100.0% |        100.0% |                0.0% |
 | DevOps/Cloud     |   2 |     100.0% |        100.0% |                0.0% |
-| Data Engineer    |   2 |     100.0% |        100.0% |                0.0% |
+| Data Engineer    |   3 |     100.0% |        100.0% |                0.0% |
 | QA               |   2 |     100.0% |        100.0% |                0.0% |
 | Security         |   2 |     100.0% |        100.0% |                0.0% |
 | Product/Non-tech |   2 |     100.0% |        100.0% |                0.0% |

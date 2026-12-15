@@ -2,12 +2,21 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
 from qdrant_client import QdrantClient
 
-from careerpilot.cv_matcher import CVMatcher, extract_skills
+from careerpilot.config import Settings
+from careerpilot.cv_matcher import (
+    CVMatcher,
+    classify_job_seniority,
+    compute_calibrated_fit,
+    compute_seniority_factor,
+    extract_skills,
+    map_experience_level,
+)
 from careerpilot.embeddings import BGEM3Embedder
 from careerpilot.vector_store import CareerPilotVectorStore
 
@@ -325,9 +334,10 @@ def test_jobs_without_requirements_header_match_and_aggregate_skills(embedder: B
     match = report.top_matches[0]
     assert match.job_id == "job201"
     assert match.required_skills == ["Docker", "FastAPI", "PostgreSQL", "Python"]
+    assert match.required_count == 4
     assert match.matched_skills == ["Docker", "FastAPI", "Python"]
     assert match.missing_skills == ["PostgreSQL"]
-    assert match.fit_percentage == 75.0
+    assert match.fit_percentage == 50.0
 
 
 @pytest.mark.slow
@@ -452,8 +462,8 @@ def test_reranker_blend_scale_alignment(embedder: BGEM3Embedder):
 
     report = matcher.match_cv("Software Engineer skilled in Python and Docker.", top_k=5)
     assert [m.job_id for m in report.top_matches] == ["job_low_fit", "job_high_fit"]
-    assert report.top_matches[0].fit_percentage == 50.0
-    assert report.top_matches[1].fit_percentage == 66.7
+    assert report.top_matches[0].fit_percentage == 25.0
+    assert report.top_matches[1].fit_percentage == 40.0
 
 
 @pytest.mark.slow
@@ -528,3 +538,177 @@ def test_reranker_passage_prioritizes_requirements_over_about(embedder: BGEM3Emb
     about_idx = passage.index("About boilerplate")
     assert req_idx < resp_idx < about_idx
     assert captured_candidates[0]["section_type"] == "requirements"
+
+
+@pytest.mark.parametrize(
+    ("exp_level", "title", "expected"),
+    [
+        ("Internship", "ML Intern", 0),
+        ("Entry level", "AI Engineer", 1),
+        ("Associate", "ML Engineer", 2),
+        ("Mid-Senior level", "AI Engineer", 3),
+        ("Director", "AI Lead", 4),
+        ("", "Senior Machine Learning Engineer", 3),
+        ("", "Sr. AI Software Engineer", 3),
+        ("", "Lead Generative AI Engineer", 3),
+        ("", "Engineering Manager, AI", 3),
+        ("", "Staff ML Engineer", 4),
+        ("", "Principal Machine Learning Engineer", 4),
+        ("", "Head of AI", 4),
+        ("", "Director of Data Science", 4),
+        ("", "VP of Machine Learning", 4),
+        ("Entry level", "Lead Generative AI Engineer", 3),
+        ("Associate", "Senior Developer", 3),
+        ("", "AI Engineer", None),
+    ],
+)
+def test_classify_job_seniority_mapping(exp_level: str, title: str, expected: int | None):
+    """Verify experience_level fields and title keywords map to ordinal seniority levels."""
+    assert map_experience_level(exp_level or None) in (None, 0, 1, 2, 3, 4)
+    assert classify_job_seniority(exp_level, title) == expected
+
+
+def test_compute_seniority_factor_and_config_penalties():
+    """Verify entry-level penalty rules and configurable penalty weights."""
+    custom = Settings(
+        cv_seniority_penalty_gap1=1.0,
+        cv_seniority_penalty_gap2=0.3,
+        cv_seniority_penalty_gap3=0.1,
+    )
+    # Internship, Entry, Associate -> no penalty for Entry level candidate
+    assert compute_seniority_factor("Entry level", "Internship", "AI Intern", custom) == (1.0, "match")
+    assert compute_seniority_factor("Entry level", "Entry level", "AI Engineer", custom) == (1.0, "match")
+    assert compute_seniority_factor("Entry level", "Associate", "ML Engineer", custom) == (1.0, "match")
+    assert compute_seniority_factor("Entry level", "", "AI Engineer", custom) == (1.0, "match")
+
+    # Mid-Senior and senior/principal titles -> strong down-weight and stretch label
+    assert compute_seniority_factor("Entry level", "Mid-Senior level", "AI Engineer", custom) == (0.3, "stretch")
+    assert compute_seniority_factor("Entry level", "Entry level", "Senior AI Engineer", custom) == (0.3, "stretch")
+    assert compute_seniority_factor("Entry level", "", "Principal ML Engineer", custom) == (0.1, "stretch")
+    assert compute_seniority_factor("Entry level", "Director", "Director of AI", custom) == (0.1, "stretch")
+
+
+def test_compute_calibrated_fit_shrinkage():
+    """Verify shrinkage keeps small skill-count postings below 100% and zero-skill at 0%."""
+    assert compute_calibrated_fit(0, 0, shrinkage_prior=2) == 0.0
+    assert compute_calibrated_fit(0, 4, shrinkage_prior=2) == 0.0
+    assert compute_calibrated_fit(4, 4, shrinkage_prior=2) == pytest.approx(66.6667, rel=1e-3)
+    assert compute_calibrated_fit(3, 4, shrinkage_prior=2) == pytest.approx(50.0)
+    assert compute_calibrated_fit(8, 10, shrinkage_prior=2) == pytest.approx(66.6667, rel=1e-3)
+
+
+def test_cv_matcher_seniority_ordering_and_tiebreak_mocked():
+    """Verify seniority-aware combined score ordering, fit tiebreak, and stretch preservation."""
+    mock_store = MagicMock()
+    mock_store.get_chunks_by_job_ids.return_value = {}
+    mock_store.search_hybrid.return_value = [
+        SimpleNamespace(
+            score=0.95,
+            payload={
+                "chunk_id": "j_principal_0",
+                "job_id": "j_principal",
+                "title": "Principal Machine Learning Engineer",
+                "company_name": "BigAI",
+                "location": "Remote",
+                "experience_level": "",
+                "remote_allowed": True,
+                "section_type": "requirements",
+                "content": "Requires Python, PyTorch, LLM, RAG.",
+            },
+        ),
+        SimpleNamespace(
+            score=0.90,
+            payload={
+                "chunk_id": "j_senior_0",
+                "job_id": "j_senior",
+                "title": "Senior AI Engineer",
+                "company_name": "MidAI",
+                "location": "Remote",
+                "experience_level": "Mid-Senior level",
+                "remote_allowed": True,
+                "section_type": "requirements",
+                "content": "Requires Python, PyTorch, LLM, RAG.",
+            },
+        ),
+        SimpleNamespace(
+            score=0.70,
+            payload={
+                "chunk_id": "j_entry_low_fit_0",
+                "job_id": "j_entry_low_fit",
+                "title": "Junior AI Engineer",
+                "company_name": "StartAI",
+                "location": "Remote",
+                "experience_level": "Entry level",
+                "remote_allowed": True,
+                "section_type": "requirements",
+                "content": "Requires Python, PyTorch, Kubernetes, AWS, Terraform, Scala.",
+            },
+        ),
+        SimpleNamespace(
+            score=0.70,
+            payload={
+                "chunk_id": "j_entry_high_fit_0",
+                "job_id": "j_entry_high_fit",
+                "title": "Associate AI Engineer",
+                "company_name": "LaunchAI",
+                "location": "Remote",
+                "experience_level": "Associate",
+                "remote_allowed": True,
+                "section_type": "requirements",
+                "content": "Requires Python, PyTorch, LLM, RAG.",
+            },
+        ),
+    ]
+
+    mock_embedder = MagicMock()
+    mock_embedder.embed_query.return_value = ([0.1] * 4, {1: 1.0})
+
+    mock_reranker = MagicMock()
+
+    def fake_rerank(query, candidate_chunks, top_k=5, min_score=None, max_chunks_per_job=1):
+        scores = {
+            "j_principal": 4.0,
+            "j_senior": 3.5,
+            "j_entry_low_fit": 1.0,
+            "j_entry_high_fit": 1.0,
+        }
+        return [{**c, "rerank_score": scores[c["job_id"]]} for c in candidate_chunks[:top_k]]
+
+    mock_reranker.rerank.side_effect = fake_rerank
+
+    cfg = Settings(
+        cv_candidate_pool_size=30,
+        cv_fit_shrinkage_prior=2,
+        cv_seniority_penalty_gap1=1.0,
+        cv_seniority_penalty_gap2=0.25,
+        cv_seniority_penalty_gap3=0.15,
+    )
+    matcher = CVMatcher(
+        vector_store=mock_store,
+        embedder=mock_embedder,
+        reranker=mock_reranker,
+        settings=cfg,
+    )
+    cv_text = (
+        "Rami Haddad\nJunior AI Engineer\n"
+        "Summary: 1 year of experience building Python, PyTorch, LLM, and RAG apps.\n"
+        "Skills: Python, PyTorch, LLM, RAG.\n"
+    )
+    report = matcher.match_cv(cv_text, top_k=5)
+
+    # Candidate pool requested >= 30
+    assert mock_store.search_hybrid.call_args.kwargs["limit"] >= 100
+    # Entry/Associate roles rank above penalized Senior/Principal; fit breaks tie between equal combined_score
+    assert [m.job_id for m in report.top_matches] == [
+        "j_entry_high_fit",
+        "j_entry_low_fit",
+        "j_senior",
+        "j_principal",
+    ]
+    by_id = {m.job_id: m for m in report.top_matches}
+    assert by_id["j_entry_high_fit"].seniority_match == "match"
+    assert by_id["j_entry_low_fit"].seniority_match == "match"
+    assert by_id["j_senior"].seniority_match == "stretch"
+    assert by_id["j_principal"].seniority_match == "stretch"
+    assert by_id["j_entry_high_fit"].required_count == 4
+    assert by_id["j_entry_high_fit"].fit_percentage == 66.7

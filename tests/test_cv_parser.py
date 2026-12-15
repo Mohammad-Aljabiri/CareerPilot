@@ -121,3 +121,26 @@ def test_cv_parser_extract_education_empty():
         "5 years of experience running production clusters.\n"
     )
     assert CVParser.extract_education(resume_text) == []
+
+
+def test_cv_parser_extract_education_stops_at_next_section():
+    """Regression test: Education extraction must stop at Experience/Projects headings."""
+    synthetic_cv = (
+        "Rami Haddad\n"
+        "Junior AI Engineer\n\n"
+        "Education\n"
+        "- B.S. in Computer Science, State University (GPA: 3.85/4.0)\n"
+        "- Minor in Mathematics, College of Science\n\n"
+        "Experience\n"
+        "AI Engineer Intern, SynthCorp\n"
+        "- Built a RAG Q&A assistant over university handbook and college lab policies.\n"
+        "- Negotiated partnerships with university clubs and BA program coordinators.\n"
+        "- Collaborated with Master data architects on Python pipelines.\n\n"
+        "Projects\n"
+        "- Open-source LLM evaluator for M.S. student capstone benchmarks.\n"
+    )
+    education = CVParser.extract_education(synthetic_cv)
+    assert education == [
+        "B.S. in Computer Science, State University (GPA: 3.85/4.0)",
+        "Minor in Mathematics, College of Science",
+    ]
