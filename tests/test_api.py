@@ -326,3 +326,35 @@ def test_cv_upload_rejects_oversized_file(monkeypatch):
     with pytest.raises(HTTPException) as exc_info:
         upload_and_match_cv_endpoint(file=mock_file, top_k=5)
     assert exc_info.value.status_code == 413
+
+
+def test_health_check_exposes_qdrant_counts_and_fallback(monkeypatch):
+    """Verify /health returns live Qdrant job/chunk counts and falls back safely if unreachable."""
+    import careerpilot.api as api_mod
+
+    monkeypatch.setattr(api_mod, "_health_counts_cache", None)
+    monkeypatch.setattr(api_mod, "_health_counts_expires_at", 0.0)
+
+    mock_store = MagicMock()
+    mock_store.collection_exists.return_value = True
+    mock_store.count.return_value = 35963
+    mock_store.get_all_job_ids.return_value = {f"j{i}" for i in range(6804)}
+
+    mock_retriever = MagicMock()
+    mock_retriever._vector_store = mock_store
+    monkeypatch.setattr(api_mod, "_retriever", mock_retriever)
+
+    live_health = health_check()
+    assert live_health["status"] == "healthy"
+    assert live_health["indexed_jobs"] == 6804
+    assert live_health["indexed_chunks"] == 35963
+
+    # Simulate unreachable Qdrant
+    monkeypatch.setattr(api_mod, "_health_counts_cache", None)
+    monkeypatch.setattr(api_mod, "_health_counts_expires_at", 0.0)
+    mock_store.collection_exists.side_effect = OSError("connection refused")
+
+    fallback_health = health_check()
+    assert fallback_health["status"] == "healthy"
+    assert fallback_health["indexed_chunks"] is None
+    assert isinstance(fallback_health["indexed_jobs"], int)

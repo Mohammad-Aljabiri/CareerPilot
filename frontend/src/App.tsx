@@ -238,6 +238,9 @@ export default function App() {
     localStorage.removeItem('careerpilot_messages');
   };
 
+  const indexedJobs = health?.indexed_jobs ?? 6804;
+  const indexedChunks = health?.indexed_chunks ?? 35963;
+
   return (
     <div className="flex h-screen flex-col bg-stone-50 font-sans text-stone-900 transition-colors duration-150 dark:bg-stone-950 dark:text-stone-100">
       <Header
@@ -250,7 +253,7 @@ export default function App() {
         onSelectTab={setActiveTab}
       />
 
-      <MarketNoticeBanner />
+      <MarketNoticeBanner indexedJobs={indexedJobs} indexedChunks={indexedChunks} />
 
       {/* Main Content Area */}
       <main className="flex-1 overflow-y-auto flex flex-col">
@@ -261,6 +264,7 @@ export default function App() {
                 <EmptyState
                   onSelectPrompt={(p) => handleSendMessage(p)}
                   onOpenCVMode={() => setActiveTab('resume')}
+                  indexedJobs={indexedJobs}
                 />
               ) : (
                 <div className="pt-2 sm:pt-4 pb-8">
@@ -287,12 +291,17 @@ export default function App() {
             <MarketAnalyticsView
               onSelectQuery={(q) => handleSendMessage(q)}
               isLoading={isLoading}
+              indexedJobs={indexedJobs}
             />
           )}
         </div>
 
         {/* Quiet Editorial Footer */}
-        <Footer onOpenEval={() => setIsEvalOpen(true)} />
+        <Footer
+          onOpenEval={() => setIsEvalOpen(true)}
+          indexedJobs={indexedJobs}
+          indexedChunks={indexedChunks}
+        />
       </main>
 
       {/* Input bar only shown in Chat tab */}

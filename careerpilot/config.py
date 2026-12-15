@@ -1,7 +1,9 @@
+import logging
 import os
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+_logger = logging.getLogger(__name__)
 
 # Load .env file from project root if present
 try:
@@ -22,8 +24,8 @@ except ImportError:
                     v = v.strip().strip("'\"")
                     if k and k not in os.environ:
                         os.environ[k] = v
-        except Exception:
-            pass
+        except OSError as exc:
+            _logger.debug("Could not parse .env file %s: %s", env_file, exc)
 
 def _models_are_cached() -> bool:
     """Return True when both required Hugging Face model snapshots exist locally."""
@@ -48,6 +50,24 @@ os.environ.setdefault("TRANSFORMERS_OFFLINE", _default_offline)
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 from pydantic import BaseModel, Field
+
+
+def _get_env_first(*names: str) -> str | None:
+    """Return the first non-empty environment variable value among names."""
+    for name in names:
+        val = os.getenv(name)
+        if val is not None and val.strip() != "":
+            return val.strip()
+    return None
+
+
+def _parse_optional_bool_env(*names: str) -> bool | None:
+    """Parse an optional boolean environment variable, returning None if unset."""
+    val = _get_env_first(*names)
+    if val is None:
+        return None
+    return val.lower() in ("true", "1", "yes")
+
 
 DEFAULT_DATA_DIR = Path(__file__).resolve().parent.parent / "knowledge-base" / "data"
 DEFAULT_QDRANT_PATH = Path(__file__).resolve().parent.parent / "knowledge-base" / "qdrant_db"
@@ -96,6 +116,12 @@ class Settings(BaseModel):
     qdrant_api_key: str | None = Field(
         default_factory=lambda: (os.getenv("QDRANT_API_KEY") or "").strip() or None
     )
+    rrf_sparse_weight: float = Field(
+        default_factory=lambda: float(os.getenv("RRF_SPARSE_WEIGHT", "3.0"))
+    )
+    rrf_dense_weight: float = Field(
+        default_factory=lambda: float(os.getenv("RRF_DENSE_WEIGHT", "1.0"))
+    )
 
     # Reranker Settings
     reranker_model_name: str = Field(
@@ -110,11 +136,11 @@ class Settings(BaseModel):
     rerank_max_chunks_per_job: int = Field(
         default_factory=lambda: int(os.getenv("RERANK_MAX_CHUNKS_PER_JOB", "1"))
     )
-    rerank_use_fp16: bool = Field(
-        default_factory=lambda: os.getenv("RERANK_USE_FP16", "false").lower() in ("true", "1")
+    rerank_use_fp16: bool | None = Field(
+        default_factory=lambda: _parse_optional_bool_env("RERANKER_USE_FP16", "RERANK_USE_FP16")
     )
     rerank_max_length: int = Field(
-        default_factory=lambda: int(os.getenv("RERANK_MAX_LENGTH", "192"))
+        default_factory=lambda: int(_get_env_first("RERANKER_MAX_LENGTH", "RERANK_MAX_LENGTH") or "384")
     )
     rerank_min_score: float | None = Field(
         default_factory=lambda: (

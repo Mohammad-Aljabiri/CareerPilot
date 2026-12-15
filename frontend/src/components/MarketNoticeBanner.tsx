@@ -1,7 +1,15 @@
 import React, { useState } from 'react';
 import { Info, X } from 'lucide-react';
 
-export const MarketNoticeBanner: React.FC = () => {
+interface MarketNoticeBannerProps {
+  indexedJobs?: number;
+  indexedChunks?: number;
+}
+
+export const MarketNoticeBanner: React.FC<MarketNoticeBannerProps> = ({
+  indexedJobs = 6804,
+  indexedChunks = 35963,
+}) => {
   const [isDismissed, setIsDismissed] = useState<boolean>(() => {
     return localStorage.getItem('careerpilot_disclaimer_dismissed') === 'true';
   });
@@ -26,7 +34,8 @@ export const MarketNoticeBanner: React.FC = () => {
             <strong className="font-semibold text-stone-800 dark:text-stone-200">
               Historical Market Snapshot:
             </strong>{' '}
-            Postings reflect a 2023–2024 hiring archive. Because tech hiring bars, compensation, and AI tooling demand have evolved significantly, treat these citations as an analytical baseline rather than active job openings.
+            Postings reflect a 2023–2024 hiring archive ({indexedJobs.toLocaleString()} jobs,{' '}
+            {indexedChunks.toLocaleString()} indexed chunks). Because tech hiring bars, compensation, and AI tooling demand have evolved significantly, treat these citations as an analytical baseline rather than active job openings.
           </span>
         </div>
 

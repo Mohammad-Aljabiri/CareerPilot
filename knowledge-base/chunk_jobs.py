@@ -50,7 +50,7 @@ def main() -> None:
         print(f"Error: Input file {args.input} does not exist.", file=sys.stderr)
         sys.exit(1)
 
-    print(f"==> CareerPilot Section Chunker")
+    print("==> CareerPilot Section Chunker")
     print(f"  Input : {args.input}")
     print(f"  Output: {args.output}")
     print(f"  Max characters per chunk: {args.max_chars}")

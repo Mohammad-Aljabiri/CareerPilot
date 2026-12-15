@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import MagicMock
+
 import pytest
 from qdrant_client import QdrantClient, models
 
@@ -173,8 +175,6 @@ def test_get_existing_point_ids_and_job_ids(
 
 def test_qdrant_client_env_resolution(monkeypatch):
     """Verify Qdrant client resolves QDRANT_URL from env and falls back to local path."""
-    import os
-
     # 1. When QDRANT_URL is set in environment
     monkeypatch.setenv("QDRANT_URL", "http://fake-qdrant-server:6333")
     store = CareerPilotVectorStore(collection_name="test_env")
@@ -185,3 +185,36 @@ def test_qdrant_client_env_resolution(monkeypatch):
     monkeypatch.delenv("QDRANT_PATH", raising=False)
     store_local = CareerPilotVectorStore(collection_name="test_fallback")
     assert store_local.client is not None
+
+
+def test_search_hybrid_prefetch_and_weights_alignment():
+    """Verify search_hybrid aligns prefetch[0]=sparse, prefetch[1]=dense with weights=[sparse, dense]."""
+    mock_client = MagicMock()
+    mock_client.query_points.return_value = MagicMock(points=[])
+    store = CareerPilotVectorStore(collection_name="test_align", client=mock_client)
+
+    store.search_hybrid(
+        dense_query=[0.1, 0.2],
+        sparse_query={10: 0.9},
+        limit=5,
+        sparse_weight=3.0,
+        dense_weight=1.0,
+    )
+    call_kwargs = mock_client.query_points.call_args.kwargs
+    prefetch = call_kwargs["prefetch"]
+    assert len(prefetch) == 2
+    assert prefetch[0].using == "sparse"
+    assert prefetch[1].using == "dense"
+    assert isinstance(call_kwargs["query"], models.RrfQuery)
+    assert call_kwargs["query"].rrf.weights == [3.0, 1.0]
+
+    # 1:1 uses FusionQuery(RRF)
+    store.search_hybrid(
+        dense_query=[0.1, 0.2],
+        sparse_query={10: 0.9},
+        limit=5,
+        sparse_weight=1.0,
+        dense_weight=1.0,
+    )
+    eq_kwargs = mock_client.query_points.call_args.kwargs
+    assert eq_kwargs["query"] == models.FusionQuery(fusion=models.Fusion.RRF)

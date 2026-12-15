@@ -99,7 +99,7 @@ SECTION_CATEGORIES: dict[str, list[str]] = {
 
 # Compile sorted patterns for normalization and detection
 _all_patterns = []
-for _cat, _pats in SECTION_CATEGORIES.items():
+for _pats in SECTION_CATEGORIES.values():
     _all_patterns.extend(sorted(_pats, key=lambda x: -len(x)))
 
 _ALL_HEADINGS_REGEX = "|".join(_all_patterns)

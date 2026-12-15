@@ -168,8 +168,8 @@ def compute_latency_percentiles(latencies: list[float]) -> tuple[float, float]:
         if n == 1:
             return float(sorted_lat[0])
         rank = (p / 100.0) * (n - 1)
-        low = int(math.floor(rank))
-        high = int(math.ceil(rank))
+        low = math.floor(rank)
+        high = math.ceil(rank)
         weight = rank - low
         return float(sorted_lat[low] * (1.0 - weight) + sorted_lat[high] * weight)
 

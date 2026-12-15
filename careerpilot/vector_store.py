@@ -6,10 +6,11 @@ import logging
 import os
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 from qdrant_client import QdrantClient, models
+from qdrant_client.http.exceptions import ApiException, ResponseHandlingException
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ def generate_point_id(chunk_id: str) -> str:
 class CareerPilotVectorStore:
     """Vector store client handling Qdrant collection setup, payload indexes, and upsert."""
 
-    INDEXED_PAYLOAD_FIELDS = {
+    INDEXED_PAYLOAD_FIELDS: ClassVar[dict[str, models.PayloadSchemaType]] = {
         "location": models.PayloadSchemaType.KEYWORD,
         "remote_allowed": models.PayloadSchemaType.BOOL,
         "experience_level": models.PayloadSchemaType.KEYWORD,
@@ -122,8 +123,8 @@ class CareerPilotVectorStore:
         if hasattr(self, "client") and self.client is not None:
             try:
                 self.client.close()
-            except Exception:
-                pass
+            except (OSError, RuntimeError, ValueError) as exc:
+                logger.debug("Error closing QdrantClient: %s", exc)
 
     def collection_exists(self, name: str | None = None) -> bool:
         """Check if target collection exists."""
@@ -173,7 +174,7 @@ class CareerPilotVectorStore:
                     field_name=field_name,
                     field_schema=field_type,
                 )
-            except Exception as e:
+            except (ApiException, ResponseHandlingException, OSError, RuntimeError, ValueError) as e:
                 logger.debug("Payload index creation note for '%s': %s", field_name, e)
 
     def upsert_chunks(
@@ -285,7 +286,7 @@ class CareerPilotVectorStore:
         filter_conditions: models.Filter | None = None,
     ) -> list[models.ScoredPoint]:
         """Perform sparse lexical vector search with optional filtering."""
-        sparse_indices = [int(k) for k in sparse_query.keys()]
+        sparse_indices = [int(k) for k in sparse_query]
         sparse_values = [float(v) for v in sparse_query.values()]
         results = self.client.query_points(
             collection_name=self.collection_name,

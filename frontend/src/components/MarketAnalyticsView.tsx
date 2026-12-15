@@ -4,6 +4,7 @@ import { Database, ArrowUpRight, ShieldCheck } from 'lucide-react';
 interface MarketAnalyticsViewProps {
   onSelectQuery: (query: string) => void;
   isLoading: boolean;
+  indexedJobs?: number;
 }
 
 const STATISTICAL_QUERIES = [
@@ -48,6 +49,7 @@ const STATISTICAL_QUERIES = [
 export const MarketAnalyticsView: React.FC<MarketAnalyticsViewProps> = ({
   onSelectQuery,
   isLoading,
+  indexedJobs = 6804,
 }) => {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col px-4 py-8 sm:px-6">
@@ -62,7 +64,7 @@ export const MarketAnalyticsView: React.FC<MarketAnalyticsViewProps> = ({
               Deterministic Market Statistics Engine
             </h2>
             <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400 font-mono">
-              Direct pandas execution over 6,804 cleaned tech postings
+              Direct pandas execution over {indexedJobs.toLocaleString()} cleaned tech postings
             </p>
           </div>
         </div>

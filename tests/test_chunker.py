@@ -1,12 +1,10 @@
 """Tests for section-aware job chunking and metadata enrichment."""
 
-import pytest
 from careerpilot.chunker import (
-    normalize_job_text,
-    extract_sections,
-    split_long_text,
     chunk_job,
-    build_context_header,
+    extract_sections,
+    normalize_job_text,
+    split_long_text,
 )
 
 

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from careerpilot.pandas_engine import PandasAnalyticsEngine
 from careerpilot.router import QueryIntent, TriModalRouter
 

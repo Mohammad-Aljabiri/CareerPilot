@@ -168,6 +168,8 @@ class CareerPilotRetriever:
         default_prefetch_limit: int | None = None,
         default_max_chunks_per_job: int | None = None,
         default_min_score: float | None = None,
+        default_sparse_weight: float | None = None,
+        default_dense_weight: float | None = None,
     ) -> None:
         self.settings = get_settings()
         self._embedder = embedder
@@ -189,6 +191,16 @@ class CareerPilotRetriever:
             else self.settings.rerank_max_chunks_per_job
         )
         self.default_min_score = default_min_score
+        self.default_sparse_weight = (
+            default_sparse_weight
+            if default_sparse_weight is not None
+            else self.settings.rrf_sparse_weight
+        )
+        self.default_dense_weight = (
+            default_dense_weight
+            if default_dense_weight is not None
+            else self.settings.rrf_dense_weight
+        )
 
     @property
     def embedder(self) -> BGEM3Embedder:
@@ -230,6 +242,8 @@ class CareerPilotRetriever:
         min_score: float | None = None,
         filters: RetrievalFilter | dict[str, Any] | models.Filter | None = None,
         max_chunks_per_job: int | None = None,
+        sparse_weight: float | None = None,
+        dense_weight: float | None = None,
     ) -> RetrievalResponse:
         """Execute hybrid search followed by cross-encoder reranking and citation formatting.
 
@@ -240,6 +254,8 @@ class CareerPilotRetriever:
             min_score: Minimum cross-encoder logit score threshold.
             filters: Optional metadata filters.
             max_chunks_per_job: Max chunks allowed per distinct job posting (defaults to shipped config).
+            sparse_weight: Sparse RRF fusion weight (defaults to configured `rrf_sparse_weight`).
+            dense_weight: Dense RRF fusion weight (defaults to configured `rrf_dense_weight`).
 
         Returns:
             RetrievalResponse: Structured citations, LLM-ready context, and per-stage latencies.
@@ -249,6 +265,8 @@ class CareerPilotRetriever:
         prefetch = prefetch_limit if prefetch_limit is not None else self.default_prefetch_limit
         cutoff = min_score if min_score is not None else self.default_min_score
         dedup = max_chunks_per_job if max_chunks_per_job is not None else self.default_max_chunks_per_job
+        s_weight = sparse_weight if sparse_weight is not None else self.default_sparse_weight
+        d_weight = dense_weight if dense_weight is not None else self.default_dense_weight
 
         # Step 1: Embed query into dense vector and sparse lexical dictionary
         t0 = time.perf_counter()
@@ -265,6 +283,8 @@ class CareerPilotRetriever:
             sparse_query=sparse_query,
             limit=prefetch,
             filter_conditions=qdrant_filter,
+            sparse_weight=s_weight,
+            dense_weight=d_weight,
         )
         search_ms = (time.perf_counter() - t1) * 1000.0
 
@@ -376,14 +396,16 @@ class CareerPilotRetriever:
         query: str,
         top_k: int | None = None,
         filters: RetrievalFilter | dict[str, Any] | models.Filter | None = None,
-        sparse_weight: float = 1.0,
-        dense_weight: float = 1.0,
+        sparse_weight: float | None = None,
+        dense_weight: float | None = None,
         max_chunks_per_job: int | None = None,
         prefetch_limit: int | None = None,
     ) -> list[dict[str, Any]]:
         """Retrieve candidate chunks using hybrid RRF fusion with optional distinct job deduplication."""
         k = top_k if top_k is not None else self.default_top_k
         dedup = max_chunks_per_job if max_chunks_per_job is not None else self.default_max_chunks_per_job
+        s_weight = sparse_weight if sparse_weight is not None else self.default_sparse_weight
+        d_weight = dense_weight if dense_weight is not None else self.default_dense_weight
         dense_query, sparse_query = self.embedder.embed_query(query)
         qdrant_filter = build_qdrant_filter(filters)
         search_limit = prefetch_limit or (max(k * 5, 50, self.default_prefetch_limit) if dedup < 100 else k)
@@ -392,8 +414,8 @@ class CareerPilotRetriever:
             sparse_query=sparse_query,
             limit=search_limit,
             filter_conditions=qdrant_filter,
-            sparse_weight=sparse_weight,
-            dense_weight=dense_weight,
+            sparse_weight=s_weight,
+            dense_weight=d_weight,
         )
         raw_chunks = [point_to_dict(h) for h in hits]
         if dedup >= 100:
@@ -412,6 +434,25 @@ class CareerPilotRetriever:
                     break
         return deduped
 
+    def retrieve_hybrid_rrf_unweighted(
+        self,
+        query: str,
+        top_k: int | None = None,
+        filters: RetrievalFilter | dict[str, Any] | models.Filter | None = None,
+        max_chunks_per_job: int | None = None,
+        prefetch_limit: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """Explicit 1:1 unweighted hybrid RRF helper preserved for ablation baselines."""
+        return self.retrieve_hybrid_rrf(
+            query=query,
+            top_k=top_k,
+            filters=filters,
+            sparse_weight=1.0,
+            dense_weight=1.0,
+            max_chunks_per_job=max_chunks_per_job,
+            prefetch_limit=prefetch_limit,
+        )
+
     def retrieve_hybrid_reranked(
         self,
         query: str,
@@ -419,10 +460,12 @@ class CareerPilotRetriever:
         prefetch_limit: int = 20,
         filters: RetrievalFilter | dict[str, Any] | models.Filter | None = None,
         max_chunks_per_job: int = 100,
-        sparse_weight: float = 1.0,
-        dense_weight: float = 1.0,
+        sparse_weight: float | None = None,
+        dense_weight: float | None = None,
     ) -> list[dict[str, Any]]:
         """Retrieve candidate chunks using hybrid RRF fusion followed by cross-encoder reranking."""
+        s_weight = sparse_weight if sparse_weight is not None else self.default_sparse_weight
+        d_weight = dense_weight if dense_weight is not None else self.default_dense_weight
         dense_query, sparse_query = self.embedder.embed_query(query)
         qdrant_filter = build_qdrant_filter(filters)
         candidate_hits = self.vector_store.search_hybrid(
@@ -430,8 +473,8 @@ class CareerPilotRetriever:
             sparse_query=sparse_query,
             limit=max(top_k, prefetch_limit),
             filter_conditions=qdrant_filter,
-            sparse_weight=sparse_weight,
-            dense_weight=dense_weight,
+            sparse_weight=s_weight,
+            dense_weight=d_weight,
         )
         if not candidate_hits:
             return []
@@ -449,10 +492,12 @@ class CareerPilotRetriever:
         prefetch_limit: int = 20,
         filters: RetrievalFilter | dict[str, Any] | models.Filter | None = None,
         max_chunks_per_job: int = 100,
-        sparse_weight: float = 1.0,
-        dense_weight: float = 1.0,
+        sparse_weight: float | None = None,
+        dense_weight: float | None = None,
     ) -> tuple[list[dict[str, Any]], dict[str, float]]:
         """Retrieve candidates with per-stage latency measurement in milliseconds."""
+        s_weight = sparse_weight if sparse_weight is not None else self.default_sparse_weight
+        d_weight = dense_weight if dense_weight is not None else self.default_dense_weight
         t0 = time.perf_counter()
         dense_query, sparse_query = self.embedder.embed_query(query)
         t_enc = (time.perf_counter() - t0) * 1000.0
@@ -464,8 +509,8 @@ class CareerPilotRetriever:
             sparse_query=sparse_query,
             limit=max(top_k, prefetch_limit),
             filter_conditions=qdrant_filter,
-            sparse_weight=sparse_weight,
-            dense_weight=dense_weight,
+            sparse_weight=s_weight,
+            dense_weight=d_weight,
         )
         t_search = (time.perf_counter() - t1) * 1000.0
 
@@ -500,8 +545,10 @@ class CareerPilotRetriever:
         top_k: int = 20,
         prefetch_limit: int = 25,
         filters: RetrievalFilter | dict[str, Any] | models.Filter | None = None,
+        sparse_weight: float = 1.0,
+        dense_weight: float = 1.0,
     ) -> dict[str, list[dict[str, Any]]]:
-        """Run all four retrieval ablation configurations for a query."""
+        """Run all four retrieval ablation configurations for a query (explicit 1:1 RRF baseline by default)."""
         dense_query, sparse_query = self.embedder.embed_query(query)
         qdrant_filter = build_qdrant_filter(filters)
 
@@ -524,6 +571,8 @@ class CareerPilotRetriever:
             sparse_query=sparse_query,
             limit=max(top_k, prefetch_limit),
             filter_conditions=qdrant_filter,
+            sparse_weight=sparse_weight,
+            dense_weight=dense_weight,
         )
         hybrid_res = [point_to_dict(h) for h in hybrid_hits[:top_k]]
 

@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from unittest.mock import MagicMock, patch
+
 import pytest
 from qdrant_client import QdrantClient, models
 
+from careerpilot.config import Settings
 from careerpilot.embeddings import BGEM3Embedder
 from careerpilot.reranker import BGEReranker, build_candidate_passage
 from careerpilot.retriever import (
@@ -297,3 +300,116 @@ def test_retriever_with_filters(
     for cite in response.citations:
         assert cite.remote_allowed is False
         assert cite.title == "Full Stack React Developer"
+
+
+def test_settings_reranker_and_rrf_defaults_and_overrides(monkeypatch):
+    """Verify Settings defaults (max_length=384, RRF 3:1, auto FP16) and env overrides."""
+    for var in (
+        "RERANKER_MAX_LENGTH",
+        "RERANK_MAX_LENGTH",
+        "RERANKER_USE_FP16",
+        "RERANK_USE_FP16",
+        "RRF_SPARSE_WEIGHT",
+        "RRF_DENSE_WEIGHT",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+    defaults = Settings()
+    assert defaults.rerank_max_length == 384
+    assert defaults.rerank_use_fp16 is None
+    assert defaults.rrf_sparse_weight == 3.0
+    assert defaults.rrf_dense_weight == 1.0
+
+    monkeypatch.setenv("RERANKER_MAX_LENGTH", "256")
+    monkeypatch.setenv("RERANKER_USE_FP16", "false")
+    monkeypatch.setenv("RRF_SPARSE_WEIGHT", "2.0")
+    monkeypatch.setenv("RRF_DENSE_WEIGHT", "0.5")
+
+    overridden = Settings()
+    assert overridden.rerank_max_length == 256
+    assert overridden.rerank_use_fp16 is False
+    assert overridden.rrf_sparse_weight == 2.0
+    assert overridden.rrf_dense_weight == 0.5
+
+
+def test_reranker_fp16_auto_selection_cuda_vs_cpu(monkeypatch):
+    """Verify BGEReranker enables FP16 only on CUDA SM >= 8.0 and keeps FP32 on SM < 8.0 or CPU."""
+    mock_flag_cls = MagicMock()
+    mock_flag_cls.return_value.model = None
+
+    with patch("FlagEmbedding.FlagReranker", mock_flag_cls):
+        # CUDA SM 7.5 (Turing, e.g. GTX 1660 SUPER) + use_fp16=None -> stays FP32
+        monkeypatch.setattr("torch.cuda.is_available", lambda: True)
+        monkeypatch.setattr("torch.cuda.get_device_capability", lambda *_args: (7, 5))
+        turing_reranker = BGEReranker()
+        assert turing_reranker.device == "cuda"
+        assert turing_reranker.use_fp16 is False
+        assert turing_reranker.max_length == 384
+
+        # CUDA SM 8.0+ (Ampere+) + use_fp16=None -> FP16 enabled
+        monkeypatch.setattr("torch.cuda.get_device_capability", lambda *_args: (8, 0))
+        ampere_reranker = BGEReranker()
+        assert ampere_reranker.device == "cuda"
+        assert ampere_reranker.use_fp16 is True
+        assert ampere_reranker.max_length == 384
+
+        # Explicit override on SM 8.6 -> FP32 preserved
+        monkeypatch.setattr("torch.cuda.get_device_capability", lambda *_args: (8, 6))
+        ampere_fp32_reranker = BGEReranker(use_fp16=False)
+        assert ampere_fp32_reranker.device == "cuda"
+        assert ampere_fp32_reranker.use_fp16 is False
+
+        # CPU fallback + use_fp16=None -> FP32 preserved
+        monkeypatch.setattr("torch.cuda.is_available", lambda: False)
+        cpu_reranker = BGEReranker()
+        assert cpu_reranker.device == "cpu"
+        assert cpu_reranker.use_fp16 is False
+        assert cpu_reranker.max_length == 384
+
+
+def test_retriever_weighted_rrf_propagation_and_unweighted_helper(monkeypatch):
+    """Verify weighted 3:1 RRF propagates in production helpers while 1:1 ablation remains explicit."""
+    for var in ("RRF_SPARSE_WEIGHT", "RRF_DENSE_WEIGHT"):
+        monkeypatch.delenv(var, raising=False)
+
+    mock_embedder = MagicMock()
+    mock_embedder.embed_query.return_value = ([0.1] * 1024, {1: 0.5})
+
+    mock_store = MagicMock()
+    mock_store.search_hybrid.return_value = []
+    mock_store.search_dense.return_value = []
+    mock_store.search_sparse.return_value = []
+
+    mock_reranker = MagicMock()
+    mock_reranker.rerank.return_value = []
+
+    retriever = CareerPilotRetriever(
+        embedder=mock_embedder,
+        vector_store=mock_store,
+        reranker=mock_reranker,
+    )
+
+    retriever.retrieve("python backend")
+    assert mock_store.search_hybrid.call_args.kwargs["sparse_weight"] == 3.0
+    assert mock_store.search_hybrid.call_args.kwargs["dense_weight"] == 1.0
+
+    retriever.retrieve_hybrid_rrf("python backend")
+    assert mock_store.search_hybrid.call_args.kwargs["sparse_weight"] == 3.0
+    assert mock_store.search_hybrid.call_args.kwargs["dense_weight"] == 1.0
+
+    retriever.retrieve_hybrid_reranked("python backend")
+    assert mock_store.search_hybrid.call_args.kwargs["sparse_weight"] == 3.0
+    assert mock_store.search_hybrid.call_args.kwargs["dense_weight"] == 1.0
+
+    retriever.retrieve_hybrid_reranked_timed("python backend")
+    assert mock_store.search_hybrid.call_args.kwargs["sparse_weight"] == 3.0
+    assert mock_store.search_hybrid.call_args.kwargs["dense_weight"] == 1.0
+
+    # Explicit 1:1 ablation helpers
+    retriever.retrieve_hybrid_rrf_unweighted("python backend")
+    assert mock_store.search_hybrid.call_args.kwargs["sparse_weight"] == 1.0
+    assert mock_store.search_hybrid.call_args.kwargs["dense_weight"] == 1.0
+
+    retriever.retrieve_ablation_candidates("python backend")
+    assert mock_store.search_hybrid.call_args.kwargs["sparse_weight"] == 1.0
+    assert mock_store.search_hybrid.call_args.kwargs["dense_weight"] == 1.0

@@ -13,15 +13,16 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import os
 import pickle
 import sqlite3
 import sys
 import time
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 import torch
+from qdrant_client.http.exceptions import ApiException, ResponseHandlingException
 from tqdm import tqdm
 
 # Ensure project root is in sys.path
@@ -70,8 +71,7 @@ def stream_all_chunks(input_path: Path) -> Iterator[dict[str, Any]]:
             else:
                 # If line is a raw job posting from jobs_clean.jsonl, chunk it on the fly
                 chunks = chunk_job(record)
-                for chunk in chunks:
-                    yield chunk
+                yield from chunks
 
 
 def count_total_chunks(input_path: Path) -> int:
@@ -148,7 +148,15 @@ def migrate_local_sqlite_if_empty(
         pbar.close()
         conn.close()
         logger.info("Successfully migrated %d precomputed points into Qdrant server!", migrated)
-    except Exception as e:
+    except (
+        sqlite3.Error,
+        pickle.PickleError,
+        ApiException,
+        ResponseHandlingException,
+        OSError,
+        RuntimeError,
+        ValueError,
+    ) as e:
         logger.warning("Could not migrate from local sqlite: %s", e)
 
     return migrated

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
+
 import pytest
 
 from careerpilot.gemini_synthesizer import GeminiSynthesizer
@@ -106,3 +107,23 @@ def test_gemini_synthesizer_error_fallback(sample_citations):
 
     assert "Gemini API Error" in summary
     assert "Python" in summary
+
+
+def test_gemini_synthesizer_closes_managed_client(sample_citations):
+    """Verify synthesizer creates and closes an httpx.Client when none is injected."""
+    mock_client = MagicMock()
+    mock_client.__enter__.return_value = mock_client
+    mock_response = MagicMock()
+    mock_response.status_code = 200
+    mock_response.json.return_value = {
+        "candidates": [{"content": {"parts": [{"text": "**Takeaway:** Python required [1]."}]}}]
+    }
+    mock_client.post.return_value = mock_response
+
+    synth = GeminiSynthesizer(api_key="fake-test-key", http_client=None)
+    with patch("careerpilot.gemini_synthesizer.httpx.Client", return_value=mock_client):
+        summary = synth.synthesize_response("Python?", "...", sample_citations)
+
+    mock_client.__enter__.assert_called_once()
+    mock_client.__exit__.assert_called_once()
+    assert "Python required" in summary

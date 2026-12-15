@@ -2,6 +2,8 @@ export interface HealthResponse {
   status: 'healthy' | 'degraded' | 'unhealthy';
   service: string;
   version: string;
+  indexed_jobs?: number | null;
+  indexed_chunks?: number | null;
   error?: string;
 }
 

@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
+import time
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
+import httpx
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from qdrant_client import QdrantClient
+from qdrant_client.http.exceptions import ApiException, ResponseHandlingException
 
 from careerpilot.config import get_settings
-from careerpilot.cv_matcher import CVMatchReport, CVMatcher
+from careerpilot.cv_matcher import CVMatcher, CVMatchReport
 from careerpilot.cv_parser import CVParser
 from careerpilot.gemini_synthesizer import GeminiSynthesizer
 from careerpilot.pandas_engine import PandasAnalyticsEngine
@@ -23,6 +28,7 @@ from careerpilot.retriever import (
     SourceCitation,
 )
 from careerpilot.router import QueryIntent, TriModalRouter
+from careerpilot.vector_store import CareerPilotVectorStore
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -41,7 +47,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Global service singletons (lazily initialized on first use)
+# Global service singletons (lazily initialized with lock protection)
+_singleton_lock = threading.RLock()
+_health_cache_lock = threading.Lock()
+_health_counts_cache: tuple[int | None, int | None] | None = None
+_health_counts_expires_at: float = 0.0
+
 _router: TriModalRouter | None = None
 _pandas_engine: PandasAnalyticsEngine | None = None
 _retriever: CareerPilotRetriever | None = None
@@ -52,40 +63,119 @@ _gemini_synthesizer: GeminiSynthesizer | None = None
 def get_router() -> TriModalRouter:
     global _router
     if _router is None:
-        _router = TriModalRouter()
+        with _singleton_lock:
+            if _router is None:
+                _router = TriModalRouter()
     return _router
 
 
 def get_pandas_engine() -> PandasAnalyticsEngine:
     global _pandas_engine
     if _pandas_engine is None:
-        _pandas_engine = PandasAnalyticsEngine()
+        with _singleton_lock:
+            if _pandas_engine is None:
+                _pandas_engine = PandasAnalyticsEngine()
     return _pandas_engine
 
 
 def get_retriever() -> CareerPilotRetriever:
     global _retriever
     if _retriever is None:
-        _retriever = CareerPilotRetriever()
+        with _singleton_lock:
+            if _retriever is None:
+                _retriever = CareerPilotRetriever()
     return _retriever
 
 
 def get_cv_matcher() -> CVMatcher:
     global _cv_matcher
     if _cv_matcher is None:
-        retriever = get_retriever()
-        _cv_matcher = CVMatcher(
-            vector_store=retriever.vector_store,
-            embedder=retriever.embedder,
-        )
+        with _singleton_lock:
+            if _cv_matcher is None:
+                retriever = get_retriever()
+                _cv_matcher = CVMatcher(
+                    vector_store=retriever.vector_store,
+                    embedder=retriever.embedder,
+                )
     return _cv_matcher
 
 
 def get_gemini_synthesizer() -> GeminiSynthesizer:
     global _gemini_synthesizer
     if _gemini_synthesizer is None:
-        _gemini_synthesizer = GeminiSynthesizer()
+        with _singleton_lock:
+            if _gemini_synthesizer is None:
+                _gemini_synthesizer = GeminiSynthesizer()
     return _gemini_synthesizer
+
+
+def _probe_index_counts() -> tuple[int | None, int | None]:
+    """Query Qdrant for indexed unique jobs and chunks with safe fallback if unreachable."""
+    active_settings = get_settings()
+    fallback_jobs: int | None = None
+    try:
+        df = get_pandas_engine().df
+        if not df.empty:
+            fallback_jobs = len(df)
+    except (OSError, ValueError, KeyError):
+        fallback_jobs = None
+
+    probe_store: CareerPilotVectorStore | None = None
+    owns_probe_store = False
+    try:
+        if _retriever is not None and _retriever._vector_store is not None:
+            store = _retriever._vector_store
+        elif active_settings.qdrant_url:
+            probe_client = QdrantClient(
+                url=active_settings.qdrant_url,
+                api_key=active_settings.qdrant_api_key,
+                timeout=1.5,
+            )
+            probe_store = CareerPilotVectorStore(
+                collection_name=active_settings.collection_name,
+                client=probe_client,
+            )
+            owns_probe_store = True
+            store = probe_store
+        else:
+            store = get_retriever().vector_store
+
+        if not store.collection_exists(active_settings.collection_name):
+            return fallback_jobs, None
+
+        chunk_count = int(store.count())
+        job_ids = store.get_all_job_ids(active_settings.collection_name)
+        job_count = len(job_ids) if job_ids else fallback_jobs
+        return job_count, chunk_count
+    except (
+        ApiException,
+        ResponseHandlingException,
+        httpx.HTTPError,
+        OSError,
+        RuntimeError,
+        ValueError,
+    ) as exc:
+        logger.debug("Qdrant unreachable during health check: %s", exc)
+        return fallback_jobs, None
+    finally:
+        if owns_probe_store and probe_store is not None:
+            probe_store.close()
+
+
+def _get_index_counts() -> tuple[int | None, int | None]:
+    """Return cached (indexed_jobs, indexed_chunks) counts for /health."""
+    global _health_counts_cache, _health_counts_expires_at
+    now = time.monotonic()
+    with _health_cache_lock:
+        if _health_counts_cache is not None and now < _health_counts_expires_at:
+            return _health_counts_cache
+
+    counts = _probe_index_counts()
+    ttl = 60.0 if counts[1] is not None else 15.0
+    with _health_cache_lock:
+        _health_counts_cache = counts
+        _health_counts_expires_at = time.monotonic() + ttl
+    return counts
 
 
 # ---------------------------------------------------------
@@ -98,6 +188,16 @@ class HealthResponse(BaseModel):
     status: str = Field(description="Operational status", json_schema_extra={"example": "healthy"})
     service: str = Field(description="Service name", json_schema_extra={"example": "CareerPilot"})
     version: str = Field(description="Service version", json_schema_extra={"example": "0.1.0"})
+    indexed_jobs: int | None = Field(
+        default=None,
+        description="Number of indexed job postings (or cleaned dataset fallback if Qdrant is unreachable)",
+        json_schema_extra={"example": 6804},
+    )
+    indexed_chunks: int | None = Field(
+        default=None,
+        description="Number of indexed chunks in Qdrant (None if Qdrant is unreachable)",
+        json_schema_extra={"example": 35963},
+    )
 
 
 class SampleRequest(BaseModel):
@@ -188,11 +288,14 @@ class CVMatchRequest(BaseModel):
 
 @app.get("/health", response_model=HealthResponse)
 def health_check() -> dict[str, Any]:
-    """Basic health-check endpoint confirming service availability."""
+    """Basic health-check endpoint confirming service availability and index counts."""
+    indexed_jobs, indexed_chunks = _get_index_counts()
     return {
         "status": "healthy",
         "service": settings.project_name,
         "version": settings.version,
+        "indexed_jobs": indexed_jobs,
+        "indexed_chunks": indexed_chunks,
     }
 
 
@@ -343,9 +446,9 @@ def match_cv_endpoint(payload: CVMatchRequest) -> CVMatchReport:
 
 @app.post("/api/v1/cv/upload", response_model=CVMatchReport)
 def upload_and_match_cv_endpoint(
-    file: UploadFile = File(..., description="Resume document (PDF, TXT, or MD)"),
-    top_k: int = Form(default=5),
-    remote_only: bool = Form(default=False),
+    file: Annotated[UploadFile, File(description="Resume document (PDF, TXT, or MD)")],
+    top_k: Annotated[int, Form()] = 5,
+    remote_only: Annotated[bool, Form()] = False,
 ) -> CVMatchReport:
     """Execute CV matching and skills gap analysis from uploaded resume file."""
     try:
@@ -432,7 +535,7 @@ def get_evaluation_summary() -> dict[str, Any]:
         try:
             with eval_path.open("r", encoding="utf-8") as f:
                 results = json.load(f)
-        except Exception as e:
+        except (OSError, json.JSONDecodeError) as e:
             logger.warning("Could not read evaluation file %s: %s", eval_path, e)
 
     ablation_table = results.get("ablation_table", [])

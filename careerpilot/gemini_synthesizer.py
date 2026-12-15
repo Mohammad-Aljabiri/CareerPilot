@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import re
 from collections import Counter
+from contextlib import nullcontext
 from typing import Any
 
 import httpx
@@ -72,7 +73,7 @@ class GeminiSynthesizer:
                 r = client.post(cached_url, json=payload)
                 if r.status_code == 200:
                     return 200, r.json()
-            except Exception:
+            except (httpx.HTTPError, ValueError):
                 self._cached_endpoint = None
                 self._cached_model = None
 
@@ -109,7 +110,7 @@ class GeminiSynthesizer:
                             self._cached_model = best
                             logger.info("Auto-selected Gemini model '%s' on API '%s'", best, ver)
                             return 200, call_res.json()
-            except Exception as e:
+            except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
                 logger.debug("ListModels discovery probe on %s failed: %s", ver, e)
 
         # 3. Fallback to direct candidate attempts
@@ -124,7 +125,7 @@ class GeminiSynthesizer:
                         return 200, res.json()
                     last_error_code = res.status_code
                     last_error_text = res.text
-                except Exception as ex:
+                except (httpx.HTTPError, ValueError) as ex:
                     last_error_text = str(ex)
 
         return last_error_code, last_error_text
@@ -156,9 +157,6 @@ class GeminiSynthesizer:
             if top_skills
             else "General software engineering and analytical skills"
         )
-
-        titles = list(dict.fromkeys(c.title for c in citations if c.title))[:4]
-        titles_str = ", ".join(titles)
 
         notice = warning_message or (
             "⚠️ **Gemini API Key Not Configured**\n"
@@ -217,8 +215,13 @@ class GeminiSynthesizer:
         }
 
         try:
-            client = self._http_client or httpx.Client(timeout=30.0)
-            status_code, data = self._execute_gemini_call(client, payload)
+            client_cm = (
+                nullcontext(self._http_client)
+                if self._http_client is not None
+                else httpx.Client(timeout=30.0)
+            )
+            with client_cm as client:
+                status_code, data = self._execute_gemini_call(client, payload)
             if status_code == 200 and isinstance(data, dict):
                 candidates = data.get("candidates", [])
                 if candidates:
@@ -226,7 +229,7 @@ class GeminiSynthesizer:
                     if parts and "text" in parts[0]:
                         return parts[0]["text"].strip()
             logger.warning("Gemini multimodal transcription failed (status %d)", status_code)
-        except Exception as e:
+        except (httpx.HTTPError, ValueError, OSError, KeyError, IndexError, TypeError) as e:
             logger.warning("Failed calling Gemini multimodal vision for PDF: %s", e)
         return ""
 
@@ -267,8 +270,13 @@ class GeminiSynthesizer:
         }
 
         try:
-            client = self._http_client or httpx.Client(timeout=25.0)
-            status_code, data = self._execute_gemini_call(client, payload)
+            client_cm = (
+                nullcontext(self._http_client)
+                if self._http_client is not None
+                else httpx.Client(timeout=25.0)
+            )
+            with client_cm as client:
+                status_code, data = self._execute_gemini_call(client, payload)
 
             if status_code == 200 and isinstance(data, dict):
                 candidates = data.get("candidates", [])
@@ -294,8 +302,8 @@ class GeminiSynthesizer:
                     "Showing extracted requirements from retrieved postings:"
                 ),
             )
-        except Exception as e:
-            logger.exception("Failed to connect to Gemini API: %s", e)
+        except (httpx.HTTPError, ValueError, OSError, KeyError, IndexError, TypeError) as e:
+            logger.exception("Failed to connect to Gemini API")
             return self.extract_offline_summary(
                 query,
                 citations,

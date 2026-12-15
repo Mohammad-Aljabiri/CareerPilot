@@ -64,7 +64,7 @@ export const CVDropzone: React.FC<CVDropzoneProps> = ({
               Resume Matcher & Skills Gap Engine
             </h2>
             <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-              Extracts 40+ technical skills from your resume, ranks matching roles, and calculates missing requirements.
+              Extracts 64 technical skills from your resume, ranks matching roles, and calculates missing requirements.
             </p>
           </div>
 

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import io
-import pytest
+
 import pypdf
+import pytest
 
 from careerpilot.cv_parser import CandidateProfile, CVParser
 
@@ -12,7 +13,7 @@ from careerpilot.cv_parser import CandidateProfile, CVParser
 def create_minimal_pdf(text: str) -> bytes:
     """Create a minimal PDF file in memory containing the given text."""
     writer = pypdf.PdfWriter()
-    page = writer.add_blank_page(width=612, height=792)
+    writer.add_blank_page(width=612, height=792)
     # Use annotation or form text for a minimal self-contained test PDF
     stream = io.BytesIO()
     writer.write(stream)

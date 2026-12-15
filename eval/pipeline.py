@@ -61,7 +61,7 @@ def _get_git_commit() -> str:
             check=True,
         )
         return res.stdout.strip()
-    except Exception:
+    except (subprocess.SubprocessError, OSError):
         return "unknown"
 
 
@@ -117,7 +117,7 @@ def stage_collect_candidates(
         # Live production pipeline (job-level dedup max_chunks_per_job=1, top_k=10)
         resp_default = retriever.retrieve(q_text, top_k=10)
         shipped_cands = [c.model_dump() for c in resp_default.citations]
-        rrf_dedup_cands = retriever.retrieve_hybrid_rrf(
+        rrf_dedup_cands = retriever.retrieve_hybrid_rrf_unweighted(
             q_text, top_k=10, max_chunks_per_job=1
         )
 
@@ -245,7 +245,7 @@ def stage_measure_latencies(
         timings["sparse_only"].append({"total_ms": round((time.perf_counter() - t0) * 1000.0, 2)})
 
         t0 = time.perf_counter()
-        retriever.retrieve_hybrid_rrf(q_text, top_k=20, max_chunks_per_job=100)
+        retriever.retrieve_hybrid_rrf_unweighted(q_text, top_k=20, max_chunks_per_job=100)
         rrf_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         timings["hybrid_rrf"].append({"total_ms": rrf_ms})
         timings["rrf_weight_1_1"].append({"total_ms": rrf_ms})
@@ -339,7 +339,7 @@ def stage_compute_metrics(
     queries, easy_count, hard_count = load_queries(QUERIES_EASY_PATH, QUERIES_HARD_PATH)
     chunk_labels, job_labels, label_stats = load_labels(LABELS_PATH)
     has_strict_chunk, strict_idx_chunk, excluded_chunk = compute_strict_mask(queries, chunk_labels)
-    has_strict_job, strict_idx_job, excluded_job = compute_strict_mask(queries, job_labels)
+    has_strict_job, _strict_idx_job, excluded_job = compute_strict_mask(queries, job_labels)
 
     if excluded_chunk != excluded_job:
         raise RuntimeError(

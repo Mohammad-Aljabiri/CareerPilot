@@ -11,7 +11,7 @@ from __future__ import annotations
 import enum
 import logging
 import re
-from typing import Any
+from typing import ClassVar
 
 from pydantic import BaseModel, Field
 
@@ -40,7 +40,7 @@ class TriModalRouter:
     """Classifies user queries to prevent RAG hallucination on statistical questions and properly trigger CV flows."""
 
     # Regex patterns indicating quantitative / counting / statistical questions
-    COUNTING_PATTERNS = [
+    COUNTING_PATTERNS: ClassVar[list[str]] = [
         r"\bhow\s+many\b",
         r"\bcount\s+(?:of|the)?\b",
         r"\bnumber\s+of\b",
@@ -60,7 +60,7 @@ class TriModalRouter:
     ]
 
     # Regex patterns indicating candidate CV submission or profile matching
-    CV_PATTERNS = [
+    CV_PATTERNS: ClassVar[list[str]] = [
         r"\bmy\s+(?:cv|resume)\b",
         r"\bhere\s+is\s+my\s+(?:cv|resume)\b",
         r"\bmatch\s+(?:my\s+)?(?:skills|profile|experience)\b",

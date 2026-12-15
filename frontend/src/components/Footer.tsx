@@ -3,16 +3,23 @@ import { Info } from 'lucide-react';
 
 interface FooterProps {
   onOpenEval?: () => void;
+  indexedJobs?: number;
+  indexedChunks?: number;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onOpenEval }) => {
+export const Footer: React.FC<FooterProps> = ({
+  onOpenEval,
+  indexedJobs = 6804,
+  indexedChunks = 35963,
+}) => {
   return (
     <footer className="w-full border-t border-stone-200/70 bg-stone-50/50 py-3.5 text-center text-xs text-stone-500 dark:border-stone-800/70 dark:bg-stone-950/50 dark:text-stone-400">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
         <div className="flex items-center gap-1.5 text-[11px] font-mono text-stone-400 dark:text-stone-500">
           <Info className="h-3 w-3 shrink-0" />
           <span>
-            2023–2024 Historical Tech Snapshot (6,804 jobs, 35,963 indexed chunks) • Market dynamics & hiring standards have evolved
+            2023–2024 Historical Tech Snapshot ({indexedJobs.toLocaleString()} jobs,{' '}
+            {indexedChunks.toLocaleString()} indexed chunks) • Market dynamics & hiring standards have evolved
           </span>
         </div>
 

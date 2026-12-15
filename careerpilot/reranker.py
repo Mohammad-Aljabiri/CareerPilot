@@ -51,9 +51,10 @@ class BGEReranker:
         model_name_or_path: str = "BAAI/bge-reranker-v2-m3",
         use_fp16: bool | None = None,
         device: str | None = None,
-        max_length: int = 192,
+        max_length: int = 384,
     ) -> None:
         import os
+
         import torch
         from FlagEmbedding import FlagReranker
 
@@ -67,7 +68,15 @@ class BGEReranker:
             torch.set_num_threads(threads)
 
         if use_fp16 is None:
-            self.use_fp16 = False  # Production default: native FP32 for maximum throughput on GTX 1660 SUPER
+            if "cuda" in self.device and torch.cuda.is_available():
+                if ":" in self.device:
+                    dev_idx = int(self.device.split(":", 1)[1])
+                    major, _ = torch.cuda.get_device_capability(dev_idx)
+                else:
+                    major, _ = torch.cuda.get_device_capability()
+                self.use_fp16 = major >= 8
+            else:
+                self.use_fp16 = False
         else:
             self.use_fp16 = use_fp16
 
@@ -95,7 +104,11 @@ class BGEReranker:
                 self.model.model.half()
             self.model.model.eval()
 
-        self.dtype = str(next(self.model.model.parameters()).dtype) if hasattr(self.model, "model") else ("float16" if self.use_fp16 else "float32")
+        self.dtype = (
+            str(next(self.model.model.parameters()).dtype)
+            if hasattr(self.model, "model") and self.model.model is not None
+            else ("float16" if self.use_fp16 else "float32")
+        )
         logger.info("BGEReranker ready on device=%s, dtype=%s, max_length=%d", self.device, self.dtype, self.max_length)
 
     def compute_scores(

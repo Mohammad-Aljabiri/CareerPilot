@@ -59,7 +59,7 @@ def verify(
     pandas_engine = PandasAnalyticsEngine(data_path=data_file)
     df = pandas_engine.df
     total_df_jobs = len(df)
-    df_job_ids = set(str(jid) for jid in df["job_id"].unique()) if not df.empty else set()
+    df_job_ids = {str(jid) for jid in df["job_id"].unique()} if not df.empty else set()
 
     missing_in_index = df_job_ids - indexed_job_ids
     extra_in_index = indexed_job_ids - df_job_ids

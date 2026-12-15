@@ -5,7 +5,7 @@ from __future__ import annotations
 import io
 import logging
 from pathlib import Path
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
 from pydantic import BaseModel, Field
 
@@ -78,7 +78,7 @@ class CVParser:
                     text = text.strip()
                     if text:
                         page_texts.append(f"--- Page {i + 1} ---\n{text}")
-                except Exception as page_err:
+                except (pypdf.errors.PyPdfError, ValueError, TypeError, KeyError, IndexError, OSError, UnicodeError) as page_err:
                     logger.warning("Failed extracting text from page %d: %s", i + 1, page_err)
 
             extracted = "\n\n".join(page_texts).strip()

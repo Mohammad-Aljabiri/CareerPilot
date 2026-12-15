@@ -4,6 +4,7 @@ import { ArrowUpRight, Search, FileCheck, Database, Sparkles } from 'lucide-reac
 interface EmptyStateProps {
   onSelectPrompt: (prompt: string) => void;
   onOpenCVMode: () => void;
+  indexedJobs?: number;
 }
 
 const EXAMPLE_QUESTIONS = [
@@ -23,7 +24,7 @@ const EXAMPLE_QUESTIONS = [
   },
   {
     title: 'Skills gap for my resume',
-    description: 'Upload your CV or paste experience to map 40+ skills against target roles.',
+    description: 'Upload your CV or paste experience to map 64 technical skills against target roles.',
     icon: FileCheck,
     actionType: 'tab',
     query: '',
@@ -37,7 +38,11 @@ const EXAMPLE_QUESTIONS = [
   },
 ];
 
-export const EmptyState: React.FC<EmptyStateProps> = ({ onSelectPrompt, onOpenCVMode }) => {
+export const EmptyState: React.FC<EmptyStateProps> = ({
+  onSelectPrompt,
+  onOpenCVMode,
+  indexedJobs = 6804,
+}) => {
   const handleItemClick = (item: (typeof EXAMPLE_QUESTIONS)[0]) => {
     if (item.actionType === 'tab') {
       onOpenCVMode();
@@ -59,7 +64,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onSelectPrompt, onOpenCV
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
           Deterministic pandas aggregation for market numbers, hybrid vector search for role
-          requirements, and automated CV skill gap analysis — backed by 6,804 verified postings.
+          requirements, and automated CV skill gap analysis — backed by {indexedJobs.toLocaleString()} verified postings.
         </p>
       </div>
 
