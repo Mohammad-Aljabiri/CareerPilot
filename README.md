@@ -86,6 +86,11 @@ pip install -e .
 Copy-Item .env.example .env
 ```
 
+> **PyTorch CUDA vs. CPU**: `pip install -r requirements.txt` installs the default CPU build of PyTorch from PyPI; CPU works out of the box, though cross-encoder reranking is slower. For NVIDIA GPU acceleration (used in the benchmark timings above), install the CUDA build of PyTorch before or after installing `requirements.txt`, for example:
+> ```powershell
+> pip install torch --index-url https://download.pytorch.org/whl/cu124
+> ```
+
 ### 2. Start Full Qdrant Server & Verify Index
 
 ```powershell
