@@ -16,7 +16,7 @@ from typing import Any
 import httpx
 
 from careerpilot.config import get_settings
-from careerpilot.cv_matcher import TECHNICAL_SKILLS_TAXONOMY
+from careerpilot.cv_matcher import extract_skills
 from careerpilot.retriever import SourceCitation
 
 logger = logging.getLogger(__name__)
@@ -144,11 +144,7 @@ class GeminiSynthesizer:
         all_skills: list[str] = []
         for cite in citations:
             text = f"{cite.title} {cite.section_title} {cite.content}"
-            for skill, patterns in TECHNICAL_SKILLS_TAXONOMY.items():
-                for pat in patterns:
-                    if re.search(pat, text, re.IGNORECASE):
-                        all_skills.append(skill)
-                        break
+            all_skills.extend(extract_skills(text))
 
         skill_counts = Counter(all_skills)
         top_skills = [skill for skill, _ in skill_counts.most_common(12)]
@@ -314,7 +310,8 @@ class GeminiSynthesizer:
             "Format Instructions (STRICT):\n"
             "1. First line: A concise, bold one-line takeaway answering the question directly (e.g., '**Takeaway:** Employers primarily demand...').\n"
             "2. Follow with 3 to 5 concise bullet points (max ~150 words total) detailing core technical skills, required frameworks, education, and key responsibilities.\n"
-            "3. Ground every statement strictly in the provided excerpts and cite sources with [1], [2], etc.\n"
+            "3. Ground every statement strictly in the provided excerpts and cite sources with [1], [2], etc. "
+            "Format adjacent citations directly next to each other as [1][2] with no commas or spaces between brackets (e.g., '...systems [1][2].', never '[1], [2].' or '[1, 2].').\n"
             "4. No conversational filler, greetings, or pleasantries (do NOT say 'Hello!', 'As CareerPilot...', etc.). Begin directly with the takeaway and bullets."
         )
 

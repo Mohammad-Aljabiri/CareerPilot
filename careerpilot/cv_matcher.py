@@ -27,11 +27,14 @@ TECHNICAL_SKILLS_TAXONOMY: dict[str, list[str]] = {
     "Python": [r"\bpython\b"],
     "JavaScript": [r"\bjavascript\b", r"\bjs\b"],
     "TypeScript": [r"\btypescript\b", r"\bts\b"],
-    "Go": [r"\bgolang\b", r"\bgo\b(?!\s+(?:to|ahead|on|back|through|into))"],
+    "Go": [
+        r"\bgolang\b",
+        r"(?-i:(?<![-\w])Go(?![-\w])(?!\s+(?:to|ahead|on|back|through|into)\b))",
+    ],
     "Rust": [r"\brust\b"],
     "Java": [r"\bjava\b(?!\s*script)"],
-    "C++": [r"\bc\+\+\b", r"\bcpp\b"],
-    "C#": [r"\bc#\b", r"\bcsharp\b"],
+    "C++": [r"(?<![-\w])c\+\+(?![-\w])", r"\bcpp\b"],
+    "C#": [r"(?<![-\w])c#(?![-\w])", r"\bcsharp\b"],
     "Ruby": [r"\bruby\b"],
     "PHP": [r"\bphp\b"],
     "Swift": [r"\bswift\b"],
@@ -42,7 +45,7 @@ TECHNICAL_SKILLS_TAXONOMY: dict[str, list[str]] = {
     "Bash": [r"\bbash\b", r"\bshell\s+scripting\b"],
     # AI & Machine Learning
     "PyTorch": [r"\bpytorch\b", r"\btorch\b"],
-    "TensorFlow": [r"\btensorflow\b", r"\btf\b"],
+    "TensorFlow": [r"\btensorflow\b", r"(?<![-\w])tf(?![-\w])"],
     "Keras": [r"\bkeras\b"],
     "Scikit-Learn": [r"\bscikit[- ]learn\b", r"\bsklearn\b"],
     "Hugging Face": [r"\bhugging\s*face\b", r"\btransformers\b"],
@@ -212,20 +215,27 @@ class CVMatcher:
             else:
                 level = "Entry level"
 
-        # Extract target roles
+        # Extract target roles with acronym-preserving canonical labels
         target_roles = []
-        role_patterns = [
-            r"machine\s+learning\s+engineer",
-            r"ai\s+engineer",
-            r"data\s+scientist",
-            r"software\s+engineer",
-            r"backend\s+engineer",
-            r"full[- ]stack\s+engineer",
-            r"devops\s+engineer",
+        role_patterns: list[tuple[str, str]] = [
+            (r"\bmachine\s+learning\s+engineer\b", "Machine Learning Engineer"),
+            (r"\bai\s+engineer\b", "AI Engineer"),
+            (r"\bml\s+engineer\b", "ML Engineer"),
+            (r"\bnlp\s+engineer\b", "NLP Engineer"),
+            (r"\bdata\s+scientist\b", "Data Scientist"),
+            (r"\bsoftware\s+engineer\b", "Software Engineer"),
+            (r"\bbackend\s+engineer\b", "Backend Engineer"),
+            (r"\bfull[- ]stack\s+engineer\b", "Full-Stack Engineer"),
+            (r"\bdevops\s+engineer\b", "DevOps Engineer"),
+            (r"\bsite\s+reliability\s+engineer\b", "Site Reliability Engineer"),
+            (r"\bsre\b", "SRE"),
+            (r"\bqa\s+engineer\b", "QA Engineer"),
+            (r"\bui/ux\s+engineer\b", "UI/UX Engineer"),
+            (r"\bui/ux\s+designer\b", "UI/UX Designer"),
         ]
-        for rp in role_patterns:
+        for rp, label in role_patterns:
             if re.search(rp, text, re.IGNORECASE):
-                target_roles.append(re.sub(r"\\s\+", " ", rp).title())
+                target_roles.append(label)
 
         summary = text[:300].strip().replace("\n", " ") + "..."
 

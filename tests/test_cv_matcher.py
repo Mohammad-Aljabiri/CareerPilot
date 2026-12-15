@@ -83,6 +83,55 @@ def test_extract_skills_precision():
     assert "Go" not in skills
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Leading go-to-market strategy for enterprise SaaS",
+        "Go-to-market execution and sales enablement",
+        "Always ready to go and collaborate across teams",
+        "Mobile-first, on-the-go analytics workflows",
+    ],
+)
+def test_extract_skills_go_rejects_english_phrases(text: str):
+    """Verify 'Go' does not false-positive on everyday lowercase or hyphenated English phrases."""
+    assert "Go" not in extract_skills(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Built backend microservices in Go (Golang) and Docker",
+        "3+ years experience with Python, Go, and Kubernetes",
+    ],
+)
+def test_extract_skills_go_matches_programming_language(text: str):
+    """Verify 'Go' matches genuine Go/Golang programming language mentions."""
+    assert "Go" in extract_skills(text)
+
+
+def test_build_candidate_profile_preserves_role_acronyms():
+    """Verify detected target roles preserve standard uppercase/mixed-case acronyms."""
+    matcher = CVMatcher(vector_store=MagicMock(), embedder=MagicMock())
+    cv_text = (
+        "Samira Patel\n"
+        "Target Roles: AI Engineer, ML Engineer, NLP Engineer, DevOps Engineer, "
+        "QA Engineer, SRE, UI/UX Designer, Full-Stack Engineer.\n"
+        "Skills: Python, Docker.\n"
+    )
+    profile = matcher.build_candidate_profile(cv_text)
+    for expected in [
+        "AI Engineer",
+        "ML Engineer",
+        "NLP Engineer",
+        "DevOps Engineer",
+        "QA Engineer",
+        "SRE",
+        "UI/UX Designer",
+        "Full-Stack Engineer",
+    ]:
+        assert expected in profile.target_roles
+
+
 def test_cv_matcher_profile_extraction(embedder: BGEM3Embedder, test_vector_store: CareerPilotVectorStore):
     """Verify build_candidate_profile correctly populates CandidateProfile."""
     matcher = CVMatcher(vector_store=test_vector_store, embedder=embedder)

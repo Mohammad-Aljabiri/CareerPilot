@@ -79,16 +79,26 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     }
   };
 
-  // Convert raw citation brackets `[1]`, `[2, 3]` into clickable HTML chips
+  // Convert raw citation brackets `[1]`, `[1][2]`, `[1], [2]`, `[2, 3]` into clickable HTML chips
   const htmlWithChips = useMemo(() => {
     if (!rawHtml) return '';
 
-    // Regex matches [1], [2], [1, 3], etc., and consumes any awkward space before trailing punctuation
-    return rawHtml.replace(/\s*\[(\d+(?:\s*,\s*\d+)*)\]\s*(?=[,.:;?!]|$)/g, (_match, numsStr) => {
-      const nums = numsStr.split(',').map((n: string) => n.trim());
+    const renderCluster = (cluster: string) => {
+      const nums: number[] = [];
+      const bracketRegex = /\[([1-9]\d*(?:\s*,\s*[1-9]\d*)*)\]/g;
+      let bracketMatch: RegExpExecArray | null;
+      while ((bracketMatch = bracketRegex.exec(cluster)) !== null) {
+        for (const part of bracketMatch[1].split(',')) {
+          const numInt = parseInt(part.trim(), 10);
+          if (!isNaN(numInt)) {
+            nums.push(numInt);
+          }
+        }
+      }
+      if (nums.length === 0) return cluster;
+
       const chipButtons = nums
-        .map((num: string) => {
-          const numInt = parseInt(num, 10);
+        .map((numInt) => {
           const isHighlighted = highlightedCitation === numInt;
           return `<button type="button" data-cite-index="${numInt}" class="citation-chip ${
             isHighlighted ? 'is-active' : ''
@@ -96,7 +106,24 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         })
         .join('');
       return `<span class="citation-chip-group inline-flex items-baseline gap-1 ml-1 align-baseline">${chipButtons}</span>`;
-    });
+    };
+
+    // Split HTML so we never rewrite inside tags or <code>/<pre> blocks
+    const segments = rawHtml.split(/(<(?:code|pre)\b[^>]*>[\s\S]*?<\/(?:code|pre)>|<[^>]+>)/gi);
+    return segments
+      .map((segment) => {
+        if (!segment || segment.startsWith('<')) return segment;
+        return segment
+          .replace(
+            /\s*(\[[1-9]\d*(?:\s*,\s*[1-9]\d*)*\](?:\s*,?\s*\[[1-9]\d*(?:\s*,\s*[1-9]\d*)*\])*)(?:\s*(?=[,.:;?!]|$))?/g,
+            (_match, cluster: string) => renderCluster(cluster),
+          )
+          .replace(
+            /(<span class="citation-chip-group[^"]*">[\s\S]*?<\/span>)\s*,+(?=[,.:;?!])/g,
+            '$1',
+          );
+      })
+      .join('');
   }, [rawHtml, highlightedCitation]);
 
   return (

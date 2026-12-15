@@ -15,8 +15,27 @@ interface SkillsGapVisualizerProps {
   report: CVMatchReport;
 }
 
+const ROLE_ACRONYMS: Record<string, string> = {
+  ai: 'AI',
+  ml: 'ML',
+  nlp: 'NLP',
+  qa: 'QA',
+  sre: 'SRE',
+  'ui/ux': 'UI/UX',
+  devops: 'DevOps',
+};
+
+function formatRoleTitle(role: string): string {
+  return role.replace(
+    /\b(ui\/ux|ai|ml|nlp|qa|sre|devops)\b/gi,
+    (match) => ROLE_ACRONYMS[match.toLowerCase()] ?? match
+  );
+}
+
 export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report }) => {
   const profile = report.candidate_profile;
+  const hasExtractedSkills =
+    (profile.technical_skills?.length || 0) + (profile.tools_and_frameworks?.length || 0) > 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -33,7 +52,7 @@ export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400 font-mono">
                 {profile.experience_level}
-                {profile.years_of_experience !== undefined &&
+                {profile.years_of_experience != null &&
                   ` • ~${profile.years_of_experience} yrs experience`}
               </p>
             </div>
@@ -55,7 +74,21 @@ export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report
                   key={idx}
                   className="rounded bg-stone-100 px-2 py-0.5 text-stone-800 dark:bg-stone-800 dark:text-stone-200"
                 >
-                  {role}
+                  {formatRoleTitle(role)}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {profile.education && profile.education.length > 0 && (
+            <div className="flex items-baseline gap-2 flex-wrap text-xs font-mono">
+              <span className="text-stone-400">Education:</span>
+              {profile.education.map((edu, idx) => (
+                <span
+                  key={idx}
+                  className="rounded bg-stone-100 px-2 py-0.5 text-stone-800 dark:bg-stone-800 dark:text-stone-200"
+                >
+                  {edu}
                 </span>
               ))}
             </div>
@@ -66,22 +99,28 @@ export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report
               Extracted Technical Skills:
             </span>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {(profile.technical_skills || []).map((skill, idx) => (
-                <span
-                  key={idx}
-                  className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5 text-xs font-mono text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200"
-                >
-                  {skill}
-                </span>
-              ))}
-              {(profile.tools_and_frameworks || []).map((tool, idx) => (
-                <span
-                  key={idx}
-                  className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5 text-xs font-mono text-stone-700 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300"
-                >
-                  {tool}
-                </span>
-              ))}
+              {hasExtractedSkills ? (
+                <>
+                  {(profile.technical_skills || []).map((skill, idx) => (
+                    <span
+                      key={`tech-${idx}`}
+                      className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5 text-xs font-mono text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                  {(profile.tools_and_frameworks || []).map((tool, idx) => (
+                    <span
+                      key={`tool-${idx}`}
+                      className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5 text-xs font-mono text-stone-700 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300"
+                    >
+                      {tool}
+                    </span>
+                  ))}
+                </>
+              ) : (
+                <span className="text-xs font-mono text-stone-400 italic">None detected</span>
+              )}
             </div>
           </div>
         </div>
@@ -201,9 +240,13 @@ export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report
                           {s}
                         </span>
                       ))
-                    ) : (
+                    ) : match.matched_skills.length > 0 ? (
                       <span className="text-xs text-emerald-600 dark:text-emerald-400">
                         All technical skills matched!
+                      </span>
+                    ) : (
+                      <span className="text-xs text-stone-400 italic">
+                        No canonical technical skills listed
                       </span>
                     )}
                   </div>

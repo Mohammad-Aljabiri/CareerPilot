@@ -47,7 +47,7 @@ export interface CandidateProfile {
   summary: string;
   technical_skills: string[];
   tools_and_frameworks: string[];
-  years_of_experience?: number;
+  years_of_experience?: number | null;
   experience_level: string;
   education: string[];
   target_roles: string[];

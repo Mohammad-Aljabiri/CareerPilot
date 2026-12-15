@@ -87,6 +87,9 @@ def test_gemini_synthesizer_online_call_success(sample_citations):
 
     mock_client.post.assert_called_once()
     assert "ML internships require Python, PyTorch [1]" in summary
+    sent_payload = mock_client.post.call_args.kwargs["json"]
+    prompt_text = sent_payload["contents"][0]["parts"][0]["text"]
+    assert "[1][2]" in prompt_text
 
 
 def test_gemini_synthesizer_error_fallback(sample_citations):
