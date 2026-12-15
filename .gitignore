@@ -53,6 +53,7 @@ yarn-error.log*
 local_data/
 bin/
 qdrant_storage/
+snapshots/
 knowledge-base/qdrant_db/
 
 # Raw Heavy Datasets (> 100MB)

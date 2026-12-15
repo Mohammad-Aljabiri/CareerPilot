@@ -1,6 +1,6 @@
 # CareerPilot
 
-[![CI](https://github.com/OWNER/CareerPilot/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![CI](https://github.com/Mohammad-Aljabiri/CareerPilot/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
 
 **CareerPilot** is a tri-modal tech job intelligence and career assistant built with FastAPI, React/TypeScript, Qdrant, `BAAI/bge-m3`, `BAAI/bge-reranker-v2-m3`, and Gemini.
 
