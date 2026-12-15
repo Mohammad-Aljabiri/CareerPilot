@@ -117,8 +117,24 @@ class SearchRequest(BaseModel):
     """Request schema for direct hybrid search and reranking."""
 
     query: str = Field(..., description="Job search or domain query", min_length=2, max_length=500)
-    top_k: int = Field(default=5, ge=1, le=50, description="Final number of reranked results")
-    prefetch_limit: int = Field(default=20, ge=1, le=100, description="Candidate chunks fetched via hybrid fusion")
+    top_k: int = Field(
+        default_factory=lambda: get_settings().rerank_top_k,
+        ge=1,
+        le=50,
+        description="Final number of reranked results",
+    )
+    prefetch_limit: int = Field(
+        default_factory=lambda: get_settings().rerank_prefetch_limit,
+        ge=1,
+        le=100,
+        description="Candidate chunks fetched via hybrid fusion",
+    )
+    max_chunks_per_job: int = Field(
+        default_factory=lambda: get_settings().rerank_max_chunks_per_job,
+        ge=1,
+        le=10,
+        description="Max chunks per distinct job posting",
+    )
     min_score: float | None = Field(default=None, description="Optional minimum cross-encoder score cutoff")
     location: str | None = Field(default=None, description="Location filter")
     remote_allowed: bool | None = Field(default=None, description="Remote work filter")
@@ -136,7 +152,12 @@ class UnifiedQueryRequest(BaseModel):
     location: str | None = Field(default=None, description="Optional location filter")
     remote_allowed: bool | None = Field(default=None, description="Optional remote filter")
     experience_level: str | None = Field(default=None, description="Optional experience level filter")
-    top_k: int = Field(default=5, ge=1, le=50, description="Max results")
+    top_k: int = Field(
+        default_factory=lambda: get_settings().rerank_top_k,
+        ge=1,
+        le=50,
+        description="Max results",
+    )
 
 
 class UnifiedQueryResponse(BaseModel):
@@ -211,6 +232,7 @@ def search_jobs(payload: SearchRequest) -> RetrievalResponse:
             prefetch_limit=payload.prefetch_limit,
             min_score=payload.min_score,
             filters=filters,
+            max_chunks_per_job=payload.max_chunks_per_job,
         )
     except Exception as e:
         logger.exception("Error executing search for query '%s'", payload.query)

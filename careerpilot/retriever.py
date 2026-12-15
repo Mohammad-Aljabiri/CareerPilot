@@ -63,6 +63,7 @@ class RetrievalResponse(BaseModel):
     total_candidates: int = Field(description="Total candidate chunks retrieved from vector store before reranking")
     citations: list[SourceCitation] = Field(default_factory=list, description="Top reranked citations")
     grounded_context: str = Field(description="Formatted context string with explicit citations ready for LLM generation")
+    stage_latency: dict[str, float] | None = Field(default=None, description="Per-stage execution latency in milliseconds")
 
 
 def build_qdrant_filter(filters: RetrievalFilter | dict[str, Any] | models.Filter | None) -> models.Filter | None:
@@ -163,19 +164,29 @@ class CareerPilotRetriever:
         embedder: BGEM3Embedder | None = None,
         vector_store: CareerPilotVectorStore | None = None,
         reranker: BGEReranker | None = None,
-        default_top_k: int = 5,
+        default_top_k: int | None = None,
         default_prefetch_limit: int | None = None,
+        default_max_chunks_per_job: int | None = None,
         default_min_score: float | None = None,
     ) -> None:
         self.settings = get_settings()
         self._embedder = embedder
         self._vector_store = vector_store
         self._reranker = reranker
-        self.default_top_k = default_top_k
+        self.default_top_k = (
+            default_top_k
+            if default_top_k is not None
+            else self.settings.rerank_top_k
+        )
         self.default_prefetch_limit = (
             default_prefetch_limit
             if default_prefetch_limit is not None
             else self.settings.rerank_prefetch_limit
+        )
+        self.default_max_chunks_per_job = (
+            default_max_chunks_per_job
+            if default_max_chunks_per_job is not None
+            else self.settings.rerank_max_chunks_per_job
         )
         self.default_min_score = default_min_score
 
@@ -218,56 +229,71 @@ class CareerPilotRetriever:
         prefetch_limit: int | None = None,
         min_score: float | None = None,
         filters: RetrievalFilter | dict[str, Any] | models.Filter | None = None,
-        max_chunks_per_job: int = 1,
+        max_chunks_per_job: int | None = None,
     ) -> RetrievalResponse:
         """Execute hybrid search followed by cross-encoder reranking and citation formatting.
 
         Args:
             query: The user query string.
-            top_k: Number of final reranked chunks to return (defaults to 5).
-            prefetch_limit: Number of candidate chunks to fetch from Qdrant (defaults to 20).
+            top_k: Number of final reranked chunks to return (defaults to shipped config).
+            prefetch_limit: Number of candidate chunks to fetch from Qdrant (defaults to shipped config).
             min_score: Minimum cross-encoder logit score threshold.
             filters: Optional metadata filters.
-            max_chunks_per_job: Max chunks allowed per distinct job posting (default 1 for diverse sources).
+            max_chunks_per_job: Max chunks allowed per distinct job posting (defaults to shipped config).
 
         Returns:
-            RetrievalResponse: Structured citations and LLM-ready context.
+            RetrievalResponse: Structured citations, LLM-ready context, and per-stage latencies.
         """
-        k = top_k or self.default_top_k
-        prefetch = prefetch_limit or max(self.default_prefetch_limit, k * 5)
+        t_start = time.perf_counter()
+        k = top_k if top_k is not None else self.default_top_k
+        prefetch = prefetch_limit if prefetch_limit is not None else self.default_prefetch_limit
         cutoff = min_score if min_score is not None else self.default_min_score
+        dedup = max_chunks_per_job if max_chunks_per_job is not None else self.default_max_chunks_per_job
 
         # Step 1: Embed query into dense vector and sparse lexical dictionary
+        t0 = time.perf_counter()
         dense_query, sparse_query = self.embedder.embed_query(query)
+        enc_ms = (time.perf_counter() - t0) * 1000.0
 
         # Step 2: Build Qdrant filter
         qdrant_filter = build_qdrant_filter(filters)
 
         # Step 3: Qdrant Hybrid Fusion Search (RRF)
+        t1 = time.perf_counter()
         candidate_hits = self.vector_store.search_hybrid(
             dense_query=dense_query,
             sparse_query=sparse_query,
             limit=prefetch,
             filter_conditions=qdrant_filter,
         )
+        search_ms = (time.perf_counter() - t1) * 1000.0
 
         if not candidate_hits:
             logger.info("Hybrid search returned 0 candidates for query '%s'", query)
+            total_ms = (time.perf_counter() - t_start) * 1000.0
             return RetrievalResponse(
                 query=query,
                 total_candidates=0,
                 citations=[],
                 grounded_context="No relevant job postings found in the knowledge base.",
+                stage_latency={
+                    "encoding_ms": round(enc_ms, 2),
+                    "search_ms": round(search_ms, 2),
+                    "rerank_ms": 0.0,
+                    "total_ms": round(total_ms, 2),
+                },
             )
 
         # Step 4: Cross-Encoder Reranking with job diversity
+        t2 = time.perf_counter()
         reranked_chunks = self.reranker.rerank(
             query=query,
             candidate_chunks=candidate_hits,
             top_k=k,
             min_score=cutoff,
-            max_chunks_per_job=max_chunks_per_job,
+            max_chunks_per_job=dedup,
         )
+        rerank_ms = (time.perf_counter() - t2) * 1000.0
 
         # Step 5: Convert to structured SourceCitation objects
         citations: list[SourceCitation] = []
@@ -298,12 +324,19 @@ class CareerPilotRetriever:
 
         # Step 6: Build LLM grounded context string
         grounded_context = format_grounded_context(citations)
+        total_ms = (time.perf_counter() - t_start) * 1000.0
 
         return RetrievalResponse(
             query=query,
             total_candidates=len(candidate_hits),
             citations=citations,
             grounded_context=grounded_context,
+            stage_latency={
+                "encoding_ms": round(enc_ms, 2),
+                "search_ms": round(search_ms, 2),
+                "rerank_ms": round(rerank_ms, 2),
+                "total_ms": round(total_ms, 2),
+            },
         )
 
     def retrieve_dense(
@@ -341,23 +374,43 @@ class CareerPilotRetriever:
     def retrieve_hybrid_rrf(
         self,
         query: str,
-        top_k: int = 20,
+        top_k: int | None = None,
         filters: RetrievalFilter | dict[str, Any] | models.Filter | None = None,
         sparse_weight: float = 1.0,
         dense_weight: float = 1.0,
+        max_chunks_per_job: int | None = None,
+        prefetch_limit: int | None = None,
     ) -> list[dict[str, Any]]:
-        """Retrieve candidate chunks using hybrid RRF fusion without cross-encoder reranking."""
+        """Retrieve candidate chunks using hybrid RRF fusion with optional distinct job deduplication."""
+        k = top_k if top_k is not None else self.default_top_k
+        dedup = max_chunks_per_job if max_chunks_per_job is not None else self.default_max_chunks_per_job
         dense_query, sparse_query = self.embedder.embed_query(query)
         qdrant_filter = build_qdrant_filter(filters)
+        search_limit = prefetch_limit or (max(k * 5, 50, self.default_prefetch_limit) if dedup < 100 else k)
         hits = self.vector_store.search_hybrid(
             dense_query=dense_query,
             sparse_query=sparse_query,
-            limit=top_k,
+            limit=search_limit,
             filter_conditions=qdrant_filter,
             sparse_weight=sparse_weight,
             dense_weight=dense_weight,
         )
-        return [point_to_dict(h) for h in hits]
+        raw_chunks = [point_to_dict(h) for h in hits]
+        if dedup >= 100:
+            return raw_chunks[:k]
+
+        job_counts: dict[str, int] = {}
+        deduped: list[dict[str, Any]] = []
+        for c in raw_chunks:
+            cid = str(c.get("chunk_id") or c.get("id", ""))
+            jid = str(c.get("job_id") or (cid.rsplit("_", 1)[0] if "_" in cid else cid))
+            cnt = job_counts.get(jid, 0)
+            if cnt < dedup:
+                job_counts[jid] = cnt + 1
+                deduped.append(c)
+                if len(deduped) >= k:
+                    break
+        return deduped
 
     def retrieve_hybrid_reranked(
         self,

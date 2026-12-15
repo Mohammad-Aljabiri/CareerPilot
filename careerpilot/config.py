@@ -90,6 +90,9 @@ class Settings(BaseModel):
     rerank_prefetch_limit: int = Field(
         default_factory=lambda: int(os.getenv("RERANK_PREFETCH_LIMIT", "15"))
     )
+    rerank_max_chunks_per_job: int = Field(
+        default_factory=lambda: int(os.getenv("RERANK_MAX_CHUNKS_PER_JOB", "1"))
+    )
     rerank_use_fp16: bool = Field(
         default_factory=lambda: os.getenv("RERANK_USE_FP16", "false").lower() in ("true", "1")
     )

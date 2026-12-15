@@ -50,7 +50,7 @@ def test_compute_mrr():
     assert compute_mrr(retrieved, {"doc9"}) == 0.0
 
     # Empty relevant set
-    assert compute_mrr(retrieved, set()) == 1.0
+    assert compute_mrr(retrieved, set()) == 0.0
 
 
 def test_compute_set_f1():
@@ -266,4 +266,68 @@ def test_evaluator_ablation_mock(tmp_path):
     assert rerank_res.mean_mrr == 1.0
     assert rerank_res.mean_precision_at_5 == 0.4  # 2 hits out of 5
     assert rerank_res.mean_recall_at_5 == 1.0  # 2 hits out of 2 relevant
+
+
+def test_evaluate_job_level_metrics(tmp_path):
+    """Verify evaluate_job_level_metrics aggregates chunk scores to jobs correctly."""
+    queries_file = tmp_path / "queries.jsonl"
+    queries_file.write_text(
+        json.dumps({"query_id": "q1", "query": "Python Engineer"}) + "\n"
+        + json.dumps({"query_id": "q2", "query": "Data Scientist"}) + "\n",
+        encoding="utf-8",
+    )
+
+    labels_file = tmp_path / "labels.jsonl"
+    labels_file.write_text(
+        json.dumps({"query_id": "q1", "chunk_id": "jobA_0", "score": 2}) + "\n"
+        + json.dumps({"query_id": "q1", "chunk_id": "jobA_1", "score": 1}) + "\n"
+        + json.dumps({"query_id": "q1", "chunk_id": "jobB_0", "score": 1}) + "\n"
+        + json.dumps({"query_id": "q2", "chunk_id": "jobC_0", "score": 2}) + "\n",
+        encoding="utf-8",
+    )
+
+    cache_file = tmp_path / "cache.json"
+    cache_data = {
+        "query_candidates": [
+            {
+                "query_info": {"query_id": "q1"},
+                "candidates": [
+                    {"chunk_id": "jobA_0", "job_id": "jobA", "rerank_score_len192": 0.9},
+                    {"chunk_id": "jobA_1", "job_id": "jobA", "rerank_score_len192": 0.8},
+                    {"chunk_id": "jobB_0", "job_id": "jobB", "rerank_score_len192": 0.7},
+                ],
+            },
+            {
+                "query_info": {"query_id": "q2"},
+                "candidates": [
+                    {"chunk_id": "jobC_0", "job_id": "jobC", "rerank_score_len192": 0.95},
+                ],
+            },
+        ]
+    }
+    cache_file.write_text(json.dumps(cache_data), encoding="utf-8")
+
+    evaluator = CareerPilotEvaluator(retriever=MagicMock(), cv_matcher=MagicMock())
+    res = evaluator.evaluate_job_level_metrics(
+        queries_path=queries_file,
+        labels_path=labels_file,
+        cache_path=cache_file,
+        easy_count=1,
+    )
+
+    assert "combined" in res
+    assert "easy" in res
+    assert "hard" in res
+    assert res["combined"]["total_queries"] == 2
+    assert res["easy"]["total_queries"] == 1
+    assert res["hard"]["total_queries"] == 1
+
+    comb = res["combined"]
+    assert "hybrid_rrf" in comb
+    assert "default_reranker" in comb
+    assert "paired_bootstrap_test" in comb
+    assert "ndcg_at_10" in comb["default_reranker"]["job_level"]
+    assert "p5_strict" in comb["default_reranker"]["job_level"]
+    assert comb["default_reranker"]["job_level"]["ndcg_at_10"] > 0.0
+
 

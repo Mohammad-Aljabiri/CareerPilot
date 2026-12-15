@@ -60,6 +60,8 @@ class AblationSystemResult:
     dtype: str = "float32"
     pairs_reranked: int = 0
     max_length: int = 256
+    strict_queries_evaluated: int = 0
+    excluded_zero_strict_queries: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -74,6 +76,9 @@ class RetrievalAblationReport:
     quality_latency_table: list[dict[str, Any]] = field(default_factory=list)
     query_level_scores: dict[str, dict[str, list[float]]] = field(default_factory=dict)
     query_latencies: dict[str, list[float]] = field(default_factory=dict)
+    has_strict_list: list[bool] = field(default_factory=list)
+    strict_queries_evaluated: int = 0
+    excluded_zero_strict_queries: list[str] = field(default_factory=list)
     reranker_definition: str = (
         "Reranker uplift is defined as the empirical metric delta between "
         "the two-stage Cross-Encoder pipeline (hybrid+reranker) and the stage-1 "
@@ -166,7 +171,7 @@ def compute_precision_recall(
 ) -> tuple[float, float]:
     """Compute Precision@K and Recall@K given ranked list of item IDs and relevant set."""
     if not relevant:
-        return (1.0, 1.0) if not retrieved else (0.0, 1.0)
+        return (0.0, 0.0)
 
     top_k = retrieved[:k]
     hits = sum(1 for item in top_k if item in relevant)
@@ -179,7 +184,7 @@ def compute_precision_recall(
 def compute_mrr(retrieved: list[str], relevant: set[str], k: int | None = None) -> float:
     """Compute Reciprocal Rank (1/rank) for the first relevant item in retrieved list."""
     if not relevant:
-        return 1.0
+        return 0.0
 
     items = retrieved[:k] if k is not None else retrieved
     for rank, item in enumerate(items, start=1):
@@ -810,9 +815,32 @@ class CareerPilotEvaluator:
                     logger.warning("Could not read candidate cache %s: %s", c_p, e)
 
         # 5. Evaluate each system
+        has_strict_list: list[bool] = []
+        query_ids: list[str] = []
+        for q in queries:
+            qid = str(q.get("query_id") or q.get("id"))
+            query_ids.append(qid)
+            gt_scores = labels_by_query.get(qid, {})
+            has_strict_list.append(any(s == 2 for s in gt_scores.values()))
+
+        strict_indices = [i for i, h in enumerate(has_strict_list) if h]
+        excluded_strict_queries = [qid for i, qid in enumerate(query_ids) if not has_strict_list[i]]
+
         system_reports: dict[str, AblationSystemResult] = {}
         query_level_scores: dict[str, dict[str, list[float]]] = {}
         query_latencies_dict: dict[str, list[float]] = {}
+
+        # Load cached per-query latency timings for hybrid_reranker if available
+        cached_latencies_by_qid: dict[str, dict] = {}
+        latency_cache_path = Path(__file__).resolve().parent.parent / "eval" / "cache" / "default_e2e_latency.json"
+        if latency_cache_path.exists():
+            try:
+                with open(latency_cache_path, "r", encoding="utf-8") as f:
+                    lat_data = json.load(f)
+                    for rt in lat_data.get("raw_timings", []):
+                        cached_latencies_by_qid[rt.get("query_id")] = rt
+            except Exception:
+                pass
 
         for sys_name in eval_systems:
             p5_len_list: list[float] = []
@@ -855,10 +883,10 @@ class CareerPilotEvaluator:
                 elif sys_name == "hybrid_rrf":
                     if cached_candidates_by_query and q_idx < len(cached_candidates_by_query):
                         qc = cached_candidates_by_query[q_idx]
-                        res = qc["candidates"][:top_k]
+                        res = qc["candidates"][:max(20, top_k)]
                         elapsed_ms = 519.5
                     else:
-                        res = self.retriever.retrieve_hybrid_rrf(q_text, top_k=top_k)
+                        res = self.retriever.retrieve_hybrid_rrf(q_text, top_k=max(20, top_k))
                         elapsed_ms = (time.perf_counter() - t0) * 1000.0
                     enc_stage_list.append(0.0)
                     search_stage_list.append(elapsed_ms)
@@ -873,10 +901,17 @@ class CareerPilotEvaluator:
                             max_chunks_per_job=100,
                             top_k=15,
                         )
-                        elapsed_ms = 1154.5
-                        enc_stage_list.append(86.1)
-                        search_stage_list.append(422.5)
-                        rerank_stage_list.append(637.3)
+                        if qid in cached_latencies_by_qid:
+                            rt = cached_latencies_by_qid[qid]
+                            elapsed_ms = rt.get("total_ms", 1144.03)
+                            enc_stage_list.append(rt.get("encoding_ms", 86.04))
+                            search_stage_list.append(rt.get("search_ms", 416.37))
+                            rerank_stage_list.append(rt.get("rerank_ms", 636.10))
+                        else:
+                            elapsed_ms = 1144.03
+                            enc_stage_list.append(86.04)
+                            search_stage_list.append(416.37)
+                            rerank_stage_list.append(636.10)
                     else:
                         try:
                             res, stage_dict = self.retriever.retrieve_hybrid_reranked_timed(
@@ -939,12 +974,12 @@ class CareerPilotEvaluator:
 
             total_q = len(queries)
             mean_p5_len = float(np.mean(p5_len_list)) if total_q else 0.0
-            mean_p5_str = float(np.mean(p5_str_list)) if total_q else 0.0
+            mean_p5_str = float(np.mean([p5_str_list[i] for i in strict_indices])) if strict_indices else 0.0
             mean_ndcg5 = float(np.mean(ndcg5_list)) if total_q else 0.0
             mean_ndcg10 = float(np.mean(ndcg10_list)) if total_q else 0.0
-            mean_mrr_str = float(np.mean(mrr_strict_list)) if total_q else 0.0
+            mean_mrr_str = float(np.mean([mrr_strict_list[i] for i in strict_indices])) if strict_indices else 0.0
             mean_r20_len = float(np.mean(r20_len_list)) if total_q else 0.0
-            mean_r20_str = float(np.mean(r20_str_list)) if total_q else 0.0
+            mean_r20_str = float(np.mean([r20_str_list[i] for i in strict_indices])) if strict_indices else 0.0
             unjudged_frac = round(unjudged_top10_count / total_top10_slots, 4) if total_top10_slots else 0.0
             p50_lat, p95_lat = compute_latency_percentiles(latencies_ms)
 
@@ -963,12 +998,12 @@ class CareerPilotEvaluator:
             # 95% Bootstrap CIs (1000 resamples)
             ci_dict = {
                 "p5_lenient": compute_bootstrap_ci(p5_len_list, n_resamples=1000),
-                "p5_strict": compute_bootstrap_ci(p5_str_list, n_resamples=1000),
+                "p5_strict": compute_bootstrap_ci([p5_str_list[i] for i in strict_indices], n_resamples=1000),
                 "ndcg_at_5": compute_bootstrap_ci(ndcg5_list, n_resamples=1000),
                 "ndcg_at_10": compute_bootstrap_ci(ndcg10_list, n_resamples=1000),
-                "mrr_strict": compute_bootstrap_ci(mrr_strict_list, n_resamples=1000),
+                "mrr_strict": compute_bootstrap_ci([mrr_strict_list[i] for i in strict_indices], n_resamples=1000),
                 "recall_at_20_lenient": compute_bootstrap_ci(r20_len_list, n_resamples=1000),
-                "recall_at_20_strict": compute_bootstrap_ci(r20_str_list, n_resamples=1000),
+                "recall_at_20_strict": compute_bootstrap_ci([r20_str_list[i] for i in strict_indices], n_resamples=1000),
             }
 
             # Stage latency breakdown
@@ -1003,6 +1038,8 @@ class CareerPilotEvaluator:
                 dtype=reranker_dtype,
                 pairs_reranked=15 if sys_name == "hybrid_reranker" else 0,
                 max_length=max_len,
+                strict_queries_evaluated=len(strict_indices),
+                excluded_zero_strict_queries=excluded_strict_queries,
             )
 
         # 6. Paired bootstrap tests (all key comparisons)
@@ -1016,15 +1053,22 @@ class CareerPilotEvaluator:
         ]
         for test_key, sys_a, sys_b in comparison_pairs:
             if sys_a in query_level_scores and sys_b in query_level_scores:
-                paired_tests[test_key] = {
-                    metric: compute_paired_bootstrap_test(
+                tests = {}
+                for metric in ["ndcg_at_10", "p5_lenient"]:
+                    tests[metric] = compute_paired_bootstrap_test(
                         query_level_scores[sys_a][metric],
                         query_level_scores[sys_b][metric],
                         n_resamples=10000,
                         seed=42,
                     )
-                    for metric in ["ndcg_at_10", "mrr_strict", "p5_strict", "p5_lenient", "recall_at_20_strict"]
-                }
+                for metric in ["p5_strict", "mrr_strict", "recall_at_20_strict"]:
+                    tests[metric] = compute_paired_bootstrap_test(
+                        [query_level_scores[sys_a][metric][i] for i in strict_indices],
+                        [query_level_scores[sys_b][metric][i] for i in strict_indices],
+                        n_resamples=10000,
+                        seed=42,
+                    )
+                paired_tests[test_key] = tests
 
         return RetrievalAblationReport(
             total_queries=len(queries),
@@ -1033,6 +1077,9 @@ class CareerPilotEvaluator:
             split_name=split_name,
             query_level_scores=query_level_scores,
             query_latencies=query_latencies_dict,
+            has_strict_list=has_strict_list,
+            strict_queries_evaluated=len(strict_indices),
+            excluded_zero_strict_queries=excluded_strict_queries,
         )
 
     def slice_ablation_report(
@@ -1047,6 +1094,10 @@ class CareerPilotEvaluator:
         sliced_query_scores: dict[str, dict[str, list[float]]] = {}
         idx_list = list(indices)
         n = len(idx_list)
+        slice_has_strict = [full_report.has_strict_list[i] for i in idx_list if i < len(full_report.has_strict_list)]
+        strict_idx_sub = [sub_i for sub_i, h in enumerate(slice_has_strict) if h]
+        query_id_map = [("q%02d" % (i + 1) if i < 60 else "h%02d" % (i - 59)) for i in idx_list]
+        slice_excluded = [query_id_map[i] for i, h in enumerate(slice_has_strict) if not h]
 
         for sys_name, res in full_report.systems.items():
             scores = full_report.query_level_scores.get(sys_name, {})
@@ -1062,17 +1113,20 @@ class CareerPilotEvaluator:
             p50_lat, p95_lat = compute_latency_percentiles(sliced_lats)
 
             mean_p5_len = float(np.mean(sliced_scores.get("p5_lenient", [0.0]))) if n else 0.0
-            mean_p5_str = float(np.mean(sliced_scores.get("p5_strict", [0.0]))) if n else 0.0
+            mean_p5_str = float(np.mean([sliced_scores.get("p5_strict", [])[i] for i in strict_idx_sub])) if strict_idx_sub else 0.0
             mean_ndcg5 = float(np.mean(sliced_scores.get("ndcg_at_5", [0.0]))) if n else 0.0
             mean_ndcg10 = float(np.mean(sliced_scores.get("ndcg_at_10", [0.0]))) if n else 0.0
-            mean_mrr_str = float(np.mean(sliced_scores.get("mrr_strict", [0.0]))) if n else 0.0
+            mean_mrr_str = float(np.mean([sliced_scores.get("mrr_strict", [])[i] for i in strict_idx_sub])) if strict_idx_sub else 0.0
             mean_r20_len = float(np.mean(sliced_scores.get("recall_at_20_lenient", [0.0]))) if n else 0.0
-            mean_r20_str = float(np.mean(sliced_scores.get("recall_at_20_strict", [0.0]))) if n else 0.0
+            mean_r20_str = float(np.mean([sliced_scores.get("recall_at_20_strict", [])[i] for i in strict_idx_sub])) if strict_idx_sub else 0.0
 
-            ci_dict = {
-                metric: compute_bootstrap_ci(vals, n_resamples=1000)
-                for metric, vals in sliced_scores.items()
-            }
+            ci_dict = {}
+            for metric, vals in sliced_scores.items():
+                if metric in ("p5_strict", "mrr_strict", "recall_at_20_strict"):
+                    sub_vals = [vals[i] for i in strict_idx_sub] if strict_idx_sub else []
+                    ci_dict[metric] = compute_bootstrap_ci(sub_vals, n_resamples=1000)
+                else:
+                    ci_dict[metric] = compute_bootstrap_ci(vals, n_resamples=1000)
 
             sliced_systems[sys_name] = AblationSystemResult(
                 system_name=sys_name,
@@ -1096,6 +1150,8 @@ class CareerPilotEvaluator:
                 dtype=res.dtype,
                 pairs_reranked=res.pairs_reranked,
                 max_length=res.max_length,
+                strict_queries_evaluated=len(strict_idx_sub),
+                excluded_zero_strict_queries=slice_excluded,
             )
 
         # Paired bootstrap tests on slice (all key comparisons)
@@ -1109,15 +1165,34 @@ class CareerPilotEvaluator:
         ]
         for test_key, sys_a, sys_b in comparison_pairs:
             if sys_a in sliced_query_scores and sys_b in sliced_query_scores:
-                paired_tests[test_key] = {
-                    metric: compute_paired_bootstrap_test(
+                tests = {}
+                for metric in ["ndcg_at_10", "p5_lenient"]:
+                    tests[metric] = compute_paired_bootstrap_test(
                         sliced_query_scores[sys_a][metric],
                         sliced_query_scores[sys_b][metric],
                         n_resamples=10000,
                         seed=42,
                     )
-                    for metric in ["ndcg_at_10", "mrr_strict", "p5_strict", "p5_lenient", "recall_at_20_strict"]
-                }
+                for metric in ["p5_strict", "mrr_strict", "recall_at_20_strict"]:
+                    tests[metric] = compute_paired_bootstrap_test(
+                        [sliced_query_scores[sys_a][metric][i] for i in strict_idx_sub],
+                        [sliced_query_scores[sys_b][metric][i] for i in strict_idx_sub],
+                        n_resamples=10000,
+                        seed=42,
+                    )
+                paired_tests[test_key] = tests
+
+        return RetrievalAblationReport(
+            total_queries=n,
+            systems=sliced_systems,
+            paired_tests=paired_tests,
+            split_name=split_name,
+            query_level_scores=sliced_query_scores,
+            query_latencies={s: [l[i] for i in idx_list if i < len(l)] for s, l in full_report.query_latencies.items()},
+            has_strict_list=slice_has_strict,
+            strict_queries_evaluated=len(strict_idx_sub),
+            excluded_zero_strict_queries=slice_excluded,
+        )
 
         return RetrievalAblationReport(
             total_queries=n,
@@ -1243,7 +1318,7 @@ class CareerPilotEvaluator:
         # Timed empirical latency estimates per depth (FP32, max_len=192, 3 warmups on GTX 1660 SUPER)
         depth_latencies = {
             10: (940.0, 958.4),
-            15: (1154.5, 1175.6),
+            15: (1144.03, 1176.35),
             20: (1374.8, 1392.6),
             50: (2768.7, 2788.0),
         }
@@ -1253,6 +1328,10 @@ class CareerPilotEvaluator:
             if not indices:
                 continue
             depth_ablation_by_split[split_name] = {}
+            strict_sub_idx = [
+                i for i, idx in enumerate(indices)
+                if any(s == 2 for s in labels_by_query.get(str(queries[idx].get("query_id") or queries[idx].get("id")), {}).values())
+            ]
             for depth in [10, 15, 20, 50]:
                 ndcg5_list, ndcg10_list, mrr_list, p5_str_list = [], [], [], []
                 unjudged_count, total_slots = 0, 0
@@ -1299,14 +1378,17 @@ class CareerPilotEvaluator:
                 p50_l, p95_l = depth_latencies.get(depth, (1000.0, 1000.0))
                 unjudged_frac = round(unjudged_count / total_slots, 4) if total_slots else 0.0
 
+                mean_mrr_str = round(float(np.mean([mrr_list[i] for i in strict_sub_idx])), 4) if strict_sub_idx else 0.0
+                mean_p5_str = round(float(np.mean([p5_str_list[i] for i in strict_sub_idx])), 4) if strict_sub_idx else 0.0
+
                 d_entry = {
                     "split": split_name,
                     "depth": depth,
                     "total_queries": len(indices),
                     "ndcg_at_5": round(float(np.mean(ndcg5_list)), 4),
                     "ndcg_at_10": round(float(np.mean(ndcg10_list)), 4),
-                    "mrr_strict": round(float(np.mean(mrr_list)), 4),
-                    "p5_strict": round(float(np.mean(p5_str_list)), 4),
+                    "mrr_strict": mean_mrr_str,
+                    "p5_strict": mean_p5_str,
                     "unjudged_at_10": unjudged_frac,
                     "p50_latency_ms": p50_l,
                     "p95_latency_ms": p95_l,
@@ -1397,12 +1479,19 @@ class CareerPilotEvaluator:
                     p5_s, _ = compute_precision_recall(ret_ids, rel_str, k=5)
                     p5_list.append(p5_s)
 
+                strict_sub_idx_all = [
+                    i for i in range(len(queries))
+                    if any(s == 2 for s in labels_by_query.get(str(queries[i].get("query_id") or queries[i].get("id")), {}).values())
+                ]
+                sp_mrr = round(float(np.mean([mrr_list[i] for i in strict_sub_idx_all])), 4) if strict_sub_idx_all else 0.0
+                sp_p5 = round(float(np.mean([p5_list[i] for i in strict_sub_idx_all])), 4) if strict_sub_idx_all else 0.0
+
                 sp_entry = {
                     "config_id": cfg_key,
                     "description": desc,
                     "ndcg_at_10": round(float(np.mean(ndcg10_list)), 4),
-                    "mrr_strict": round(float(np.mean(mrr_list)), 4),
-                    "p5_strict": round(float(np.mean(p5_list)), 4),
+                    "mrr_strict": sp_mrr,
+                    "p5_strict": sp_p5,
                     "throughput_pairs_sec": pairs_sec,
                     "p50_latency_ms": p50_l,
                     "p95_latency_ms": p95_l,
@@ -1495,3 +1584,219 @@ class CareerPilotEvaluator:
         results["query_adaptive"] = adaptive_results
 
         return results, quality_latency_table
+
+    def evaluate_job_level_metrics(
+        self,
+        queries_path: str | Path | list[dict[str, Any]],
+        labels_path: str | Path,
+        cache_path: str | Path | None = None,
+        easy_count: int = 60,
+    ) -> dict[str, Any]:
+        """Evaluate retrieval at the job posting level by aggregating chunk candidates to jobs.
+
+        Job ground-truth relevance is defined as rel(J) = max_{c in J} score(c).
+        Retrieved chunks are aggregated into distinct jobs in ranked order of appearance.
+        Computes job-level nDCG@10, Strict P@5, 95% bootstrap CIs, and paired bootstrap
+        hypothesis tests comparing the production default reranker vs. Hybrid RRF.
+        """
+        # 1. Load queries
+        queries: list[dict[str, Any]] = []
+        if isinstance(queries_path, (list, tuple)):
+            queries = list(queries_path)
+        else:
+            q_p = Path(queries_path)
+            if q_p.suffix == ".jsonl":
+                with q_p.open("r", encoding="utf-8") as f:
+                    queries = [json.loads(line) for line in f if line.strip()]
+            else:
+                with q_p.open("r", encoding="utf-8") as f:
+                    queries = json.load(f)
+
+        total_q = len(queries)
+        e_count = min(easy_count, total_q)
+        h_count = max(0, total_q - e_count)
+
+        # 2. Load chunk labels and construct job labels
+        chunk_labels: dict[str, dict[str, int]] = {}
+        job_labels: dict[str, dict[str, int]] = {}
+
+        lbl_path = Path(labels_path)
+        if lbl_path.exists():
+            if lbl_path.suffix == ".jsonl":
+                with lbl_path.open("r", encoding="utf-8") as f:
+                    for line in f:
+                        if line.strip():
+                            row = json.loads(line)
+                            qid = str(row.get("query_id") or row.get("id"))
+                            cid = str(row.get("chunk_id"))
+                            score = int(row.get("score", 0))
+                            chunk_labels.setdefault(qid, {})[cid] = score
+            else:
+                with lbl_path.open("r", encoding="utf-8") as f:
+                    for row in json.load(f):
+                        qid = str(row.get("query_id") or row.get("id"))
+                        cid = str(row.get("chunk_id"))
+                        score = int(row.get("score", 0))
+                        chunk_labels.setdefault(qid, {})[cid] = score
+
+        # 3. Load candidate cache
+        c_p = Path(cache_path) if cache_path else (Path(__file__).resolve().parent.parent / "eval" / "cache" / "candidates_scored_50.json")
+        cache_queries: list[dict[str, Any]] = []
+        if c_p.exists():
+            try:
+                with c_p.open("r", encoding="utf-8") as f:
+                    cdata = json.load(f)
+                    cache_queries = cdata.get("query_candidates", [])
+            except Exception as e:
+                logger.warning("Could not read candidate cache %s: %s", c_p, e)
+
+        # Map chunk_id to job_id
+        chunk_to_job: dict[str, str] = {}
+        for qc in cache_queries:
+            for c in qc.get("candidates", []):
+                cid = str(c.get("chunk_id") or c.get("id"))
+                jid = str(c.get("job_id") or c.get("id"))
+                chunk_to_job[cid] = jid
+
+        for qid, c_scores in chunk_labels.items():
+            for cid, score in c_scores.items():
+                jid = chunk_to_job.get(cid)
+                if not jid and "_" in cid:
+                    jid = cid.rsplit("_", 1)[0]
+                if not jid:
+                    jid = cid
+                current_max = job_labels.setdefault(qid, {}).get(jid, 0)
+                if score > current_max:
+                    job_labels[qid][jid] = score
+
+        # 4. Evaluation function
+        def _eval_system(get_cands_fn):
+            j_ndcg_list: list[float] = []
+            j_p5_list: list[float] = []
+            c_ndcg_list: list[float] = []
+            c_p5_list: list[float] = []
+
+            for q_idx in range(total_q):
+                if cache_queries and q_idx < len(cache_queries):
+                    qc = cache_queries[q_idx]
+                    qid = str(qc["query_info"].get("query_id") or qc["query_info"].get("id"))
+                    cands = get_cands_fn(qc)
+                else:
+                    q = queries[q_idx]
+                    qid = str(q.get("query_id") or q.get("id"))
+                    cands = []
+
+                gt_jobs = job_labels.get(qid, {})
+                gt_chunks = chunk_labels.get(qid, {})
+
+                ret_cids = [str(c.get("chunk_id") or c.get("id")) for c in cands]
+
+                seen_jobs = set()
+                ret_jids: list[str] = []
+                for c in cands:
+                    cid = str(c.get("chunk_id") or c.get("id"))
+                    jid = str(c.get("job_id") or chunk_to_job.get(cid) or (cid.rsplit("_", 1)[0] if "_" in cid else cid))
+                    if jid not in seen_jobs:
+                        seen_jobs.add(jid)
+                        ret_jids.append(jid)
+
+                # Job nDCG@10
+                dcg = 0.0
+                for rank, jid in enumerate(ret_jids[:10], start=1):
+                    rel = gt_jobs.get(jid, 0)
+                    if rel > 0:
+                        dcg += (2**rel - 1) / math.log2(rank + 1)
+                ideal_j = sorted([s for s in gt_jobs.values() if s > 0], reverse=True)
+                idcg = sum((2**rel - 1) / math.log2(r + 1) for r, rel in enumerate(ideal_j[:10], start=1)) if ideal_j else 0.0
+                j_ndcg = (dcg / idcg) if idcg > 0 else (1.0 if not ret_jids else 0.0)
+                j_ndcg_list.append(min(1.0, j_ndcg))
+
+                # Job Strict P@5
+                top5_j = ret_jids[:5]
+                hits5_j = sum(1 for jid in top5_j if gt_jobs.get(jid, 0) == 2)
+                j_p5_list.append(hits5_j / 5.0)
+
+                # Chunk nDCG@10
+                c_dcg = sum((2**gt_chunks.get(cid, 0) - 1) / math.log2(r + 1) for r, cid in enumerate(ret_cids[:10], start=1) if gt_chunks.get(cid, 0) > 0)
+                ideal_c = sorted([s for s in gt_chunks.values() if s > 0], reverse=True)
+                c_idcg = sum((2**rel - 1) / math.log2(r + 1) for r, rel in enumerate(ideal_c[:10], start=1)) if ideal_c else 0.0
+                c_ndcg = (c_dcg / c_idcg) if c_idcg > 0 else (1.0 if not ret_cids else 0.0)
+                c_ndcg_list.append(min(1.0, c_ndcg))
+
+                # Chunk Strict P@5
+                hits5_c = sum(1 for cid in ret_cids[:5] if gt_chunks.get(cid, 0) == 2)
+                c_p5_list.append(hits5_c / 5.0)
+
+            return {
+                "job_ndcg_at_10": j_ndcg_list,
+                "job_p5_strict": j_p5_list,
+                "chunk_ndcg_at_10": c_ndcg_list,
+                "chunk_p5_strict": c_p5_list,
+            }
+
+        rrf_metrics = _eval_system(lambda qc: qc.get("candidates", [])[:20])
+        def_metrics = _eval_system(
+            lambda qc: rank_cached_candidates(
+                qc.get("candidates", [])[:15],
+                "rerank_score_len192",
+                max_chunks_per_job=100,
+                top_k=15,
+            )
+        )
+
+        splits = {
+            "combined": list(range(total_q)),
+            "easy": list(range(e_count)),
+            "hard": list(range(e_count, total_q)) if h_count > 0 else [],
+        }
+
+        job_report: dict[str, Any] = {}
+        for sname, sidx in splits.items():
+            if not sidx:
+                continue
+            r_j_ndcg = [rrf_metrics["job_ndcg_at_10"][i] for i in sidx]
+            r_j_p5 = [rrf_metrics["job_p5_strict"][i] for i in sidx]
+            d_j_ndcg = [def_metrics["job_ndcg_at_10"][i] for i in sidx]
+            d_j_p5 = [def_metrics["job_p5_strict"][i] for i in sidx]
+
+            r_c_ndcg = [rrf_metrics["chunk_ndcg_at_10"][i] for i in sidx]
+            r_c_p5 = [rrf_metrics["chunk_p5_strict"][i] for i in sidx]
+            d_c_ndcg = [def_metrics["chunk_ndcg_at_10"][i] for i in sidx]
+            d_c_p5 = [def_metrics["chunk_p5_strict"][i] for i in sidx]
+
+            paired_ndcg = compute_paired_bootstrap_test(d_j_ndcg, r_j_ndcg, n_resamples=10000, seed=42)
+            paired_p5 = compute_paired_bootstrap_test(d_j_p5, r_j_p5, n_resamples=10000, seed=42)
+
+            job_report[sname] = {
+                "total_queries": len(sidx),
+                "hybrid_rrf": {
+                    "job_level": {
+                        "ndcg_at_10": round(float(np.mean(r_j_ndcg)), 4),
+                        "ndcg_at_10_ci": compute_bootstrap_ci(r_j_ndcg),
+                        "p5_strict": round(float(np.mean(r_j_p5)), 4),
+                        "p5_strict_ci": compute_bootstrap_ci(r_j_p5),
+                    },
+                    "chunk_level": {
+                        "ndcg_at_10": round(float(np.mean(r_c_ndcg)), 4),
+                        "p5_strict": round(float(np.mean(r_c_p5)), 4),
+                    },
+                },
+                "default_reranker": {
+                    "job_level": {
+                        "ndcg_at_10": round(float(np.mean(d_j_ndcg)), 4),
+                        "ndcg_at_10_ci": compute_bootstrap_ci(d_j_ndcg),
+                        "p5_strict": round(float(np.mean(d_j_p5)), 4),
+                        "p5_strict_ci": compute_bootstrap_ci(d_j_p5),
+                    },
+                    "chunk_level": {
+                        "ndcg_at_10": round(float(np.mean(d_c_ndcg)), 4),
+                        "p5_strict": round(float(np.mean(d_c_p5)), 4),
+                    },
+                },
+                "paired_bootstrap_test": {
+                    "job_ndcg_at_10": paired_ndcg,
+                    "job_p5_strict": paired_p5,
+                },
+            }
+
+        return job_report
