@@ -363,6 +363,11 @@ def render_results_markdown(results: dict[str, Any]) -> str:
                 f"`reranker_dtype={cv.get('reranker_dtype')}`, "
                 f"`reranker_max_length={cv.get('reranker_max_length')}`"
             )
+        lines.append(
+            f"- **Benchmark Scope**: The {cv['num_cvs']}-CV suite is a synthetic regression benchmark; "
+            "`mean_skill_precision`/`recall`/`f1` serve as a canonical taxonomy extraction sanity check, "
+            "distinct from real-world candidate generalization."
+        )
         lines.append("")
         cv_rows = [
             ["Role Hit@5", f"{cv['role_hit_at_5'] * 100:.1f}%", f"{cv['num_cvs']} CVs"],

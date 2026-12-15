@@ -1,6 +1,10 @@
 # CareerPilot
 
+[![CI](https://github.com/OWNER/CareerPilot/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+
 **CareerPilot** is a tri-modal tech job intelligence and career assistant built with FastAPI, React/TypeScript, Qdrant, `BAAI/bge-m3`, `BAAI/bge-reranker-v2-m3`, and Gemini.
+
+<!-- TODO: add docs/demo.gif -->
 
 ---
 
@@ -15,61 +19,96 @@
 User Query / CV Upload
         │
         ▼
- [TriModalRouter]
+ [TriModalRouter + QueryPlan]
    ├── Counting / Comparison / Top-Tools ──▶ PandasAnalyticsEngine (6,804 jobs, zero-hallucination)
-   ├── Qualitative Job Search            ──▶ CareerPilotRetriever (BGE-M3 Dense+Sparse RRF + BGE-Reranker-v2-m3) + GeminiSynthesizer
+   ├── Qualitative Job Search            ──▶ CareerPilotRetriever (3:1 RRF + BGE-Reranker-v2-m3) + GeminiSynthesizer
    └── CV Text / PDF / TXT / MD Upload   ──▶ CVParser + CVMatcher (64-skill taxonomy + gap analysis)
 ```
 
 ### Core Components
 
-- **Query Router (`careerpilot/router.py`)**: Deterministic regex router separating statistical/comparison/top-tools queries, CV submissions, and semantic job questions.
-- **Deterministic Analytics (`careerpilot/pandas_engine.py`)**: Computes single-skill counts, multi-skill/comparison counts (e.g., `Docker, Kubernetes, or AWS`, `Python vs TypeScript`), role-filtered top tools (e.g., `Most requested tools in data roles`), remote ratios, and annualized salary stats over `jobs_clean.jsonl`.
-- **Hybrid RAG & Reranker (`careerpilot/retriever.py`, `careerpilot/reranker.py`, `careerpilot/vector_store.py`)**: `BAAI/bge-m3` 1024-d dense + sparse lexical retrieval with Qdrant RRF fusion, followed by `BAAI/bge-reranker-v2-m3` (`FP32`, `max_length=192`, `prefetch_limit=15`, `max_chunks_per_job=1`, `top_k=5`) and Gemini synthesis (`careerpilot/gemini_synthesizer.py`) with offline extractive fallback.
+- **Query Router (`careerpilot/router.py`)**: Structured Pydantic v2 `QueryPlan` planner (Gemini JSON output when configured) with automatic deterministic regex fallback and inferred-filter relaxation (`careerpilot/api.py`), routing between statistical analytics, CV matching, and semantic job questions.
+- **Deterministic Analytics (`careerpilot/pandas_engine.py`)**: Composable Pandas filtering (`skills`, `roles`, `location`, `remote_allowed`, `experience_level`) computing single-skill counts, multi-skill/comparison counts (e.g., `Docker, Kubernetes, or AWS`), role-filtered top tools (e.g., `Most requested tools in data roles`), remote ratios, and annualized salary stats (normalizing hourly/monthly/weekly rates and excluding anomalous rates) over `jobs_clean.jsonl`.
+- **Hybrid RAG & Reranker (`careerpilot/retriever.py`, `careerpilot/reranker.py`, `careerpilot/vector_store.py`)**: `BAAI/bge-m3` 1024-d dense + sparse lexical retrieval with **3:1 Sparse:Dense Qdrant RRF fusion**, followed by `BAAI/bge-reranker-v2-m3` (auto-FP16 gated on CUDA SM >= 8.0, `torch.float32` on SM < 8.0 or CPU, `max_length=192`, `prefetch_limit=15`, `max_chunks_per_job=1`, `top_k=5`) and Gemini synthesis (`careerpilot/gemini_synthesizer.py`) with offline extractive fallback.
 - **CV Parser & Matcher (`careerpilot/cv_parser.py`, `careerpilot/cv_matcher.py`)**: Supports `.pdf` (`pypdf` + optional Gemini vision OCR fallback), `.txt`, `.md`, and pasted CV text in both the Resume tab and Chat tab, with a configurable upload size cap (`MAX_CV_UPLOAD_MB=10`). `.docx` is not supported.
-- **Frontend (`frontend/`)**: React 19 + TypeScript + Vite + Tailwind CSS v4 with interactive citation chips, skills-gap visualizer, analytics presets, and evaluation modal.
+- **Frontend (`frontend/`)**: React 19 + TypeScript + Vite + Tailwind CSS v4 with interactive citation chips, skills-gap visualizer, analytics presets, and evaluation modal reading live metrics from `/api/v1/eval/summary` and `/health`.
 
 ---
 
-## Retrieval Benchmark (Full 35,963-Chunk Index)
+## Retrieval & CV Benchmarks (Full 35,963-Chunk Index)
 
-Evaluated via `eval/run.py` against the full Qdrant server (`35,963` chunks, `6,804` jobs) on **90 queries** (60 Easy, 30 Hard), with **9,050** total `gemini-3.1-flash-lite` ratings in `eval/data/labels_extended.jsonl` (`0.0%` unjudged@10 across all systems and splits).
+Evaluated via `eval/run.py` against the full Qdrant server (`35,963` chunks, `6,804` jobs) on **90 queries** (60 Easy, 30 Hard), with **9,050** total `gemini-3.1-flash-lite` ratings in `eval/data/labels_extended.jsonl` (`0.0%` Unjudged@10 across all splits).
 
-### 1. Live Production Pipeline (Job-Level Primary, `top_k=10`, `prefetch=15`, `max_chunks_per_job=1`)
+### 1. Live Production Pipeline (Job-Level Primary, `3:1 RRF + max_length=192`, `top_k=10`, `prefetch=15`, `max_chunks_per_job=1`)
 
 | Split | Pipeline | Job nDCG@10 (95% CI) | Job Strict P@5 (95% CI) | Job Lenient P@5 (95% CI) | Job Unjudged@10 |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| Combined (`90`, $N_{\text{strict}}=86$) | Hybrid RRF | 0.5739 [0.5336, 0.6136] | 38.8% [0.3256, 0.4512] | 81.3% [0.7578, 0.8667] | 0.0% |
-| Combined (`90`, $N_{\text{strict}}=86$) | **Hybrid + Reranker** | **0.5986** [0.5605, 0.6371] ($p=0.0323$) | **47.2%** [0.4070, 0.5372] ($p=0.0002$) | **86.9%** [0.8267, 0.9089] ($p=0.0041$) | **0.0%** |
-| Easy (`60`, $N_{\text{strict}}=57$) | Hybrid RRF | 0.6556 [0.6195, 0.6922] | 49.1% [0.4175, 0.5649] | 91.0% [0.8600, 0.9533] | 0.0% |
-| Easy (`60`, $N_{\text{strict}}=57$) | **Hybrid + Reranker** | **0.6683** [0.6306, 0.7060] | **57.5%** [0.5052, 0.6456] ($p=0.0038$) | **94.3%** [0.9067, 0.9733] ($p=0.0490$) | **0.0%** |
-| Hard (`30`, $N_{\text{strict}}=29$) | Hybrid RRF | 0.4105 [0.3471, 0.4786] | 18.6% [0.1103, 0.2690] | 62.0% [0.5200, 0.7200] | 0.0% |
-| Hard (`30`, $N_{\text{strict}}=29$) | **Hybrid + Reranker** | **0.4594** [0.3995, 0.5225] ($p=0.0284$) | **26.9%** [0.1793, 0.3655] ($p=0.0124$) | **72.0%** [0.6400, 0.8000] ($p=0.0236$) | **0.0%** |
+| Combined (`90`, $N_{\text{strict}}=86$) | Hybrid RRF (1:1 Baseline) | 0.5783 [0.5383, 0.6180] | 39.5% [0.3349, 0.4581] | 82.0% [0.7644, 0.8711] | 0.0% |
+| Combined (`90`, $N_{\text{strict}}=86$) | **Hybrid + Reranker (3:1, len=192)** | **0.6049** [0.5636, 0.6463] ($p=0.0547$) | **47.9%** [0.4116, 0.5465] ($p=0.0003$) | **87.3%** [0.8289, 0.9133] ($p=0.0055$) | **0.0%** |
+| Easy (`60`, $N_{\text{strict}}=57$) | Hybrid RRF (1:1 Baseline) | 0.6595 [0.6237, 0.6954] | 48.8% [0.4175, 0.5614] | 91.0% [0.8600, 0.9533] | 0.0% |
+| Easy (`60`, $N_{\text{strict}}=57$) | **Hybrid + Reranker (3:1, len=192)** | **0.6762** [0.6334, 0.7188] ($p=0.2635$) | **59.0%** [0.5123, 0.6667] ($p=0.0005$) | **95.0%** [0.9133, 0.9800] ($p=0.0230$) | **0.0%** |
+| Hard (`30`, $N_{\text{strict}}=29$) | Hybrid RRF (1:1 Baseline) | 0.4158 [0.3536, 0.4838] | 21.4% [0.1310, 0.2966] | 64.0% [0.5400, 0.7333] | 0.0% |
+| Hard (`30`, $N_{\text{strict}}=29$) | **Hybrid + Reranker (3:1, len=192)** | **0.4625** [0.3996, 0.5254] ($p=0.1053$) | **26.2%** [0.1724, 0.3517] ($p=0.2479$) | **72.0%** [0.6267, 0.8067] ($p=0.0780$) | **0.0%** |
 
 ### 2. Chunk-Level Architecture Ablation (Combined, `N=90`, $N_{\text{strict}}=86$)
 
 | System | P@5 (Len / Str) | nDCG@5 | nDCG@10 (95% CI) | Strict MRR | Strict Recall@20 | Unjudged@10 | p50 / p95 (ms) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Dense-only (`BGE-M3`) | 70.7% / 22.8% | 0.4185 | 0.4122 [0.371, 0.455] | 0.4927 | 23.8% | 0.0% | 113.8 / 124.6 |
-| Sparse-only (`BGE-M3`) | 78.0% / 35.8% | 0.5172 | 0.4940 [0.450, 0.539] | 0.5409 | 39.7% | 0.0% | 106.6 / 123.0 |
-| Hybrid RRF | 77.3% / 31.9% | 0.5010 | 0.4940 [0.453, 0.535] | 0.5991 | 35.8% | 0.0% | 110.5 / 122.7 |
-| **Hybrid + Reranker (Depth 15, FP32, len=192)** | **86.2% / 41.6%** | **0.6049** | **0.5653** [0.528, 0.606] | **0.6587** | 27.3% | **0.0%** | **755.7 / 820.8** |
+| Dense-only (`BGE-M3`) | 70.7% / 22.8% | 0.4185 | 0.4122 [0.371, 0.455] | 0.4927 | 23.8% | 0.0% | 112.6 / 123.0 |
+| Sparse-only (`BGE-M3`) | 78.0% / 35.8% | 0.5172 | 0.4940 [0.450, 0.539] | 0.5409 | 39.7% | 0.0% | 106.7 / 122.1 |
+| Hybrid RRF (`1:1`) | 78.0% / 31.9% | 0.4957 | 0.4884 [0.448, 0.531] | 0.5766 | 35.9% | 0.0% | 109.5 / 120.9 |
+| **Hybrid + Reranker (3:1, Depth 15, FP32, len=192)** | **87.3% / 44.2%** | **0.6195** | **0.5799** [0.540, 0.623] | **0.6685** | 30.9% | **0.0%** | **753.5 / 767.0** |
 
-- **Measured End-to-End Latency** (`cuda`, `torch.float32`, `max_length=192`, GTX 1660 SUPER, 3 warmups, 90 queries): mean **760.34 ms** (encoding **86.50 ms**, Qdrant search **20.57 ms**, GPU rerank **653.13 ms**).
-- **Determinism**: `1727 / 1727` metrics identical across two runs (`eval/run.py --stages from-cache --check-determinism`).
-- **CV Evaluation**: **Not evaluated** (`cv_benchmark.status = "not_evaluated"`).
+- **Measured End-to-End Latency** (`cuda`, `torch.float32`, `max_length=192`, GTX 1660 SUPER, 3 warmups, 90 queries): p50 **753.52 ms** / p95 **767.01 ms** / mean **748.83 ms** (encoding **84.76 ms**, Qdrant search **18.58 ms**, GPU rerank **645.36 ms**).
+- **Live Pipeline Latency Delta vs. 1:1 Hybrid RRF Baseline**: `753.52 ms` vs. `110.22 ms` (`+643.30 ms` p50), `767.01 ms` vs. `124.21 ms` (`+642.80 ms` p95).
+
+### 3. Phase 2 CV Matching Benchmark (20 Synthetic Profiles, Production Parity)
+
+Evaluated end-to-end with `BGEReranker` (`cuda`, `torch.float32`, `reranker_max_length=192`) against the 35,963-chunk server index. The 20-CV suite (`eval/data/synthetic_cvs.jsonl`) is a **synthetic regression benchmark** across 9 role tracks; `Skill Extraction (P / R / F1)` measures canonical 64-skill taxonomy extraction as a sanity check and is distinct from real-world candidate generalization.
+
+| Metric | Value | Details |
+| :--- | :---: | :--- |
+| **Role Hit@5** | **100.0%** | 20 / 20 synthetic CVs |
+| **Skill Extraction (P / R / F1)** | **100.0%** | `P=100.0%`, `R=100.0%` (canonical taxonomy sanity check) |
+| **Zero-Skill Leak Rate** | **0.0%** | `0/2` zero-skill top-5 matches > 0% fit |
+| **Forbidden Role Bias Rate** | **0.0%** | `0/15` non-AI CVs triggered AI-role bias |
+| **Mean Match Latency** | **1,569.1 ms** | `p50=1,577.7 ms`, `p95=1,613.6 ms` |
+
+<details>
+<summary>Track-by-track CV benchmark breakdown (9 tracks, 20 synthetic CVs)</summary>
+
+| Track | CVs | Role Hit@5 | Mean Skill F1 | Forbidden Bias Rate |
+| :--- | :---: | :---: | :---: | :---: |
+| AI/ML Engineer | 3 | 100.0% | 100.0% | 0.0% |
+| Data Scientist | 2 | 100.0% | 100.0% | 0.0% |
+| Backend Python | 3 | 100.0% | 100.0% | 0.0% |
+| Frontend React | 2 | 100.0% | 100.0% | 0.0% |
+| DevOps/Cloud | 2 | 100.0% | 100.0% | 0.0% |
+| Data Engineer | 2 | 100.0% | 100.0% | 0.0% |
+| QA | 2 | 100.0% | 100.0% | 0.0% |
+| Security | 2 | 100.0% | 100.0% | 0.0% |
+| Product/Non-tech | 2 | 100.0% | 100.0% | 0.0% |
+
+</details>
+
+---
+
+## Engineering Trade-offs
+
+- **Weighted 3:1 Sparse:Dense RRF vs. 1:1 Baseline**: Shifting Qdrant RRF weights from `1:1` to `3:1` Sparse:Dense lifted live Job nDCG@10 from `0.5986` to `0.6049` and Depth-15 Chunk nDCG@10 from `0.5659` (`1:1 -> Rerank`) to `0.5799` (and unreranked Hybrid RRF Chunk nDCG@10 from `0.4884` to `0.5103`) because keyword-dense tech job postings reward exact lexical precision on frameworks, languages, and titles.
+- **Reranker `max_length=192` vs. `384` Ablation**: Increasing cross-encoder `max_length` from `192` to `384` more than doubled retrieval p50 latency from `753.52 ms` (`753.5 ms`) to `1,610.76 ms` (`1,610.8 ms`) and CV matching mean latency from `1,569.1 ms` to `2,720.3 ms`, while *lowering* Job nDCG@10 from `0.6049` to `0.5919` and CV Role Hit@5 from `100.0%` to `95.0%` because longer windows pull in trailing company/EEO boilerplate.
+- **Auto-FP16 Gated on CUDA Compute Capability >= 8.0**: `BGEReranker` (`careerpilot/reranker.py`) enables FP16 automatically only on Ampere+ GPUs (`SM >= 8.0`) and stays in `torch.float32` on older CUDA architectures or CPU, avoiding a measured **5.33x FP16 slowdown** on the GTX 1660 SUPER (Turing / SM 7.5) caused by the absence of FP16 Tensor Cores.
+- **Structured Pydantic v2 Query Planner with Deterministic Fallback & Filter Relaxation**: `TriModalRouter` (`careerpilot/router.py`) uses Gemini structured JSON output into `QueryPlan` for intent classification and composable metadata extraction, falling back automatically to deterministic regex planning offline or on timeout, while `careerpilot/api.py` relaxes inferred filters if overly strict casual phrasing yields zero Qdrant matches.
 
 ### Known Limitations
 
-1. **Relevance labels are LLM-judged, not human-validated**: All 9,050 labels in `eval/data/labels_extended.jsonl` were generated by `gemini-3.1-flash-lite` without human expert annotation. A 300-pair inter-judge audit against `gemini-3.5-flash-lite` measured 72.00% exact agreement and quadratic weighted $\kappa = 0.6815$.
-2. **Zero-Strict Query Exclusion**: 4 queries (`q23`, `q36`, `q57`, `h23`) have zero score-2 ground-truth items and are excluded from all strict metrics ($N=86$ Combined, $N=57$ Easy, $N=29$ Hard).
-3. **Pooling Cutoff**: Candidate pooling was performed up to depth 50 (plus depth 20 for first-stage ablations and depth 10 for live job-dedup runs); unretrieved items in the 35,963-chunk corpus remain unjudged.
-4. **Historical Snapshot**: Postings are from a US-heavy 2023–2024 LinkedIn snapshot.
-5. **Latency Scope**: Reported latency covers retrieval and reranking only; it excludes the Gemini synthesis call.
-6. **Hybrid RRF vs. Sparse Baseline**: At chunk level, hybrid RRF does not significantly outperform sparse-only (`nDCG@10` `0.4940` for both); the reranker provides the measurable gain.
-7. **Docker Verification**: Docker setup is documented but was not run or verified.
-8. **CV Evaluation**: CV skill-gap evaluation was not performed.
-9. **Pooling Bias**: Labels for newly retrieved candidates were added after the first retrieval run, so labeling was influenced by retrieved results (pooling bias).
+1. **Relevance labels are LLM-judged, not human-validated**: All 9,050 labels in `eval/data/labels_extended.jsonl` were generated by `gemini-3.1-flash-lite` without human expert annotation. A 300-pair cross-model audit against `gemini-3.5-flash-lite` measured **72.00% exact agreement** and quadratic weighted **$\kappa = 0.6815$** (below the 0.70 threshold; linear weighted $\kappa = 0.6029$, unweighted $\kappa = 0.5424$).
+2. **Synthetic CV Benchmark Scope**: The 20-CV Phase 2 evaluation (`eval/data/synthetic_cvs.jsonl`) is a regression benchmark validating role routing, canonical taxonomy extraction, zero-skill gating, and bias guards rather than a real-world candidate generalization study.
+3. **Zero-Strict Query Exclusion**: 4 queries (`q23`, `q36`, `q57`, `h23`) have zero score-2 ground-truth items and are excluded from all strict metrics ($N=86$ Combined, $N=57$ Easy, $N=29$ Hard).
+4. **Pooling Cutoff & Pooling Bias**: Candidate pooling was performed up to depth 50 (plus depth 20 for first-stage ablations and depth 10 for live job-dedup runs); unretrieved items in the 35,963-chunk corpus remain unjudged, and labels for newly retrieved candidates were added after initial retrieval runs.
+5. **Historical Dataset Scope**: Postings come from a US-heavy 2023–2024 LinkedIn snapshot.
+6. **Latency Scope**: Reported retrieval latency covers embedding, Qdrant search, and reranking only; it excludes the Gemini synthesis call.
+7. **Docker CPU Execution**: Docker stack verified (build, `/health`, queries, upload limit) on CPU-only; the reranker is slower in the container than the GPU benchmark, and eval numbers are from local GPU runs.
 
 ---
 
@@ -140,9 +179,13 @@ docker compose run --rm backend python knowledge-base/verify_indexing.py
 docker compose up -d
 ```
 
+> **Windows HuggingFace Cache Symlinks**: `docker-compose.yml` mounts `${USERPROFILE}/.cache/huggingface` (or `${HOME}/.cache/huggingface`) read-only into `/root/.cache/huggingface`. On Windows, if `~/.cache/huggingface/hub` is a symlink or junction to another drive, Docker cannot follow host symlinks outside the mounted directory—set `HF_CACHE_DIR` in `.env` to the real target folder (e.g. `HF_CACHE_DIR=D:/path/to/HuggingFace`).
+
 ### 5. Verification Commands
 
-- **Backend tests**: `pytest tests/ -v` (**64 passed**)
+- **Backend lint**: `ruff check careerpilot eval tests knowledge-base`
+- **Fast CI tests (mocked, no model downloads)**: `pytest -m "not slow" -v`
+- **Full local test suite (includes real HuggingFace weight tests)**: `pytest tests/ -v`
 - **Evaluation suite**: `python eval/run.py --stages all --check-determinism` (or `--stages from-cache --check-determinism`)
 - **Frontend checks**: `cd frontend && npx tsc -b --noEmit && npm run lint && npm run build`
 

@@ -408,6 +408,11 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                 </div>
               ) : (
                 <>
+                  <p className="mt-1.5 text-xs text-stone-500 dark:text-stone-400">
+                    Synthetic regression benchmark ({cvCount} profiles):{' '}
+                    <span className="font-mono">mean_skill_precision/recall/f1</span> serves as a canonical
+                    taxonomy extraction sanity check, distinct from real-world candidate generalization.
+                  </p>
                   <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-800/50">
                       <div className="text-[11px] font-medium text-stone-500">Role Hit@5</div>

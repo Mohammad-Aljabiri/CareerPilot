@@ -127,6 +127,7 @@ Measured on `cuda` (`torch.float32`, `max_length=192`, 3 warmup queries, 90 time
 
 - **Status**: `evaluated` (20 synthetic candidate profiles, With BGEReranker (Production Parity))
 - **Runtime Config**: `device=cuda`, `reranker_dtype=torch.float32`, `reranker_max_length=192`
+- **Benchmark Scope**: The 20-CV suite is a synthetic regression benchmark; `mean_skill_precision`/`recall`/`f1` serve as a canonical taxonomy extraction sanity check, distinct from real-world candidate generalization.
 
 | Metric                        | Value     | Details                               |
 | :---------------------------- | --------: | ------------------------------------: |
