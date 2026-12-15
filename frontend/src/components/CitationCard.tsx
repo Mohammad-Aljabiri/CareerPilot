@@ -113,14 +113,14 @@ export const CitationCard: React.FC<CitationCardProps> = ({
       </div>
 
       {/* Excerpt Toggle */}
-      {(citation.content || citation.excerpt) && (
+      {citation.content && (
         <div className="mt-2.5 border-t border-stone-100 pt-2 dark:border-stone-800/80">
           <p
             className={`text-xs leading-relaxed text-stone-600 dark:text-stone-400 ${
               isExpanded ? '' : 'line-clamp-2'
             }`}
           >
-            {citation.content || citation.excerpt}
+            {citation.content}
           </p>
 
           <button

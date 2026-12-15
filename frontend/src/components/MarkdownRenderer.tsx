@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { marked } from 'marked';
+import { marked, type MarkedOptions } from 'marked';
 import DOMPurify from 'dompurify';
 
 interface MarkdownRendererProps {
@@ -26,10 +26,11 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 
     // Transform citations like [1], [2], [1, 2] into interactive HTML tokens
     // We replace them with special data attributes before or after parsing
-    const markedOptions: marked.MarkedOptions = {
+    const markedOptions: MarkedOptions = {
       breaks: true,
       gfm: true,
       renderer,
+      async: false,
     };
 
     const parsed = marked.parse(content, markedOptions) as string;
@@ -83,7 +84,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     if (!rawHtml) return '';
 
     // Regex matches [1], [2], [1, 3], etc., and consumes any awkward space before trailing punctuation
-    return rawHtml.replace(/\s*\[(\d+(?:\s*,\s*\d+)*)\]\s*(?=[,.:;?!]|$)/g, (match, numsStr) => {
+    return rawHtml.replace(/\s*\[(\d+(?:\s*,\s*\d+)*)\]\s*(?=[,.:;?!]|$)/g, (_match, numsStr) => {
       const nums = numsStr.split(',').map((n: string) => n.trim());
       const chipButtons = nums
         .map((num: string) => {

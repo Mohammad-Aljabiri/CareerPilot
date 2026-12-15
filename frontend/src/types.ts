@@ -12,10 +12,17 @@ export interface SourceCitation {
   company_name: string;
   location: string;
   job_posting_url: string;
+  application_url?: string;
   content: string;
   work_type?: string;
   remote_allowed?: boolean;
   experience_level?: string;
+  min_salary?: number | null;
+  max_salary?: number | null;
+  currency?: string | null;
+  pay_period?: string | null;
+  section_type?: string;
+  section_title?: string;
   hybrid_score?: number;
   rerank_score?: number;
 }
@@ -97,19 +104,17 @@ export interface QualityLatencyEntry {
 
 export interface AblationSystemMetric {
   system_name: string;
-  p_at_5: number;
-  recall_at_5: number;
-  mrr: number;
   ndcg_at_10: number;
   p50_latency_ms: number;
   p95_latency_ms: number;
   total_queries?: number;
-  mean_p5_lenient?: number;
-  mean_p5_strict?: number;
-  mean_ndcg_at_5?: number;
-  mean_mrr_strict?: number;
-  mean_recall_at_20_lenient?: number;
-  mean_recall_at_20_strict?: number;
+  strict_queries_evaluated?: number;
+  mean_p5_lenient: number;
+  mean_p5_strict: number;
+  mean_ndcg_at_5: number;
+  mean_mrr_strict: number;
+  mean_recall_at_20_lenient: number;
+  mean_recall_at_20_strict: number;
   unjudged_at_10?: number;
   ci_95?: Record<string, [number, number]>;
   stage_latency?: StageLatency;
@@ -122,21 +127,24 @@ export interface AblationSystemMetric {
 export interface SplitResult {
   split_name: string;
   total_queries: number;
+  strict_queries_evaluated?: number;
   ablation_table: AblationSystemMetric[];
   paired_tests?: Record<string, Record<string, PairedTestResult>>;
 }
 
 export interface RetrievalBenchmark {
   total_queries: number;
-  mean_precision_at_5: number;
-  mean_recall_at_5: number;
-  mean_mrr: number;
+  strict_queries_evaluated?: number;
+  mean_precision_at_5_lenient?: number;
+  mean_precision_at_5_strict?: number;
+  mean_recall_at_20_lenient?: number;
+  mean_recall_at_20_strict?: number;
+  mean_mrr_strict?: number;
   ndcg_at_10?: number;
-  reranker_hit_uplift?: number;
-  status?: string;
 }
 
 export interface CVBenchmark {
+  evaluated?: boolean;
   total_cvs?: number;
   mean_skill_precision?: number;
   mean_skill_recall?: number;

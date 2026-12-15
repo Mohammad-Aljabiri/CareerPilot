@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Award, BarChart3, Clock, Zap, Target, Layers, AlertCircle, ArrowUpRight } from 'lucide-react';
+import { X, Award, BarChart3, Clock, Layers, AlertCircle } from 'lucide-react';
 import type { EvalSummary, AblationSystemMetric, SplitResult } from '../types';
 import { fetchEvalSummary } from '../services/api';
 
@@ -17,20 +17,28 @@ const SYSTEM_LABELS: Record<string, { name: string; tag: string }> = {
 
 export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
   const [data, setData] = useState<EvalSummary | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState(false);
   const [selectedSplit, setSelectedSplit] = useState<'combined' | 'easy' | 'hard'>('combined');
 
   useEffect(() => {
-    if (isOpen && !data) {
-      setLoading(true);
-      fetchEvalSummary()
-        .then((res) => setData(res))
-        .catch((err) => console.error('Failed to load eval summary', err))
-        .finally(() => setLoading(false));
-    }
-  }, [isOpen, data]);
+    if (!isOpen || data || fetchError) return;
+    let cancelled = false;
+    fetchEvalSummary()
+      .then((res) => {
+        if (!cancelled) setData(res);
+      })
+      .catch((err) => {
+        console.error('Failed to load eval summary', err);
+        if (!cancelled) setFetchError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, data, fetchError]);
 
   if (!isOpen) return null;
+
+  const loading = isOpen && !data && !fetchError;
 
   // Split-aware ablation rows
   const activeSplitData: SplitResult | undefined = data?.splits?.[selectedSplit];
@@ -40,7 +48,6 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
     ? data.ablation_table
     : [];
 
-  const totalQueries = activeSplitData?.total_queries ?? data?.total_queries ?? 90;
   const pairedTests = activeSplitData?.paired_tests ?? data?.paired_tests;
   const qualityLatencyTable = data?.quality_latency_table ?? [];
   const rerankerSys = ablationRows.find((r) => r.system_name === 'hybrid_reranker');
@@ -163,11 +170,11 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                             <div className="text-[10px] text-stone-400">{meta.tag}</div>
                           </td>
                           <td className="px-2.5 py-2.5 text-center text-stone-800 dark:text-stone-200">
-                            {((row.mean_p5_lenient ?? row.p_at_5) * 100).toFixed(1)}% /{' '}
-                            {((row.mean_p5_strict ?? 0.5) * 100).toFixed(1)}%
+                            {(row.mean_p5_lenient * 100).toFixed(1)}% /{' '}
+                            {(row.mean_p5_strict * 100).toFixed(1)}%
                           </td>
                           <td className="px-2.5 py-2.5 text-center text-stone-800 dark:text-stone-200">
-                            {(row.mean_ndcg_at_5 ?? 0).toFixed(4)}
+                            {row.mean_ndcg_at_5.toFixed(4)}
                           </td>
                           <td className="px-2.5 py-2.5 text-center font-bold text-emerald-600 dark:text-emerald-400">
                             <div>{row.ndcg_at_10.toFixed(4)}</div>
@@ -178,10 +185,10 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                             )}
                           </td>
                           <td className="px-2.5 py-2.5 text-center text-stone-800 dark:text-stone-200">
-                            {(row.mean_mrr_strict ?? row.mrr).toFixed(4)}
+                            {row.mean_mrr_strict.toFixed(4)}
                           </td>
                           <td className="px-2.5 py-2.5 text-center text-stone-800 dark:text-stone-200">
-                            {((row.mean_recall_at_20_strict ?? row.recall_at_5) * 100).toFixed(1)}%
+                            {(row.mean_recall_at_20_strict * 100).toFixed(1)}%
                           </td>
                           <td className="px-2.5 py-2.5 text-center text-stone-500 font-mono">
                             {((row.unjudged_at_10 ?? 0) * 100).toFixed(1)}%
@@ -364,13 +371,13 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                 </div>
                 <div className="flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10px] font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
                   <AlertCircle className="h-3 w-3" />
-                  <span>Pending Re-evaluation</span>
+                  <span>Not Evaluated</span>
                 </div>
               </div>
 
-              {/* Informative notice on pending re-evaluation */}
+              {/* Informative notice on CV evaluation status */}
               <div className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50/60 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-300">
-                Phase 1 retrieval evaluation has been hardened with 90 queries, blinded pooling, and bootstrap confidence intervals. Phase 2 CV matching evaluation is currently <strong>pending re-evaluation</strong> with grounded candidate pooling. In accordance with benchmark integrity standards, all synthetic or unvalidated metrics have been removed.
+                Phase 1 retrieval evaluation has been rebuilt on the full 35,963-chunk index with LLM-judged labels (not human-validated). Phase 2 CV matching evaluation is <strong>not evaluated</strong> against the full index; no synthetic or unvalidated metrics are reported.
               </div>
 
               {data?.cv_benchmark?.mean_skill_f1 != null && (

@@ -1,10 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import {
-  MessageSquare,
-  FileCheck,
-  BarChart3,
-  Search,
-} from 'lucide-react';
 import { MarketNoticeBanner } from './components/MarketNoticeBanner';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -14,7 +8,7 @@ import { ChatInput } from './components/ChatInput';
 import { CVDropzone } from './components/CVDropzone';
 import { MarketAnalyticsView } from './components/MarketAnalyticsView';
 import { EvalModal } from './components/EvalModal';
-import type { ChatMessage, HealthResponse } from './types';
+import type { ChatMessage, CVMatchReport, HealthResponse } from './types';
 import {
   fetchHealth,
   executeUnifiedQuery,
@@ -118,6 +112,13 @@ export default function App() {
     try {
       const res = await executeUnifiedQuery(content);
 
+      const cvReport =
+        res.intent === 'cv_matching' &&
+        res.data?.candidate_profile &&
+        Array.isArray(res.data?.top_matches)
+          ? (res.data as unknown as CVMatchReport)
+          : undefined;
+
       const botMessage: ChatMessage = {
         id: crypto.randomUUID(),
         role: 'assistant',
@@ -125,6 +126,7 @@ export default function App() {
         timestamp: Date.now(),
         intent: res.intent,
         citations: res.citations,
+        cvReport,
         analyticsData: res.data,
       };
 

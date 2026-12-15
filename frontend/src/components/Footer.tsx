@@ -24,7 +24,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenEval }) => {
               onClick={onOpenEval}
               className="hover:text-stone-700 dark:hover:text-stone-300 underline underline-offset-2"
             >
-              Benchmark Metrics (Step 8)
+              Benchmark Metrics
             </button>
           )}
         </div>

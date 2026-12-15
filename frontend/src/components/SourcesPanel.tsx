@@ -53,7 +53,7 @@ export const SourcesPanel: React.FC<SourcesPanelProps> = ({
       <div className="flex flex-col gap-2.5 max-h-[580px] overflow-y-auto pr-1">
         {citations.map((cite, idx) => (
           <CitationCard
-            key={cite.id || cite.chunk_id || `${cite.job_id}-${idx}`}
+            key={cite.chunk_id || `${cite.job_id}-${idx}`}
             citation={cite}
             index={idx}
             isHighlighted={highlightedCitation === idx + 1}

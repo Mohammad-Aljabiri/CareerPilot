@@ -53,6 +53,10 @@ class TriModalRouter:
         r"\bproportion\s+of\b",
         r"\btotal\s+(?:number\s+of\s+)?postings\b",
         r"\bdistribution\s+of\b",
+        r"\bmost\s+(?:requested|popular|common|in[- ]demand)\b",
+        r"\btop\s+\d*\s*(?:tools|skills|technologies|languages)\b",
+        r"\b(?:compare|comparison)\b",
+        r"\bvs\.?\b",
     ]
 
     # Regex patterns indicating candidate CV submission or profile matching
@@ -83,8 +87,8 @@ class TriModalRouter:
         query_strip = query.strip()
         fname = (file_name or "").lower()
 
-        # Rule 1: Direct document attachment (PDF, DOCX) -> CV_MATCHING
-        if has_file_attachment or fname.endswith((".pdf", ".docx")):
+        # Rule 1: Direct document attachment (PDF, TXT, MD) -> CV_MATCHING
+        if has_file_attachment or fname.endswith((".pdf", ".txt", ".md")):
             logger.info("Routed to CV_MATCHING due to document attachment ('%s')", file_name)
             return RouterDecision(
                 intent=QueryIntent.CV_MATCHING,

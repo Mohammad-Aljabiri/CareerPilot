@@ -115,7 +115,7 @@ export const CVDropzone: React.FC<CVDropzoneProps> = ({
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".pdf,.txt,.docx"
+                    accept=".pdf,.txt,.md"
                     onChange={handleFileChange}
                     className="hidden"
                   />
@@ -126,7 +126,7 @@ export const CVDropzone: React.FC<CVDropzoneProps> = ({
                     Drop your resume here, or <span className="text-accent underline underline-offset-2">browse file</span>
                   </p>
                   <p className="mt-1 text-xs text-stone-400 font-mono">
-                    PDF, DOCX, or TXT • Local parser with Gemini Vision OCR fallback
+                    PDF, TXT, or MD • Local parser with Gemini Vision OCR fallback
                   </p>
                 </div>
               ) : (

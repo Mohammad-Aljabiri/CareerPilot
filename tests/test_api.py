@@ -247,13 +247,16 @@ def test_cv_upload_endpoint_mocked():
 
 
 def test_eval_summary_endpoint():
-    """Verify get_evaluation_summary returns ablation benchmark structure."""
+    """Verify get_evaluation_summary returns ablation benchmark structure from eval/results.json."""
     summary = get_evaluation_summary()
     assert "timestamp" in summary
     assert "retrieval_benchmark" in summary
     assert "cv_benchmark" in summary
     assert "ablation_table" in summary
     assert len(summary["ablation_table"]) >= 4
-    # Verify no legacy PASS/FAIL or artificial status badges
-    assert "status" not in summary.get("cv_benchmark", {})
-    assert summary["cv_benchmark"].get("pending_re_evaluation") is True
+    rb = summary["retrieval_benchmark"]
+    assert "mean_recall_at_5" not in rb
+    assert "mean_recall_at_20_strict" in rb
+    assert "mean_recall_at_20_lenient" in rb
+    assert summary["cv_benchmark"].get("status") == "not_evaluated"
+    assert summary["cv_benchmark"].get("evaluated") is False

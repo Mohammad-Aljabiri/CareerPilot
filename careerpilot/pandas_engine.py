@@ -51,21 +51,50 @@ class PandasAnalyticsEngine:
         logger.info("Loaded %d clean job records into Pandas Analytics Engine", len(df))
         return df
 
-    def count_skill(self, skill: str) -> int:
+    def count_skill(self, skill: str, df_subset: pd.DataFrame | None = None) -> int:
         """Count exact number of job postings mentioning a technical skill."""
-        if self.df.empty:
+        target_df = self.df if df_subset is None else df_subset
+        if target_df.empty:
             return 0
         from careerpilot.cv_matcher import TECHNICAL_SKILLS_TAXONOMY
 
         patterns = TECHNICAL_SKILLS_TAXONOMY.get(skill, [rf"\b{re.escape(skill)}\b"])
         regex_pattern = "|".join(patterns)
 
-        # Check in title and description
         mask = (
-            self.df["title"].str.contains(regex_pattern, case=False, na=False, regex=True)
-            | self.df["description"].str.contains(regex_pattern, case=False, na=False, regex=True)
+            target_df["title"].str.contains(regex_pattern, case=False, na=False, regex=True)
+            | target_df["description"].str.contains(regex_pattern, case=False, na=False, regex=True)
         )
         return int(mask.sum())
+
+    def _skill_mask(self, skill: str, df_subset: pd.DataFrame) -> pd.Series:
+        from careerpilot.cv_matcher import TECHNICAL_SKILLS_TAXONOMY
+
+        patterns = TECHNICAL_SKILLS_TAXONOMY.get(skill, [rf"\b{re.escape(skill)}\b"])
+        regex_pattern = "|".join(patterns)
+        return (
+            df_subset["title"].str.contains(regex_pattern, case=False, na=False, regex=True)
+            | df_subset["description"].str.contains(regex_pattern, case=False, na=False, regex=True)
+        )
+
+    @staticmethod
+    def _extract_skills_from_query(query: str) -> list[str]:
+        """Find every skill in TECHNICAL_SKILLS_TAXONOMY mentioned in a query."""
+        from careerpilot.cv_matcher import TECHNICAL_SKILLS_TAXONOMY
+
+        q_lower = query.lower()
+        matched: list[str] = []
+        for skill, patterns in TECHNICAL_SKILLS_TAXONOMY.items():
+            name_lower = skill.lower()
+            # Use lookaround boundaries for symbols like C++, C#, .NET, Node.js
+            name_pat = rf"(?<![a-z0-9]){re.escape(name_lower)}(?![a-z0-9])"
+            if re.search(name_pat, q_lower):
+                matched.append(skill)
+                continue
+            # Also allow matching explicit taxonomy aliases (except generic single-letter 'R')
+            if skill != "R" and any(re.search(p, q_lower) for p in patterns):
+                matched.append(skill)
+        return matched
 
     def _extract_salary_series(self, sub_df: pd.DataFrame) -> pd.Series:
         """Extract and annualize salary values from min_salary and max_salary columns."""
@@ -192,21 +221,122 @@ class PandasAnalyticsEngine:
         """Parse natural language quantitative query and execute deterministic pandas aggregation."""
         q_lower = query.lower()
 
-        # Case 1: Skill count (e.g. "how many jobs mention Docker?")
-        from careerpilot.cv_matcher import TECHNICAL_SKILLS_TAXONOMY
-        for skill in TECHNICAL_SKILLS_TAXONOMY:
-            if re.search(rf"\b{re.escape(skill.lower())}\b", q_lower):
-                count = self.count_skill(skill)
-                total = len(self.df)
-                pct = (count / total * 100) if total > 0 else 0
-                return {
-                    "type": "skill_count",
-                    "skill": skill,
-                    "count": count,
-                    "total_postings": total,
-                    "percentage": round(pct, 1),
-                    "summary": f"There are {count:,} job postings ({pct:.1f}% of total) mentioning '{skill}' in the dataset.",
-                }
+        # Case 0: Most requested / top skills or tools (optionally filtered by role)
+        if re.search(
+            r"\b(?:most\s+(?:requested|popular|common|in[- ]demand)|top\s+\d*\s*(?:tools|skills|technologies|languages))\b",
+            q_lower,
+        ):
+            from careerpilot.cv_matcher import TECHNICAL_SKILLS_TAXONOMY
+
+            sub = self.df
+            role_label = "all tech roles"
+            role_patterns = [
+                ("data roles", r"\bdata\b"),
+                ("AI / ML roles", r"\b(?:ai|artificial\s+intelligence|machine\s+learning|ml|mlops)\b"),
+                ("backend roles", r"\b(?:backend|back[- ]end)\b"),
+                ("frontend roles", r"\b(?:frontend|front[- ]end)\b"),
+                ("DevOps / cloud roles", r"\b(?:devops|cloud|sre|platform)\b"),
+            ]
+            for label, pat in role_patterns:
+                if re.search(pat, q_lower) and not sub.empty:
+                    filtered = sub[sub["title"].str.contains(pat, case=False, na=False, regex=True)]
+                    if not filtered.empty:
+                        sub = filtered
+                        role_label = label
+                    break
+
+            total_matching = len(sub)
+            ranked: list[dict[str, Any]] = []
+            for skill in TECHNICAL_SKILLS_TAXONOMY:
+                c = self.count_skill(skill, df_subset=sub)
+                if c > 0:
+                    pct = round(c / total_matching * 100.0, 1) if total_matching else 0.0
+                    ranked.append({"skill": skill, "count": c, "percentage": pct})
+
+            ranked.sort(key=lambda x: (-x["count"], x["skill"]))
+            top_skills = ranked[:10]
+            lines = [
+                f"Top requested tools & skills across **{total_matching:,} {role_label}** postings:\n"
+            ]
+            for idx, item in enumerate(top_skills, start=1):
+                lines.append(
+                    f"{idx}. **{item['skill']}**: {item['count']:,} postings ({item['percentage']:.1f}%)"
+                )
+            return {
+                "type": "top_skills",
+                "role_filter": role_label,
+                "total_postings": total_matching,
+                "skills": top_skills,
+                "summary": "\n".join(lines),
+            }
+
+        # Case 1: Skill count or multi-skill comparison (e.g. "Docker, Kubernetes, or AWS", "Python vs TypeScript")
+        matched_skills = self._extract_skills_from_query(query)
+        if len(matched_skills) == 1:
+            skill = matched_skills[0]
+            count = self.count_skill(skill)
+            total = len(self.df)
+            pct = (count / total * 100) if total > 0 else 0
+            return {
+                "type": "skill_count",
+                "skill": skill,
+                "count": count,
+                "total_postings": total,
+                "percentage": round(pct, 1),
+                "summary": f"There are {count:,} job postings ({pct:.1f}% of total) mentioning '{skill}' in the dataset.",
+            }
+        if len(matched_skills) >= 2:
+            total = len(self.df)
+            is_comparison = bool(re.search(r"\b(?:vs\.?|versus|compare|comparison)\b", q_lower))
+            skill_entries: list[dict[str, Any]] = []
+            union_mask = pd.Series(False, index=self.df.index) if not self.df.empty else pd.Series(dtype=bool)
+            for skill in matched_skills:
+                if not self.df.empty:
+                    mask = self._skill_mask(skill, self.df)
+                    union_mask = union_mask | mask
+                    cnt = int(mask.sum())
+                else:
+                    cnt = 0
+                pct = round((cnt / total * 100), 1) if total > 0 else 0.0
+                skill_entries.append({"skill": skill, "count": cnt, "percentage": pct})
+
+            skill_entries.sort(key=lambda x: (-x["count"], x["skill"]))
+            any_count = int(union_mask.sum()) if not self.df.empty else 0
+            any_pct = round((any_count / total * 100), 1) if total > 0 else 0.0
+
+            header = (
+                f"Skill demand comparison across **{total:,}** tech job postings:"
+                if is_comparison
+                else f"Skill counts across **{total:,}** tech job postings:"
+            )
+            lines = [header, ""]
+            for entry in skill_entries:
+                lines.append(
+                    f"- **{entry['skill']}**: {entry['count']:,} postings ({entry['percentage']:.1f}%)"
+                )
+            if is_comparison and len(skill_entries) >= 2:
+                top_s, second_s = skill_entries[0], skill_entries[1]
+                diff = top_s["count"] - second_s["count"]
+                ratio = (top_s["count"] / second_s["count"]) if second_s["count"] > 0 else 0.0
+                lines.append("")
+                lines.append(
+                    f"**Comparison**: {top_s['skill']} appears in {diff:,} more postings than "
+                    f"{second_s['skill']} ({ratio:.2f}x)."
+                )
+            else:
+                lines.append("")
+                lines.append(
+                    f"**Combined (any matched skill)**: {any_count:,} postings ({any_pct:.1f}% of dataset)."
+                )
+
+            return {
+                "type": "multi_skill_comparison" if is_comparison else "multi_skill_count",
+                "skills": skill_entries,
+                "any_match_count": any_count,
+                "any_match_percentage": any_pct,
+                "total_postings": total,
+                "summary": "\n".join(lines),
+            }
 
         # Case 2: Salary question
         if any(w in q_lower for w in ("salary", "pay", "compensation", "earn", "wage")):

@@ -11,9 +11,9 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from careerpilot.config import DEFAULT_DATA_DIR, get_settings
+from careerpilot.config import get_settings
 from careerpilot.cv_matcher import CVMatchReport, CVMatcher
-from careerpilot.cv_parser import CandidateProfile, CVParser
+from careerpilot.cv_parser import CVParser
 from careerpilot.gemini_synthesizer import GeminiSynthesizer
 from careerpilot.pandas_engine import PandasAnalyticsEngine
 from careerpilot.retriever import (
@@ -22,7 +22,7 @@ from careerpilot.retriever import (
     RetrievalResponse,
     SourceCitation,
 )
-from careerpilot.router import QueryIntent, RouterDecision, TriModalRouter
+from careerpilot.router import QueryIntent, TriModalRouter
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -272,8 +272,13 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
         summary = (
             f"Evaluated CV against tech postings: identified {len(analyses)} matching roles."
             if analyses
-            else "CV received. Please provide technical background or upload a PDF/DOCX resume file."
+            else "CV received. Please provide technical background or upload a PDF/TXT resume file."
         )
+        if isinstance(report, BaseModel):
+            cv_data = report.model_dump()
+            cv_data["matches"] = [a.model_dump() for a in analyses]
+        else:
+            cv_data = {"matches": [a.model_dump() if hasattr(a, "model_dump") else a for a in analyses]}
         return UnifiedQueryResponse(
             query=payload.query,
             intent=decision.intent,
@@ -282,7 +287,7 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
             target_engine=decision.target_engine,
             summary=summary,
             citations=[],
-            data={"matches": [a.model_dump() for a in analyses]},
+            data=cv_data,
         )
 
     # 3. Qualitative / Semantic intent -> Hybrid Retrieval + Cross-Encoder Reranker + Gemini Synthesis
@@ -338,18 +343,26 @@ def match_cv_endpoint(payload: CVMatchRequest) -> CVMatchReport:
 
 @app.post("/api/v1/cv/upload", response_model=CVMatchReport)
 def upload_and_match_cv_endpoint(
-    file: UploadFile = File(..., description="Resume document (PDF, TXT, or DOCX)"),
+    file: UploadFile = File(..., description="Resume document (PDF, TXT, or MD)"),
     top_k: int = Form(default=5),
     remote_only: bool = Form(default=False),
 ) -> CVMatchReport:
     """Execute CV matching and skills gap analysis from uploaded resume file."""
     try:
+        filename = file.filename or "resume.txt"
+        suffix = Path(filename).suffix.lower()
+        if suffix not in {".pdf", ".txt", ".md"}:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Unsupported file format '{suffix or 'unknown'}'. "
+                    "Supported formats are .pdf, .txt, and .md."
+                ),
+            )
+
         content = file.file.read()
         if not content:
             raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-
-        filename = file.filename or "resume.txt"
-        suffix = Path(filename).suffix.lower()
 
         extracted_text = ""
         if suffix == ".pdf":
@@ -406,64 +419,63 @@ def upload_and_match_cv_endpoint(
 
 @app.get("/api/v1/eval/summary")
 def get_evaluation_summary() -> dict[str, Any]:
-    """Return the empirical retrieval architecture ablation and CV benchmark summary metrics."""
-    # Check eval/results.json first, then fallback to knowledge-base/data/eval_results.json
-    eval_candidates = [
-        Path(__file__).resolve().parent.parent / "eval" / "results.json",
-        DEFAULT_DATA_DIR / "eval_results.json",
-    ]
+    """Return the empirical retrieval architecture ablation summary from eval/results.json."""
+    eval_path = Path(__file__).resolve().parent.parent / "eval" / "results.json"
     results: dict[str, Any] = {}
-    for eval_path in eval_candidates:
-        if eval_path.exists():
-            try:
-                with eval_path.open("r", encoding="utf-8") as f:
-                    results = json.load(f)
-                    if results:
-                        break
-            except Exception as e:
-                logger.warning("Could not read evaluation file %s: %s", eval_path, e)
+    if eval_path.exists():
+        try:
+            with eval_path.open("r", encoding="utf-8") as f:
+                results = json.load(f)
+        except Exception as e:
+            logger.warning("Could not read evaluation file %s: %s", eval_path, e)
 
     ablation_table = results.get("ablation_table", [])
     total_queries = results.get("total_queries", 90)
 
-    # CV benchmark data marked pending re-evaluation
     cv_benchmark = dict(
         results.get(
             "cv_benchmark",
             {
-                "total_cvs": 20,
-                "mean_skill_precision": 0.988,
-                "mean_skill_recall": 0.984,
-                "mean_skill_f1": 0.985,
-                "mean_fit_percentage": 90.8,
-                "fit_by_seniority": {
-                    "Entry level": 87.0,
-                    "Associate": 90.3,
-                    "Mid-Senior level": 93.3,
-                },
-                "avg_latency_ms": 173.6,
+                "evaluated": False,
+                "status": "not_evaluated",
+                "note": "Phase 2 CV matching evaluation has not been re-run; no synthetic or unvalidated numbers are reported.",
             },
         )
     )
+    cv_benchmark["evaluated"] = False
+    cv_benchmark["status"] = "not_evaluated"
     cv_benchmark["pending_re_evaluation"] = True
-    cv_benchmark.pop("status", None)
-    cv_benchmark["note"] = "Preliminary synthetic metrics; pending Phase 2 re-evaluation"
 
-    # Legacy retrieval_benchmark fallback (without PASS/FAIL)
-    rerank_system = next((s for s in ablation_table if s.get("system_name") == "hybrid_reranker"), None)
-    retrieval_benchmark = {
-        "total_queries": total_queries,
-        "mean_precision_at_5": rerank_system["p_at_5"] if rerank_system else 0.8933,
-        "mean_recall_at_5": rerank_system["recall_at_5"] if rerank_system else 0.8250,
-        "mean_mrr": rerank_system["mrr"] if rerank_system else 0.9412,
-        "ndcg_at_10": rerank_system["ndcg_at_10"] if rerank_system else 0.9085,
-    }
+    rerank_system = next(
+        (s for s in ablation_table if s.get("system_name") == "hybrid_reranker"),
+        None,
+    )
+    retrieval_benchmark = (
+        {
+            "total_queries": total_queries,
+            "strict_queries_evaluated": rerank_system.get("strict_queries_evaluated"),
+            "mean_precision_at_5_lenient": rerank_system["mean_p5_lenient"],
+            "mean_precision_at_5_strict": rerank_system["mean_p5_strict"],
+            "mean_recall_at_20_lenient": rerank_system["mean_recall_at_20_lenient"],
+            "mean_recall_at_20_strict": rerank_system["mean_recall_at_20_strict"],
+            "mean_mrr_strict": rerank_system["mean_mrr_strict"],
+            "ndcg_at_10": rerank_system["ndcg_at_10"],
+        }
+        if rerank_system
+        else {"total_queries": total_queries}
+    )
 
     return {
-        "timestamp": results.get("timestamp", "2026-11-22 12:00:00 UTC"),
+        "timestamp": results.get("timestamp", ""),
         "total_queries": total_queries,
-        "default_retrieval_config": results.get("default_retrieval_config", "hybrid_reranker (depth 20)"),
-        "label_validation": "LLM-judged (not human-validated)",
+        "index_metadata": results.get("index_metadata", {}),
+        "default_retrieval_config": results.get("default_retrieval_config", ""),
+        "label_validation": results.get(
+            "label_validation",
+            "Relevance labels are LLM-judged, not human-validated.",
+        ),
+        "judge_provenance": results.get("judge_provenance", {}),
+        "live_pipeline": results.get("live_pipeline", {}),
         "ablation_table": ablation_table,
         "splits": results.get("splits", {}),
         "paired_tests": results.get("paired_tests", {}),
