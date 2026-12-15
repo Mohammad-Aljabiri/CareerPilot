@@ -4,12 +4,46 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 from pathlib import Path
 from typing import Any, BinaryIO
 
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
+
+_EDUCATION_CASE_INSENSITIVE_PATTERNS = (
+    r"\b(?:b\.s\.?c?|b\.a\.|m\.s\.?c?|m\.a\.|m\.b\.a\.|ph\.?d\.?|b\.?tech|m\.?tech|mba)(?=\W|$)",
+    r"\bbachelor(?:'?s)?\b",
+    r"\bmaster(?:'?s\b|\s+(?:of|in|degree|from)\b)",
+    r"\bdoctorate\b",
+    r"\b(?:university|college|institute\s+of\s+technology|gpa)\b",
+)
+_EDUCATION_CASE_SENSITIVE_PATTERNS = (
+    r"\b(?:BS|BSc|MS|MSc|BA|MA)\b(?=\s+(?:in|of)\b|[,\s\-–|()]|$)",
+)
+_EDUCATION_REGEX_CI = re.compile("|".join(_EDUCATION_CASE_INSENSITIVE_PATTERNS), re.IGNORECASE)
+_EDUCATION_REGEX_CS = re.compile("|".join(_EDUCATION_CASE_SENSITIVE_PATTERNS))
+
+
+def extract_education(text: str) -> list[str]:
+    """Extract degree, institution, and GPA lines from resume text."""
+    if not text or not text.strip():
+        return []
+
+    results: list[str] = []
+    seen: set[str] = set()
+    for raw_line in text.splitlines():
+        line = re.sub(r"^\s*(?:[-•*▪◦‣]|\d+\.)\s+", "", raw_line).strip()
+        line = re.sub(r"^education\s*[:\-–|]\s*", "", line, flags=re.IGNORECASE).strip()
+        if not line:
+            continue
+        if _EDUCATION_REGEX_CI.search(line) or _EDUCATION_REGEX_CS.search(line):
+            norm_key = line.lower()
+            if norm_key not in seen:
+                seen.add(norm_key)
+                results.append(line)
+    return results
 
 
 class CandidateProfile(BaseModel):
@@ -40,6 +74,11 @@ class CandidateProfile(BaseModel):
 
 class CVParser:
     """Extracts text from candidate CVs via PDF reader, plain text, or multimodal vision models."""
+
+    @staticmethod
+    def extract_education(text: str) -> list[str]:
+        """Extract degree, institution, and GPA lines from resume text."""
+        return extract_education(text)
 
     @staticmethod
     def extract_text_from_pdf(pdf_source: str | Path | bytes | BinaryIO) -> str:

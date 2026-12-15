@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import logging
+import math
 import re
 from collections import Counter
 from pathlib import Path
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, ClassVar
 
+import httpx
 from pydantic import BaseModel, Field
-from qdrant_client import models
+from qdrant_client.http.exceptions import ApiException, ResponseHandlingException
 
 from careerpilot.cv_parser import CandidateProfile, CVParser
 from careerpilot.embeddings import BGEM3Embedder
+from careerpilot.reranker import BGEReranker
+from careerpilot.retriever import RetrievalFilter, build_qdrant_filter
 from careerpilot.vector_store import CareerPilotVectorStore
 
 logger = logging.getLogger(__name__)
@@ -121,6 +125,10 @@ class SkillGapAnalysis(BaseModel):
     remote_allowed: bool = False
     experience_level: str | None = None
     match_score: float = Field(description="Retrieval relevance score (RRF)")
+    rerank_score: float | None = Field(
+        default=None,
+        description="Optional cross-encoder rerank logit score",
+    )
     fit_percentage: float = Field(description="Percentage of required skills candidate meets (0-100)")
     matched_skills: list[str] = Field(default_factory=list)
     missing_skills: list[str] = Field(default_factory=list)
@@ -142,15 +150,25 @@ class CVMatchReport(BaseModel):
 
 
 class CVMatcher:
-    """Matches candidate CVs against Qdrant job requirement chunks and performs gap analysis."""
+    """Matches candidate CVs against Qdrant job chunks and performs skill gap analysis."""
+
+    _SECTION_PRIORITY: ClassVar[dict[str, int]] = {
+        "requirements": 0,
+        "responsibilities": 1,
+        "general": 2,
+        "about": 3,
+        "benefits": 4,
+    }
 
     def __init__(
         self,
         vector_store: CareerPilotVectorStore,
         embedder: BGEM3Embedder,
+        reranker: BGEReranker | None = None,
     ) -> None:
         self.vector_store = vector_store
         self.embedder = embedder
+        self.reranker = reranker
 
     def build_candidate_profile(
         self,
@@ -230,6 +248,8 @@ class CVMatcher:
             if stem_clean:
                 candidate_name = stem_clean
 
+        education = CVParser.extract_education(text)
+
         return CandidateProfile(
             candidate_name=candidate_name,
             summary=summary,
@@ -237,9 +257,77 @@ class CVMatcher:
             tools_and_frameworks=tools_and_cloud,
             years_of_experience=years,
             experience_level=level,
+            education=education,
             target_roles=target_roles,
             raw_text=text,
         )
+
+    @staticmethod
+    def build_match_query(profile: CandidateProfile) -> str:
+        """Build an unbiased semantic query from detected roles, skills, and resume excerpt."""
+        parts: list[str] = []
+        if profile.target_roles:
+            parts.append(f"Role: {', '.join(profile.target_roles)}")
+
+        all_skills = sorted(set(profile.technical_skills + profile.tools_and_frameworks))
+        if all_skills:
+            parts.append(f"Skills: {', '.join(all_skills)}")
+
+        if profile.experience_level:
+            parts.append(f"Experience: {profile.experience_level}")
+
+        cleaned_raw = re.sub(r"---\s*Page\s+\d+\s*---", " ", profile.raw_text or "")
+        cleaned_raw = re.sub(r"\s+", " ", cleaned_raw).strip()
+        if cleaned_raw:
+            excerpt = cleaned_raw[:600].strip()
+            parts.append(f"Resume Excerpt: {excerpt}")
+
+        return "\n".join(parts) if parts else profile.summary
+
+    def _fetch_job_chunks(self, job_ids: list[str]) -> dict[str, list[dict[str, Any]]]:
+        """Look up all indexed chunks for matched job_ids via Qdrant payload scroll."""
+        getter = getattr(self.vector_store, "get_chunks_by_job_ids", None)
+        if not callable(getter):
+            return {}
+        try:
+            res = getter(job_ids)
+        except (
+            ApiException,
+            ResponseHandlingException,
+            httpx.HTTPError,
+            OSError,
+            RuntimeError,
+            ValueError,
+            TypeError,
+        ) as exc:
+            logger.debug("Qdrant payload chunk lookup failed: %s", exc)
+            return {}
+        return res if isinstance(res, dict) else {}
+
+    @staticmethod
+    def _merge_job_chunks(
+        retrieved_chunks: list[dict[str, Any]],
+        looked_up_chunks: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Deduplicate and merge retrieved chunks with full payload chunks for a job."""
+        merged: list[dict[str, Any]] = []
+        seen_keys: set[tuple[str, str]] = set()
+        for chunk in [*looked_up_chunks, *retrieved_chunks]:
+            cid = str(chunk.get("chunk_id") or "")
+            content = str(chunk.get("content") or chunk.get("text") or "").strip()
+            key = (cid, content[:100])
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            merged.append(chunk)
+        merged.sort(key=lambda c: int(c.get("chunk_index", 0) or 0))
+        return merged
+
+    @staticmethod
+    def _sigmoid_pct(score: float) -> float:
+        """Convert an unbounded reranker logit into a 0-100 percentage score."""
+        clamped = max(-50.0, min(50.0, float(score)))
+        return 100.0 / (1.0 + math.exp(-clamped))
 
     def match_cv(
         self,
@@ -247,67 +335,142 @@ class CVMatcher:
         filename: str | None = None,
         top_k: int = 10,
         remote_only: bool = False,
-        section_filter: str | None = "requirements",
+        section_filter: str | None = None,
+        location: str | None = None,
+        remote_allowed: bool | None = None,
+        experience_level: str | None = None,
     ) -> CVMatchReport:
         """Run end-to-end CV matching and gap analysis against Qdrant collection."""
         profile = self.build_candidate_profile(cv_source, filename=filename)
         all_candidate_skills = set(profile.technical_skills + profile.tools_and_frameworks)
 
-        # Construct search query string emphasizing candidate skills and target roles
-        skills_str = ", ".join(all_candidate_skills)
-        roles_str = " ".join(profile.target_roles) if profile.target_roles else "Software Engineer AI"
-        query_text = f"Role: {roles_str}\nSkills: {skills_str}\nExperience: {profile.experience_level}"
-
+        query_text = self.build_match_query(profile)
         q_dense, q_sparse = self.embedder.embed_query(query_text)
 
-        # Build optional filters
-        filter_must = []
-        if remote_only:
-            filter_must.append(
-                models.FieldCondition(key="remote_allowed", match=models.MatchValue(value=True))
+        effective_remote = True if remote_only else remote_allowed
+        filter_conditions = build_qdrant_filter(
+            RetrievalFilter(
+                location=location,
+                remote_allowed=effective_remote,
+                experience_level=experience_level,
+                section_type=section_filter,
             )
-        if section_filter:
-            filter_must.append(
-                models.FieldCondition(key="section_type", match=models.MatchValue(value=section_filter))
-            )
+        )
 
-        filter_conditions = models.Filter(must=filter_must) if filter_must else None
-
-        # Fetch candidate matches from Qdrant
+        # Over-fetch across sections so job_id deduplication retains >= top_k distinct jobs
+        prefetch_limit = max(top_k * 8, 50) if section_filter is None else max(top_k * 5, 30)
         results = self.vector_store.search_hybrid(
             dense_query=q_dense,
             sparse_query=q_sparse,
-            limit=top_k * 3,  # Fetch extra to aggregate across chunks
+            limit=prefetch_limit,
             filter_conditions=filter_conditions,
         )
 
-        # Aggregate points by job_id to avoid redundant chunk matches from the same job
-        seen_jobs: dict[str, Any] = {}
+        # Deduplicate by job_id while keeping all retrieved chunks per job
+        candidate_pool_limit = max(top_k * 3, 20)
+        job_entries: dict[str, dict[str, Any]] = {}
         for pt in results:
-            jid = pt.payload.get("job_id")
+            payload = dict(pt.payload or {})
+            jid = payload.get("job_id")
             if not jid:
                 continue
-            if jid not in seen_jobs:
-                seen_jobs[jid] = pt
-            if len(seen_jobs) >= top_k:
-                break
+            jid_str = str(jid)
+            pt_score = float(pt.score) if pt.score is not None else 0.0
+            if jid_str not in job_entries:
+                if len(job_entries) >= candidate_pool_limit:
+                    continue
+                job_entries[jid_str] = {
+                    "rep_payload": payload,
+                    "best_score": pt_score,
+                    "retrieved_chunks": [payload],
+                }
+            else:
+                job_entries[jid_str]["retrieved_chunks"].append(payload)
+                if pt_score > job_entries[jid_str]["best_score"]:
+                    job_entries[jid_str]["best_score"] = pt_score
+                    job_entries[jid_str]["rep_payload"] = payload
 
-        # Perform skill gap analysis per job
-        top_matches: list[SkillGapAnalysis] = []
-        all_missing_skills: list[str] = []
+        if not job_entries:
+            return CVMatchReport(
+                candidate_profile=profile,
+                total_jobs_evaluated=0,
+                top_matches=[],
+                common_missing_skills=[],
+            )
 
-        for pt in seen_jobs.values():
-            p = pt.payload
-            job_text = p.get("content", "") + " " + p.get("title", "")
-            job_skills = set(extract_skills(job_text))
+        # Aggregate all chunks per matched job_id from Qdrant payloads
+        looked_up_by_job = self._fetch_job_chunks(list(job_entries.keys()))
+        for jid_str, entry in job_entries.items():
+            merged_chunks = self._merge_job_chunks(
+                retrieved_chunks=entry["retrieved_chunks"],
+                looked_up_chunks=looked_up_by_job.get(jid_str, []),
+            )
+            entry["all_chunks"] = merged_chunks
+
+            chunk_texts = [
+                str(c.get("content") or c.get("text") or "").strip()
+                for c in merged_chunks
+                if (c.get("content") or c.get("text"))
+            ]
+            entry["aggregated_content"] = " ".join(chunk_texts).strip()
+
+            rep_chunk_id = str(entry["rep_payload"].get("chunk_id") or "")
+            prioritized_chunks = sorted(
+                merged_chunks,
+                key=lambda c: (
+                    self._SECTION_PRIORITY.get(str(c.get("section_type", "general")).lower(), 2),
+                    0 if str(c.get("chunk_id") or "") == rep_chunk_id else 1,
+                    int(c.get("chunk_index", 0) or 0),
+                ),
+            )
+            prioritized_texts = [
+                str(c.get("content") or c.get("text") or "").strip()
+                for c in prioritized_chunks
+                if (c.get("content") or c.get("text"))
+            ]
+            entry["rerank_content"] = " ".join(prioritized_texts).strip()
+            entry["lead_chunk"] = prioritized_chunks[0] if prioritized_chunks else entry["rep_payload"]
+
+        # Optional Stage-2 reranking against the candidate profile query
+        rerank_scores: dict[str, float] = {}
+        if self.reranker is not None:
+            rerank_inputs: list[dict[str, Any]] = []
+            for jid_str, entry in job_entries.items():
+                rep = dict(entry["rep_payload"])
+                lead = entry["lead_chunk"]
+                rep["job_id"] = jid_str
+                rep["hybrid_score"] = entry["best_score"]
+                rep["section_type"] = lead.get("section_type", rep.get("section_type", "general"))
+                rep["section_title"] = lead.get("section_title", "")
+                if entry["rerank_content"]:
+                    rep["content"] = entry["rerank_content"]
+                rerank_inputs.append(rep)
+
+            reranked = self.reranker.rerank(
+                query=query_text,
+                candidate_chunks=rerank_inputs,
+                top_k=len(rerank_inputs),
+                max_chunks_per_job=1,
+            )
+            for item in reranked:
+                item_jid = item.get("job_id")
+                if item_jid is not None and "rerank_score" in item and item["rerank_score"] is not None:
+                    rerank_scores[str(item_jid)] = float(item["rerank_score"])
+
+        # Perform skill gap analysis per job using aggregated text across all sections
+        scored_matches: list[tuple[tuple[Any, ...], SkillGapAnalysis]] = []
+
+        for jid_str, entry in job_entries.items():
+            p = entry["rep_payload"]
+            title = str(p.get("title", "") or "")
+            full_job_text = f"{title} {entry['aggregated_content']}".strip()
+            job_skills = set(extract_skills(full_job_text))
 
             matched = sorted(all_candidate_skills.intersection(job_skills))
             missing = sorted(job_skills.difference(all_candidate_skills))
-            all_missing_skills.extend(missing)
 
-            fit_pct = (
-                (len(matched) / len(job_skills) * 100) if job_skills else 100.0
-            )
+            # Never assign 100.0% fit to jobs with zero extracted taxonomy skills
+            fit_pct = (len(matched) / len(job_skills) * 100.0) if job_skills else 0.0
 
             # Generate actionable recommendations
             recs = []
@@ -316,39 +479,77 @@ class CVMatcher:
                 recs.append(
                     f"Bridge the technical gap by acquiring experience in: {', '.join(high_priority_missing)}."
                 )
-            if profile.years_of_experience and p.get("experience_level") == "Mid-Senior level" and profile.years_of_experience < 3:
-                recs.append("Highlight high-impact projects or leadership to qualify for Mid-Senior seniority.")
+            if (
+                profile.years_of_experience
+                and p.get("experience_level") == "Mid-Senior level"
+                and profile.years_of_experience < 3
+            ):
+                recs.append(
+                    "Highlight high-impact projects or leadership to qualify for Mid-Senior seniority."
+                )
             if not recs:
-                recs.append("Strong technical alignment. Tailor your resume to highlight matching deliverables.")
+                if job_skills:
+                    recs.append(
+                        "Strong technical alignment. Tailor your resume to highlight matching deliverables."
+                    )
+                else:
+                    recs.append(
+                        "No canonical technical skills detected in posting; review full description for domain qualifications."
+                    )
 
+            rerank_score = rerank_scores.get(jid_str)
+            snippet_source = entry["rerank_content"] or p.get("content") or ""
             analysis = SkillGapAnalysis(
-                job_id=str(p.get("job_id")),
-                title=p.get("title", ""),
+                job_id=jid_str,
+                title=title,
                 company_name=p.get("company_name", ""),
                 location=p.get("location", ""),
                 job_posting_url=p.get("job_posting_url", ""),
                 work_type=p.get("work_type"),
                 remote_allowed=bool(p.get("remote_allowed", False)),
                 experience_level=p.get("experience_level"),
-                match_score=float(pt.score),
+                match_score=float(entry["best_score"]),
+                rerank_score=rerank_score,
                 fit_percentage=round(fit_pct, 1),
                 matched_skills=matched,
                 missing_skills=missing,
                 required_skills=sorted(job_skills),
-                section_snippet=(p.get("content") or "")[:200],
+                section_snippet=snippet_source[:200],
                 recommendations=recs,
             )
-            top_matches.append(analysis)
 
-        # Sort by combination of retrieval score and fit percentage
-        top_matches.sort(key=lambda m: (m.fit_percentage, m.match_score), reverse=True)
+            has_verified_match = 1 if matched else 0
+            if rerank_score is not None:
+                blended = 0.6 * fit_pct + 0.4 * self._sigmoid_pct(rerank_score)
+                sort_key: tuple[Any, ...] = (
+                    has_verified_match,
+                    blended,
+                    fit_pct,
+                    rerank_score,
+                    float(entry["best_score"]),
+                )
+            else:
+                sort_key = (
+                    has_verified_match,
+                    fit_pct,
+                    float(entry["best_score"]),
+                )
 
-        # Calculate common missing skills across matches
+            scored_matches.append((sort_key, analysis))
+
+        scored_matches.sort(key=lambda item: item[0], reverse=True)
+        evaluated_matches = [item[1] for item in scored_matches]
+        top_matches = evaluated_matches[:top_k]
+
+        # Calculate common missing skills across returned top matches
+        all_missing_skills: list[str] = []
+        for m in top_matches:
+            all_missing_skills.extend(m.missing_skills)
         missing_counts = Counter(all_missing_skills).most_common(5)
 
         return CVMatchReport(
             candidate_profile=profile,
-            total_jobs_evaluated=len(top_matches),
+            total_jobs_evaluated=len(evaluated_matches),
             top_matches=top_matches,
             common_missing_skills=missing_counts,
         )

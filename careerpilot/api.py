@@ -96,6 +96,7 @@ def get_cv_matcher() -> CVMatcher:
                 _cv_matcher = CVMatcher(
                     vector_store=retriever.vector_store,
                     embedder=retriever.embedder,
+                    reranker=retriever.reranker,
                 )
     return _cv_matcher
 
@@ -279,7 +280,7 @@ class CVMatchRequest(BaseModel):
     text: str = Field(..., description="Resume text or skills summary", min_length=10)
     top_k: int = Field(default=5, ge=1, le=20, description="Max job matches")
     remote_only: bool = Field(default=False, description="Filter for remote roles")
-    section_filter: str | None = Field(default="requirements", description="Target section filter")
+    section_filter: str | None = Field(default=None, description="Optional target section filter")
 
 
 # ---------------------------------------------------------
@@ -370,7 +371,13 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
     # 2. CV matching intent -> CV Matcher Pipeline
     if decision.intent == QueryIntent.CV_MATCHING:
         matcher = get_cv_matcher()
-        report = matcher.match_cv(cv_source=payload.query, top_k=payload.top_k)
+        report = matcher.match_cv(
+            cv_source=payload.query,
+            top_k=payload.top_k,
+            location=payload.location,
+            remote_allowed=payload.remote_allowed,
+            experience_level=payload.experience_level,
+        )
         analyses = report.top_matches
         summary = (
             f"Evaluated CV against tech postings: identified {len(analyses)} matching roles."

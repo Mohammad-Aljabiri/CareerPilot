@@ -218,3 +218,48 @@ def test_search_hybrid_prefetch_and_weights_alignment():
     )
     eq_kwargs = mock_client.query_points.call_args.kwargs
     assert eq_kwargs["query"] == models.FusionQuery(fusion=models.Fusion.RRF)
+
+
+def test_get_chunks_by_job_ids_paginates_scroll(
+    embedder: BGEM3Embedder, memory_vector_store: CareerPilotVectorStore
+):
+    """Verify get_chunks_by_job_ids follows next_page_offset across multiple scroll pages."""
+    chunks = [
+        {
+            "chunk_id": f"jobA_{i}",
+            "job_id": "jobA",
+            "title": "Engineer A",
+            "chunk_index": i,
+            "total_chunks_in_job": 3,
+            "content": f"Job A chunk {i} Python",
+        }
+        for i in range(3)
+    ] + [
+        {
+            "chunk_id": f"jobB_{i}",
+            "job_id": "jobB",
+            "title": "Engineer B",
+            "chunk_index": i,
+            "total_chunks_in_job": 2,
+            "content": f"Job B chunk {i} Docker",
+        }
+        for i in range(2)
+    ]
+    dense_vecs, sparse_list = embedder.embed_texts([c["content"] for c in chunks])
+    memory_vector_store.upsert_chunks(chunks, dense_vecs, sparse_list)
+
+    real_scroll = memory_vector_store.client.scroll
+    scroll_offsets: list[object] = []
+
+    def spy_scroll(*args, **kwargs):
+        scroll_offsets.append(kwargs.get("offset"))
+        return real_scroll(*args, **kwargs)
+
+    memory_vector_store.client.scroll = spy_scroll
+    result = memory_vector_store.get_chunks_by_job_ids(["jobA", "jobB"], limit=2)
+
+    assert len(scroll_offsets) >= 3
+    assert scroll_offsets[0] is None
+    assert any(off is not None for off in scroll_offsets[1:])
+    assert [c["chunk_id"] for c in result["jobA"]] == ["jobA_0", "jobA_1", "jobA_2"]
+    assert [c["chunk_id"] for c in result["jobB"]] == ["jobB_0", "jobB_1"]

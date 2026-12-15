@@ -118,6 +118,51 @@ class CareerPilotVectorStore:
 
         return job_ids
 
+    def get_chunks_by_job_ids(
+        self,
+        job_ids: list[str],
+        collection_name: str | None = None,
+        limit: int = 256,
+    ) -> dict[str, list[dict[str, Any]]]:
+        """Fetch all indexed chunk payloads belonging to the specified job_ids."""
+        unique_ids = sorted({str(jid) for jid in job_ids if jid})
+        if not unique_ids:
+            return {}
+
+        target = collection_name or self.collection_name
+        chunks_by_job: dict[str, list[dict[str, Any]]] = {jid: [] for jid in unique_ids}
+        scroll_filter = models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="job_id",
+                    match=models.MatchAny(any=unique_ids),
+                )
+            ]
+        )
+
+        offset = None
+        while True:
+            records, next_offset = self.client.scroll(
+                collection_name=target,
+                scroll_filter=scroll_filter,
+                limit=limit,
+                with_payload=True,
+                with_vectors=False,
+                offset=offset,
+            )
+            for rec in records:
+                payload = dict(rec.payload or {})
+                jid = str(payload.get("job_id", ""))
+                if jid in chunks_by_job:
+                    chunks_by_job[jid].append(payload)
+            if next_offset is None:
+                break
+            offset = next_offset
+
+        for chunks in chunks_by_job.values():
+            chunks.sort(key=lambda c: int(c.get("chunk_index", 0) or 0))
+        return chunks_by_job
+
     def close(self) -> None:
         """Safely close QdrantClient connection if available."""
         if hasattr(self, "client") and self.client is not None:

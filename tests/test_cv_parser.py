@@ -89,3 +89,35 @@ def test_cv_parser_extract_text_from_valid_pdf():
 
     text = CVParser.extract_text_from_pdf(stream.getvalue())
     assert isinstance(text, str)
+
+
+def test_cv_parser_extract_education_patterns():
+    """Verify education extraction detects degrees, institutions, and GPA lines cleanly."""
+    resume_text = (
+        "Alex Rivera\n"
+        "Summary: Experienced Scrum Master with 500 ms latency optimization experience.\n"
+        "Education:\n"
+        "- B.S. in Computer Science, University of California, Berkeley\n"
+        "- M.Sc. in Machine Learning, Stanford University, GPA: 3.92/4.0\n"
+        "- Ph.D. in Artificial Intelligence\n"
+        "Bachelor of Arts in Economics, Boston College\n"
+        "Master of Business Administration (MBA)\n"
+    )
+    education = CVParser.extract_education(resume_text)
+    assert len(education) == 5
+    assert "B.S. in Computer Science, University of California, Berkeley" in education
+    assert "M.Sc. in Machine Learning, Stanford University, GPA: 3.92/4.0" in education
+    assert "Ph.D. in Artificial Intelligence" in education
+    assert "Bachelor of Arts in Economics, Boston College" in education
+    assert "Master of Business Administration (MBA)" in education
+    assert not any("Scrum Master" in item or "500 ms" in item for item in education)
+
+
+def test_cv_parser_extract_education_empty():
+    """Verify education extraction returns empty list when no education patterns exist."""
+    resume_text = (
+        "Jane Doe - Senior DevOps Engineer\n"
+        "Skills: Docker, Kubernetes, AWS, Terraform\n"
+        "5 years of experience running production clusters.\n"
+    )
+    assert CVParser.extract_education(resume_text) == []

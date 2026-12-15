@@ -358,3 +358,46 @@ def test_health_check_exposes_qdrant_counts_and_fallback(monkeypatch):
     assert fallback_health["status"] == "healthy"
     assert fallback_health["indexed_chunks"] is None
     assert isinstance(fallback_health["indexed_jobs"], int)
+
+
+def test_api_query_cv_route_forwards_filters():
+    """Verify /api/v1/query forwards location, remote_allowed, and experience_level to CVMatcher."""
+    req = UnifiedQueryRequest(
+        query="here is my resume: Python engineer with FastAPI and Docker",
+        location="San Francisco",
+        remote_allowed=True,
+        experience_level="Mid-Senior level",
+        top_k=7,
+    )
+    with patch("careerpilot.api.get_cv_matcher") as mock_get_matcher:
+        mock_matcher = MagicMock()
+        mock_matcher.match_cv.return_value = MagicMock(top_matches=[])
+        mock_get_matcher.return_value = mock_matcher
+
+        res = route_and_execute_query(req)
+        assert res.intent == QueryIntent.CV_MATCHING
+        mock_matcher.match_cv.assert_called_once_with(
+            cv_source=req.query,
+            top_k=7,
+            location="San Francisco",
+            remote_allowed=True,
+            experience_level="Mid-Senior level",
+        )
+
+
+def test_cv_match_request_defaults_and_reranker_wiring():
+    """Verify CVMatchRequest does not restrict section_filter and get_cv_matcher wires reranker."""
+    import careerpilot.api as api_mod
+
+    req = CVMatchRequest(text="Experienced backend developer with Python and SQL")
+    assert req.section_filter is None
+
+    mock_retriever = MagicMock()
+    with (
+        patch.object(api_mod, "_cv_matcher", None),
+        patch("careerpilot.api.get_retriever", return_value=mock_retriever),
+    ):
+        matcher = api_mod.get_cv_matcher()
+        assert matcher.vector_store is mock_retriever.vector_store
+        assert matcher.embedder is mock_retriever.embedder
+        assert matcher.reranker is mock_retriever.reranker
