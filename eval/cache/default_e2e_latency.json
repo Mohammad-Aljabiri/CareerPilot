@@ -1,740 +1,743 @@
 {
-  "configuration": "Production App Default (FP32, max_len=192, depth=15, top_k=5)",
+  "configuration": "Production App Default (FP32, max_len=192, prefetch=15, top_k=5, max_chunks_per_job=1)",
   "total_queries": 90,
-  "mean_latency_ms": 1186.2,
-  "p50_latency_ms": 1168.5,
-  "p95_latency_ms": 1292.3,
+  "mean_latency_ms": 1138.63,
+  "p50_latency_ms": 1144.03,
+  "p95_latency_ms": 1176.35,
+  "min_latency_ms": 1040.51,
+  "max_latency_ms": 1184.56,
   "stage_latency": {
-    "encoding_ms": 89.6,
-    "search_ms": 440.1,
-    "rerank_ms": 656.6,
-    "total_ms": 1186.2
+    "encoding_ms": 86.04,
+    "search_ms": 416.37,
+    "rerank_ms": 636.1,
+    "total_ms": 1138.63
   },
   "reranker_device": "cuda",
   "reranker_dtype": "torch.float32",
   "reranker_max_length": 192,
   "prefetch_limit": 15,
+  "max_chunks_per_job": 1,
   "top_k": 5,
   "raw_timings": [
     {
       "query_id": "q01",
       "query": "Senior Machine Learning Engineer PyTorch LLM fine-tuning and distributed training",
-      "encoding_ms": 92.96,
-      "search_ms": 410.82,
-      "rerank_ms": 633.63,
-      "total_ms": 1137.41
+      "encoding_ms": 92.99,
+      "search_ms": 434.89,
+      "rerank_ms": 634.72,
+      "total_ms": 1162.71
     },
     {
       "query_id": "q02",
       "query": "Junior Computer Vision Engineer OpenCV PyTorch object detection",
-      "encoding_ms": 51.69,
-      "search_ms": 444.51,
-      "rerank_ms": 633.92,
-      "total_ms": 1130.12
+      "encoding_ms": 48.81,
+      "search_ms": 390.44,
+      "rerank_ms": 633.47,
+      "total_ms": 1072.88
     },
     {
       "query_id": "q03",
       "query": "NLP Data Scientist transformer models BERT HuggingFace text classification",
-      "encoding_ms": 93.63,
-      "search_ms": 465.73,
-      "rerank_ms": 633.81,
-      "total_ms": 1193.17
+      "encoding_ms": 92.4,
+      "search_ms": 407.28,
+      "rerank_ms": 633.93,
+      "total_ms": 1133.72
     },
     {
       "query_id": "q04",
       "query": "Lead MLOps Engineer MLflow Kubeflow model deployment and monitoring",
-      "encoding_ms": 92.17,
-      "search_ms": 437.75,
-      "rerank_ms": 639.93,
-      "total_ms": 1169.84
+      "encoding_ms": 92.96,
+      "search_ms": 417.87,
+      "rerank_ms": 634.07,
+      "total_ms": 1145.0
     },
     {
       "query_id": "q05",
       "query": "AI Research Scientist reinforcement learning deep learning robotics",
-      "encoding_ms": 50.37,
-      "search_ms": 365.57,
-      "rerank_ms": 637.07,
-      "total_ms": 1053.0
+      "encoding_ms": 49.66,
+      "search_ms": 357.46,
+      "rerank_ms": 633.28,
+      "total_ms": 1040.51
     },
     {
       "query_id": "q06",
       "query": "GenAI Engineer LangChain LlamaIndex RAG vector search",
-      "encoding_ms": 93.54,
-      "search_ms": 416.77,
-      "rerank_ms": 638.29,
-      "total_ms": 1148.6
+      "encoding_ms": 92.98,
+      "search_ms": 417.42,
+      "rerank_ms": 634.32,
+      "total_ms": 1144.82
     },
     {
       "query_id": "q07",
       "query": "Deep Learning Engineer TensorFlow TensorRT model optimization inference",
-      "encoding_ms": 92.27,
-      "search_ms": 402.19,
-      "rerank_ms": 636.45,
-      "total_ms": 1130.9
+      "encoding_ms": 92.97,
+      "search_ms": 389.9,
+      "rerank_ms": 632.17,
+      "total_ms": 1115.18
     },
     {
       "query_id": "q08",
       "query": "Entry level Machine Learning Engineer Python scikit-learn pandas SQL",
-      "encoding_ms": 92.28,
-      "search_ms": 437.57,
-      "rerank_ms": 638.64,
-      "total_ms": 1168.49
+      "encoding_ms": 92.3,
+      "search_ms": 414.58,
+      "rerank_ms": 633.6,
+      "total_ms": 1140.59
     },
     {
       "query_id": "q09",
       "query": "Principal AI Architect enterprise LLM agents generative AI systems",
-      "encoding_ms": 50.19,
-      "search_ms": 411.84,
-      "rerank_ms": 639.24,
-      "total_ms": 1101.27
+      "encoding_ms": 49.69,
+      "search_ms": 413.21,
+      "rerank_ms": 632.71,
+      "total_ms": 1095.72
     },
     {
       "query_id": "q10",
       "query": "Speech AI Audio Processing Engineer whisper speech-to-text acoustic models",
-      "encoding_ms": 93.7,
-      "search_ms": 434.39,
-      "rerank_ms": 638.3,
-      "total_ms": 1166.39
+      "encoding_ms": 92.05,
+      "search_ms": 423.7,
+      "rerank_ms": 635.92,
+      "total_ms": 1151.78
     },
     {
       "query_id": "q11",
       "query": "AI Safety and Alignment Researcher red-teaming evaluations prompt engineering",
-      "encoding_ms": 92.88,
-      "search_ms": 423.93,
-      "rerank_ms": 638.96,
-      "total_ms": 1155.77
+      "encoding_ms": 92.91,
+      "search_ms": 425.91,
+      "rerank_ms": 634.28,
+      "total_ms": 1153.21
     },
     {
       "query_id": "q12",
       "query": "Recommendation Systems Engineer collaborative filtering graph neural networks",
-      "encoding_ms": 93.91,
-      "search_ms": 399.92,
-      "rerank_ms": 637.89,
-      "total_ms": 1131.72
+      "encoding_ms": 93.13,
+      "search_ms": 386.9,
+      "rerank_ms": 633.21,
+      "total_ms": 1113.36
     },
     {
       "query_id": "q13",
       "query": "Senior Backend Engineer Go Golang microservices gRPC high throughput",
-      "encoding_ms": 93.64,
-      "search_ms": 405.82,
-      "rerank_ms": 638.83,
-      "total_ms": 1138.29
+      "encoding_ms": 94.32,
+      "search_ms": 414.93,
+      "rerank_ms": 633.02,
+      "total_ms": 1142.38
     },
     {
       "query_id": "q14",
       "query": "Python Backend Developer FastAPI PostgreSQL Redis asynchronous APIs",
-      "encoding_ms": 95.28,
-      "search_ms": 425.53,
-      "rerank_ms": 641.97,
-      "total_ms": 1162.78
+      "encoding_ms": 92.3,
+      "search_ms": 417.49,
+      "rerank_ms": 633.73,
+      "total_ms": 1143.62
     },
     {
       "query_id": "q15",
       "query": "Staff Software Engineer Java Spring Boot distributed transactions Kafka",
-      "encoding_ms": 57.37,
-      "search_ms": 504.23,
-      "rerank_ms": 656.99,
-      "total_ms": 1218.59
+      "encoding_ms": 50.52,
+      "search_ms": 404.67,
+      "rerank_ms": 638.2,
+      "total_ms": 1093.49
     },
     {
       "query_id": "q16",
       "query": "Junior Backend Developer Node.js Express REST API PostgreSQL",
-      "encoding_ms": 103.58,
-      "search_ms": 515.29,
-      "rerank_ms": 668.93,
-      "total_ms": 1287.8
+      "encoding_ms": 92.73,
+      "search_ms": 414.24,
+      "rerank_ms": 633.33,
+      "total_ms": 1140.4
     },
     {
       "query_id": "q17",
       "query": "Rust Systems Engineer low latency memory safety concurrency networking",
-      "encoding_ms": 53.87,
-      "search_ms": 508.42,
-      "rerank_ms": 681.61,
-      "total_ms": 1243.9
+      "encoding_ms": 53.19,
+      "search_ms": 408.96,
+      "rerank_ms": 632.71,
+      "total_ms": 1094.97
     },
     {
       "query_id": "q18",
       "query": "Lead C# .NET Core Backend Engineer Azure microservices Docker",
-      "encoding_ms": 103.97,
-      "search_ms": 521.06,
-      "rerank_ms": 670.9,
-      "total_ms": 1295.93
+      "encoding_ms": 92.53,
+      "search_ms": 419.07,
+      "rerank_ms": 632.86,
+      "total_ms": 1144.57
     },
     {
       "query_id": "q19",
       "query": "Backend Software Engineer Ruby on Rails PostgreSQL Sidekiq background jobs",
-      "encoding_ms": 96.55,
-      "search_ms": 487.94,
-      "rerank_ms": 672.5,
-      "total_ms": 1256.98
+      "encoding_ms": 92.11,
+      "search_ms": 436.27,
+      "rerank_ms": 640.26,
+      "total_ms": 1168.76
     },
     {
       "query_id": "q20",
       "query": "Principal Distributed Systems Engineer consensus Raft Paxos storage engine",
-      "encoding_ms": 51.45,
-      "search_ms": 432.99,
-      "rerank_ms": 671.21,
-      "total_ms": 1155.65
+      "encoding_ms": 50.82,
+      "search_ms": 397.13,
+      "rerank_ms": 633.61,
+      "total_ms": 1081.67
     },
     {
       "query_id": "q21",
       "query": "Entry level Software Developer Python Django relational databases Git",
-      "encoding_ms": 54.98,
-      "search_ms": 447.82,
-      "rerank_ms": 645.62,
-      "total_ms": 1148.43
+      "encoding_ms": 50.69,
+      "search_ms": 411.95,
+      "rerank_ms": 633.78,
+      "total_ms": 1096.53
     },
     {
       "query_id": "q22",
       "query": "API Integration Engineer GraphQL Apollo federation microservices authentication",
-      "encoding_ms": 94.47,
-      "search_ms": 426.01,
-      "rerank_ms": 646.55,
-      "total_ms": 1167.03
+      "encoding_ms": 92.24,
+      "search_ms": 416.56,
+      "rerank_ms": 632.12,
+      "total_ms": 1141.04
     },
     {
       "query_id": "q23",
       "query": "Senior Elixir Phoenix Developer distributed concurrency WebSocket BEAM",
-      "encoding_ms": 94.91,
-      "search_ms": 417.38,
-      "rerank_ms": 644.79,
-      "total_ms": 1157.07
+      "encoding_ms": 92.08,
+      "search_ms": 414.23,
+      "rerank_ms": 633.38,
+      "total_ms": 1139.81
     },
     {
       "query_id": "q24",
       "query": "Scala Backend Engineer Akka HTTP functional programming distributed data",
-      "encoding_ms": 95.14,
-      "search_ms": 416.81,
-      "rerank_ms": 647.93,
-      "total_ms": 1159.88
+      "encoding_ms": 93.77,
+      "search_ms": 414.51,
+      "rerank_ms": 633.77,
+      "total_ms": 1142.16
     },
     {
       "query_id": "q25",
       "query": "Senior Data Engineer Apache Spark PySpark Delta Lake lakehouse architecture",
-      "encoding_ms": 95.07,
-      "search_ms": 419.38,
-      "rerank_ms": 647.08,
-      "total_ms": 1161.53
+      "encoding_ms": 92.61,
+      "search_ms": 413.37,
+      "rerank_ms": 634.22,
+      "total_ms": 1140.31
     },
     {
       "query_id": "q26",
       "query": "Data Engineer Snowflake dbt SQL dimensional modeling ETL pipelines",
-      "encoding_ms": 93.67,
-      "search_ms": 422.43,
-      "rerank_ms": 646.36,
-      "total_ms": 1162.46
+      "encoding_ms": 93.75,
+      "search_ms": 417.57,
+      "rerank_ms": 632.87,
+      "total_ms": 1144.3
     },
     {
       "query_id": "q27",
       "query": "Real-time Streaming Data Engineer Apache Kafka Flink event-driven architectures",
-      "encoding_ms": 95.48,
-      "search_ms": 420.36,
-      "rerank_ms": 647.49,
-      "total_ms": 1163.33
+      "encoding_ms": 92.1,
+      "search_ms": 411.03,
+      "rerank_ms": 633.09,
+      "total_ms": 1136.33
     },
     {
       "query_id": "q28",
       "query": "Lead Data Platform Engineer AWS EMR Athena Glue data governance",
-      "encoding_ms": 96.13,
-      "search_ms": 482.55,
-      "rerank_ms": 646.92,
-      "total_ms": 1225.6
+      "encoding_ms": 93.79,
+      "search_ms": 444.06,
+      "rerank_ms": 636.92,
+      "total_ms": 1174.9
     },
     {
       "query_id": "q29",
       "query": "Junior Data Engineer Python SQL ETL data warehouse ingestion",
-      "encoding_ms": 52.25,
-      "search_ms": 415.37,
-      "rerank_ms": 654.64,
-      "total_ms": 1122.26
+      "encoding_ms": 50.02,
+      "search_ms": 406.88,
+      "rerank_ms": 635.01,
+      "total_ms": 1092.02
     },
     {
       "query_id": "q30",
       "query": "Analytics Engineer BigQuery dbt Looker data modeling metric store",
-      "encoding_ms": 94.32,
-      "search_ms": 427.54,
-      "rerank_ms": 648.93,
-      "total_ms": 1170.78
+      "encoding_ms": 93.13,
+      "search_ms": 412.64,
+      "rerank_ms": 634.68,
+      "total_ms": 1140.66
     },
     {
       "query_id": "q31",
       "query": "Staff Data Infrastructure Engineer Apache Iceberg Trino Presto query optimization",
-      "encoding_ms": 94.95,
-      "search_ms": 421.99,
-      "rerank_ms": 648.01,
-      "total_ms": 1164.95
+      "encoding_ms": 94.11,
+      "search_ms": 441.12,
+      "rerank_ms": 635.2,
+      "total_ms": 1170.54
     },
     {
       "query_id": "q32",
       "query": "Data Pipeline Engineer Airflow orchestration Python automated workflow scheduling",
-      "encoding_ms": 94.93,
-      "search_ms": 445.52,
-      "rerank_ms": 646.62,
-      "total_ms": 1187.07
+      "encoding_ms": 92.05,
+      "search_ms": 427.24,
+      "rerank_ms": 637.34,
+      "total_ms": 1156.75
     },
     {
       "query_id": "q33",
       "query": "Entry level Data Analyst Engineer SQL Python Tableau dashboarding reports",
-      "encoding_ms": 94.7,
-      "search_ms": 418.88,
-      "rerank_ms": 647.72,
-      "total_ms": 1161.3
+      "encoding_ms": 95.64,
+      "search_ms": 426.34,
+      "rerank_ms": 632.49,
+      "total_ms": 1154.58
     },
     {
       "query_id": "q34",
       "query": "Cloud Data Architect Databricks Unity Catalog lakehouse migration",
-      "encoding_ms": 66.41,
-      "search_ms": 415.08,
-      "rerank_ms": 648.34,
-      "total_ms": 1129.84
+      "encoding_ms": 50.04,
+      "search_ms": 408.41,
+      "rerank_ms": 634.04,
+      "total_ms": 1092.6
     },
     {
       "query_id": "q35",
       "query": "Database Administrator PostgreSQL MySQL query performance tuning sharding",
-      "encoding_ms": 52.03,
-      "search_ms": 490.61,
-      "rerank_ms": 647.76,
-      "total_ms": 1190.4
+      "encoding_ms": 49.6,
+      "search_ms": 417.48,
+      "rerank_ms": 633.19,
+      "total_ms": 1100.4
     },
     {
       "query_id": "q36",
       "query": "Data Integration Specialist CDC Debezium Kafka Connect data replication",
-      "encoding_ms": 50.9,
-      "search_ms": 450.91,
-      "rerank_ms": 648.81,
-      "total_ms": 1150.61
+      "encoding_ms": 50.52,
+      "search_ms": 413.35,
+      "rerank_ms": 634.94,
+      "total_ms": 1098.94
     },
     {
       "query_id": "q37",
       "query": "Senior DevOps Engineer Kubernetes Terraform AWS infrastructure as code",
-      "encoding_ms": 95.11,
-      "search_ms": 413.41,
-      "rerank_ms": 648.7,
-      "total_ms": 1157.22
+      "encoding_ms": 92.23,
+      "search_ms": 409.14,
+      "rerank_ms": 633.91,
+      "total_ms": 1135.39
     },
     {
       "query_id": "q38",
       "query": "Site Reliability Engineer SRE Linux observability Prometheus Grafana incident response",
-      "encoding_ms": 94.68,
-      "search_ms": 405.03,
-      "rerank_ms": 650.72,
-      "total_ms": 1150.43
+      "encoding_ms": 93.77,
+      "search_ms": 404.02,
+      "rerank_ms": 634.67,
+      "total_ms": 1132.56
     },
     {
       "query_id": "q39",
       "query": "Cloud Security Engineer DevSecOps AWS IAM vulnerability scanning compliance",
-      "encoding_ms": 94.77,
-      "search_ms": 530.93,
-      "rerank_ms": 652.06,
-      "total_ms": 1277.76
+      "encoding_ms": 92.83,
+      "search_ms": 428.52,
+      "rerank_ms": 635.41,
+      "total_ms": 1156.87
     },
     {
       "query_id": "q40",
       "query": "Junior DevOps Engineer Docker Linux Bash CI/CD GitHub Actions",
-      "encoding_ms": 93.56,
-      "search_ms": 421.95,
-      "rerank_ms": 648.14,
-      "total_ms": 1163.65
+      "encoding_ms": 93.34,
+      "search_ms": 412.82,
+      "rerank_ms": 634.34,
+      "total_ms": 1140.63
     },
     {
       "query_id": "q41",
       "query": "Lead Platform Engineer Kubernetes Helm ArgoCD GitOps developer platform",
-      "encoding_ms": 94.85,
-      "search_ms": 432.91,
-      "rerank_ms": 649.02,
-      "total_ms": 1176.79
+      "encoding_ms": 93.11,
+      "search_ms": 417.12,
+      "rerank_ms": 636.98,
+      "total_ms": 1147.32
     },
     {
       "query_id": "q42",
       "query": "GCP Cloud Architect Google Cloud Platform Terraform networking VPC hybrid cloud",
-      "encoding_ms": 51.75,
-      "search_ms": 428.04,
-      "rerank_ms": 649.12,
-      "total_ms": 1128.9
+      "encoding_ms": 50.75,
+      "search_ms": 428.2,
+      "rerank_ms": 634.12,
+      "total_ms": 1113.17
     },
     {
       "query_id": "q43",
       "query": "Azure DevOps Engineer Azure Kubernetes Service AKS ARM templates Bicep pipelines",
-      "encoding_ms": 94.4,
-      "search_ms": 491.4,
-      "rerank_ms": 648.53,
-      "total_ms": 1234.33
+      "encoding_ms": 93.06,
+      "search_ms": 436.36,
+      "rerank_ms": 636.11,
+      "total_ms": 1165.64
     },
     {
       "query_id": "q44",
       "query": "Infrastructure Automation Engineer Ansible Terraform VMware multi-cloud",
-      "encoding_ms": 94.48,
-      "search_ms": 447.58,
-      "rerank_ms": 649.77,
-      "total_ms": 1191.83
+      "encoding_ms": 92.25,
+      "search_ms": 415.76,
+      "rerank_ms": 633.31,
+      "total_ms": 1141.42
     },
     {
       "query_id": "q45",
       "query": "Linux Systems Administrator Unix shell scripting server monitoring maintenance",
-      "encoding_ms": 51.09,
-      "search_ms": 397.02,
-      "rerank_ms": 650.12,
-      "total_ms": 1098.23
+      "encoding_ms": 52.06,
+      "search_ms": 396.12,
+      "rerank_ms": 634.5,
+      "total_ms": 1082.79
     },
     {
       "query_id": "q46",
       "query": "Observability Platform Engineer OpenTelemetry Datadog distributed tracing metrics",
-      "encoding_ms": 93.88,
-      "search_ms": 404.7,
-      "rerank_ms": 649.43,
-      "total_ms": 1148.01
+      "encoding_ms": 92.3,
+      "search_ms": 391.64,
+      "rerank_ms": 639.32,
+      "total_ms": 1123.38
     },
     {
       "query_id": "q47",
       "query": "Release Engineer automated deployments blue-green canary pipelines Jenkins",
-      "encoding_ms": 94.05,
-      "search_ms": 424.3,
-      "rerank_ms": 649.66,
-      "total_ms": 1168.0
+      "encoding_ms": 92.49,
+      "search_ms": 425.46,
+      "rerank_ms": 634.29,
+      "total_ms": 1152.35
     },
     {
       "query_id": "q48",
       "query": "Platform Reliability Architect multi-region high availability disaster recovery",
-      "encoding_ms": 99.37,
-      "search_ms": 409.19,
-      "rerank_ms": 649.17,
-      "total_ms": 1157.73
+      "encoding_ms": 92.46,
+      "search_ms": 406.66,
+      "rerank_ms": 636.27,
+      "total_ms": 1135.54
     },
     {
       "query_id": "q49",
       "query": "Senior React Developer TypeScript Next.js state management Tailwind CSS",
-      "encoding_ms": 95.3,
-      "search_ms": 424.69,
-      "rerank_ms": 648.48,
-      "total_ms": 1168.47
+      "encoding_ms": 93.0,
+      "search_ms": 427.49,
+      "rerank_ms": 634.11,
+      "total_ms": 1154.7
     },
     {
       "query_id": "q50",
       "query": "Full Stack Engineer Python FastAPI React TypeScript end-to-end web apps",
-      "encoding_ms": 94.69,
-      "search_ms": 415.65,
-      "rerank_ms": 646.76,
-      "total_ms": 1157.1
+      "encoding_ms": 92.84,
+      "search_ms": 417.91,
+      "rerank_ms": 633.8,
+      "total_ms": 1144.67
     },
     {
       "query_id": "q51",
       "query": "Frontend UI Engineer modern CSS design systems accessibility WCAG responsive",
-      "encoding_ms": 96.32,
-      "search_ms": 426.89,
-      "rerank_ms": 650.58,
-      "total_ms": 1173.79
+      "encoding_ms": 93.43,
+      "search_ms": 419.9,
+      "rerank_ms": 634.94,
+      "total_ms": 1148.38
     },
     {
       "query_id": "q52",
       "query": "Junior Frontend Developer JavaScript HTML5 CSS3 React Git",
-      "encoding_ms": 52.22,
-      "search_ms": 418.48,
-      "rerank_ms": 649.05,
-      "total_ms": 1119.76
+      "encoding_ms": 49.49,
+      "search_ms": 403.69,
+      "rerank_ms": 636.86,
+      "total_ms": 1090.14
     },
     {
       "query_id": "q53",
       "query": "Lead Full Stack Architect Node.js React micro-frontends cloud deployment",
-      "encoding_ms": 95.0,
-      "search_ms": 424.57,
-      "rerank_ms": 649.18,
-      "total_ms": 1168.76
+      "encoding_ms": 92.2,
+      "search_ms": 425.57,
+      "rerank_ms": 635.13,
+      "total_ms": 1153.0
     },
     {
       "query_id": "q54",
       "query": "Mobile Frontend Engineer React Native iOS Android cross-platform apps",
-      "encoding_ms": 95.52,
-      "search_ms": 423.12,
-      "rerank_ms": 648.87,
-      "total_ms": 1167.51
+      "encoding_ms": 92.36,
+      "search_ms": 410.77,
+      "rerank_ms": 635.56,
+      "total_ms": 1138.81
     },
     {
       "query_id": "q55",
       "query": "Vue.js Frontend Engineer Vue 3 Pinia TypeScript Vite web applications",
-      "encoding_ms": 95.2,
-      "search_ms": 418.29,
-      "rerank_ms": 652.23,
-      "total_ms": 1165.72
+      "encoding_ms": 93.53,
+      "search_ms": 413.04,
+      "rerank_ms": 635.93,
+      "total_ms": 1142.61
     },
     {
       "query_id": "q56",
       "query": "Full Stack Developer Go Golang React PostgreSQL containerized web applications",
-      "encoding_ms": 96.82,
-      "search_ms": 474.31,
-      "rerank_ms": 648.88,
-      "total_ms": 1220.0
+      "encoding_ms": 92.81,
+      "search_ms": 413.32,
+      "rerank_ms": 633.27,
+      "total_ms": 1139.51
     },
     {
       "query_id": "q57",
       "query": "Web Performance Optimization Engineer core web vitals Lighthouse bundle size",
-      "encoding_ms": 95.22,
-      "search_ms": 391.63,
-      "rerank_ms": 649.04,
-      "total_ms": 1135.89
+      "encoding_ms": 93.7,
+      "search_ms": 390.13,
+      "rerank_ms": 638.89,
+      "total_ms": 1122.91
     },
     {
       "query_id": "q58",
       "query": "Angular Enterprise Developer TypeScript RxJS NgRx large-scale client architecture",
-      "encoding_ms": 95.25,
-      "search_ms": 437.9,
-      "rerank_ms": 650.41,
-      "total_ms": 1183.56
+      "encoding_ms": 94.55,
+      "search_ms": 433.03,
+      "rerank_ms": 636.99,
+      "total_ms": 1164.69
     },
     {
       "query_id": "q59",
       "query": "Entry level Full Stack Web Developer MERN stack MongoDB Express React Node",
-      "encoding_ms": 95.54,
-      "search_ms": 428.14,
-      "rerank_ms": 648.78,
-      "total_ms": 1172.46
+      "encoding_ms": 92.41,
+      "search_ms": 452.45,
+      "rerank_ms": 639.58,
+      "total_ms": 1184.56
     },
     {
       "query_id": "q60",
       "query": "Staff Frontend Engineer micro-frontends architecture performance module federation",
-      "encoding_ms": 95.02,
-      "search_ms": 409.86,
-      "rerank_ms": 649.74,
-      "total_ms": 1154.63
+      "encoding_ms": 92.19,
+      "search_ms": 409.84,
+      "rerank_ms": 637.05,
+      "total_ms": 1139.22
     },
     {
       "query_id": "h01",
       "query": "roles where I'd own model deployment end to end",
-      "encoding_ms": 96.14,
-      "search_ms": 396.0,
-      "rerank_ms": 649.9,
-      "total_ms": 1142.04
+      "encoding_ms": 93.46,
+      "search_ms": 349.38,
+      "rerank_ms": 637.42,
+      "total_ms": 1080.38
     },
     {
       "query_id": "h02",
       "query": "principal scientist in Boston architecting agentic autonomy and multi-step reasoning systems",
-      "encoding_ms": 95.77,
-      "search_ms": 439.68,
-      "rerank_ms": 650.71,
-      "total_ms": 1186.16
+      "encoding_ms": 92.63,
+      "search_ms": 415.51,
+      "rerank_ms": 641.59,
+      "total_ms": 1149.85
     },
     {
       "query_id": "h03",
       "query": "optimizing deep neural network weight quantization and low-latency hardware execution",
-      "encoding_ms": 95.21,
-      "search_ms": 387.9,
-      "rerank_ms": 649.63,
-      "total_ms": 1132.74
+      "encoding_ms": 93.42,
+      "search_ms": 415.12,
+      "rerank_ms": 637.86,
+      "total_ms": 1146.55
     },
     {
       "query_id": "h04",
       "query": "early career researcher passionate about synthetic text generation evaluation and hallucination detection",
-      "encoding_ms": 95.57,
-      "search_ms": 436.21,
-      "rerank_ms": 649.49,
-      "total_ms": 1181.27
+      "encoding_ms": 93.54,
+      "search_ms": 444.52,
+      "rerank_ms": 639.14,
+      "total_ms": 1177.32
     },
     {
       "query_id": "h05",
       "query": "teaching machines to interpret camera video feeds and track moving physical assets",
-      "encoding_ms": 53.06,
-      "search_ms": 489.46,
-      "rerank_ms": 651.33,
-      "total_ms": 1193.85
+      "encoding_ms": 50.97,
+      "search_ms": 410.68,
+      "rerank_ms": 638.53,
+      "total_ms": 1100.29
     },
     {
       "query_id": "h06",
       "query": "lead engineer overseeing algorithmic content scoring and personalized candidate discovery",
-      "encoding_ms": 94.94,
-      "search_ms": 434.9,
-      "rerank_ms": 654.92,
-      "total_ms": 1184.76
+      "encoding_ms": 93.62,
+      "search_ms": 424.12,
+      "rerank_ms": 637.63,
+      "total_ms": 1155.48
     },
     {
       "query_id": "h07",
       "query": "designing distributed ledger and fault-tolerant state machine replication protocols",
-      "encoding_ms": 94.15,
-      "search_ms": 460.35,
-      "rerank_ms": 650.75,
-      "total_ms": 1205.25
+      "encoding_ms": 92.82,
+      "search_ms": 411.67,
+      "rerank_ms": 639.93,
+      "total_ms": 1144.53
     },
     {
       "query_id": "h08",
       "query": "staff level backend architect in Chicago responsible for high-throughput message ordering across services",
-      "encoding_ms": 95.0,
-      "search_ms": 428.07,
-      "rerank_ms": 651.2,
-      "total_ms": 1174.27
+      "encoding_ms": 93.14,
+      "search_ms": 422.08,
+      "rerank_ms": 636.55,
+      "total_ms": 1151.89
     },
     {
       "query_id": "h09",
       "query": "building resilient asynchronous job scheduling backends with strict failure retries",
-      "encoding_ms": 94.45,
-      "search_ms": 411.82,
-      "rerank_ms": 650.66,
-      "total_ms": 1156.92
+      "encoding_ms": 93.97,
+      "search_ms": 404.33,
+      "rerank_ms": 638.41,
+      "total_ms": 1136.82
     },
     {
       "query_id": "h10",
       "query": "entry level server-side programmer comfortable writing raw structured database queries and clean endpoints",
-      "encoding_ms": 94.13,
-      "search_ms": 414.6,
-      "rerank_ms": 655.2,
-      "total_ms": 1163.93
+      "encoding_ms": 93.77,
+      "search_ms": 399.38,
+      "rerank_ms": 639.85,
+      "total_ms": 1133.11
     },
     {
       "query_id": "h11",
       "query": "senior systems programmer in London specializing in memory-safe compiled services with sub-millisecond budgets",
-      "encoding_ms": 99.42,
-      "search_ms": 469.02,
-      "rerank_ms": 649.78,
-      "total_ms": 1218.22
+      "encoding_ms": 93.37,
+      "search_ms": 428.11,
+      "rerank_ms": 638.55,
+      "total_ms": 1160.21
     },
     {
       "query_id": "h12",
       "query": "implementing unified federated schema gateways and granular client authorization boundaries",
-      "encoding_ms": 95.13,
-      "search_ms": 433.92,
-      "rerank_ms": 652.55,
-      "total_ms": 1181.6
+      "encoding_ms": 93.72,
+      "search_ms": 415.47,
+      "rerank_ms": 642.37,
+      "total_ms": 1151.68
     },
     {
       "query_id": "h13",
       "query": "architecting unified analytical storage over partitioned tabular lake formats without vendor lock-in",
-      "encoding_ms": 94.95,
-      "search_ms": 437.59,
-      "rerank_ms": 651.97,
-      "total_ms": 1184.5
+      "encoding_ms": 94.77,
+      "search_ms": 442.29,
+      "rerank_ms": 638.26,
+      "total_ms": 1175.43
     },
     {
       "query_id": "h14",
       "query": "senior data infrastructure role in Seattle capturing database write-ahead logs for instantaneous replication",
-      "encoding_ms": 95.87,
-      "search_ms": 448.46,
-      "rerank_ms": 650.16,
-      "total_ms": 1194.49
+      "encoding_ms": 94.17,
+      "search_ms": 443.77,
+      "rerank_ms": 639.55,
+      "total_ms": 1177.62
     },
     {
       "query_id": "h15",
       "query": "monitoring and untangling complex multi-dependency computational graphs on recurring schedules",
-      "encoding_ms": 94.34,
-      "search_ms": 430.13,
-      "rerank_ms": 652.28,
-      "total_ms": 1176.75
+      "encoding_ms": 93.92,
+      "search_ms": 445.19,
+      "rerank_ms": 642.67,
+      "total_ms": 1181.9
     },
     {
       "query_id": "h16",
       "query": "lead engineer in Atlanta consolidating disparate relational and unstructured inputs into an audited single source of truth",
-      "encoding_ms": 95.63,
-      "search_ms": 439.27,
-      "rerank_ms": 649.87,
-      "total_ms": 1184.77
+      "encoding_ms": 93.59,
+      "search_ms": 433.56,
+      "rerank_ms": 637.53,
+      "total_ms": 1164.8
     },
     {
       "query_id": "h17",
       "query": "diagnosing slow relational queries, table bloat, and partitioning hot spots under peak traffic",
-      "encoding_ms": 95.47,
-      "search_ms": 395.74,
-      "rerank_ms": 649.26,
-      "total_ms": 1140.48
+      "encoding_ms": 93.64,
+      "search_ms": 399.48,
+      "rerank_ms": 638.83,
+      "total_ms": 1132.08
     },
     {
       "query_id": "h18",
       "query": "junior role transforming messy operational exports into clean dimensional schemas for business reporting",
-      "encoding_ms": 97.42,
-      "search_ms": 437.1,
-      "rerank_ms": 651.49,
-      "total_ms": 1186.0
+      "encoding_ms": 98.99,
+      "search_ms": 439.52,
+      "rerank_ms": 638.49,
+      "total_ms": 1177.11
     },
     {
       "query_id": "h19",
       "query": "automating self-healing container orchestrator clusters with declarative reconciliation",
-      "encoding_ms": 97.82,
-      "search_ms": 436.9,
-      "rerank_ms": 650.39,
-      "total_ms": 1185.11
+      "encoding_ms": 92.67,
+      "search_ms": 414.36,
+      "rerank_ms": 638.18,
+      "total_ms": 1145.31
     },
     {
       "query_id": "h20",
       "query": "senior site reliability specialist in New York establishing error budgets, distributed telemetry, and on-call runbooks",
-      "encoding_ms": 94.28,
-      "search_ms": 421.08,
-      "rerank_ms": 649.79,
-      "total_ms": 1165.16
+      "encoding_ms": 92.95,
+      "search_ms": 419.3,
+      "rerank_ms": 637.3,
+      "total_ms": 1149.67
     },
     {
       "query_id": "h21",
       "query": "lead infrastructure architect in San Francisco standardizing internal developer platforms and ephemeral environments",
-      "encoding_ms": 99.36,
-      "search_ms": 467.54,
-      "rerank_ms": 651.1,
-      "total_ms": 1218.01
+      "encoding_ms": 92.65,
+      "search_ms": 409.56,
+      "rerank_ms": 638.25,
+      "total_ms": 1140.58
     },
     {
       "query_id": "h22",
       "query": "enforcing least-privilege cloud identity boundaries and automated vulnerability containment",
-      "encoding_ms": 95.38,
-      "search_ms": 445.65,
-      "rerank_ms": 652.37,
-      "total_ms": 1193.4
+      "encoding_ms": 92.7,
+      "search_ms": 423.99,
+      "rerank_ms": 639.1,
+      "total_ms": 1155.9
     },
     {
       "query_id": "h23",
       "query": "principal architect in Austin designing cross-continental failover topology and zero-downtime routing",
-      "encoding_ms": 95.06,
-      "search_ms": 432.48,
-      "rerank_ms": 648.08,
-      "total_ms": 1175.61
+      "encoding_ms": 92.9,
+      "search_ms": 425.03,
+      "rerank_ms": 639.68,
+      "total_ms": 1157.75
     },
     {
       "query_id": "h24",
       "query": "junior automation builder setting up immutable deployment gates and branch-triggered verification runs",
-      "encoding_ms": 95.4,
-      "search_ms": 432.82,
-      "rerank_ms": 650.9,
-      "total_ms": 1179.12
+      "encoding_ms": 93.01,
+      "search_ms": 412.61,
+      "rerank_ms": 637.98,
+      "total_ms": 1143.77
     },
     {
       "query_id": "h25",
       "query": "engineering modular component hierarchies and tokenized design contracts for enterprise applications",
-      "encoding_ms": 96.58,
-      "search_ms": 448.82,
-      "rerank_ms": 650.33,
-      "total_ms": 1195.73
+      "encoding_ms": 92.77,
+      "search_ms": 417.9,
+      "rerank_ms": 638.96,
+      "total_ms": 1149.74
     },
     {
       "query_id": "h26",
       "query": "staff frontend lead in San Francisco breaking apart monolithic client bundles into isolated independently deployed surfaces",
-      "encoding_ms": 94.56,
-      "search_ms": 436.51,
-      "rerank_ms": 649.03,
-      "total_ms": 1180.1
+      "encoding_ms": 93.36,
+      "search_ms": 420.96,
+      "rerank_ms": 637.82,
+      "total_ms": 1152.25
     },
     {
       "query_id": "h27",
       "query": "senior engineer in Seattle shaving milliseconds off interaction delays, script execution, and layout thrashing",
-      "encoding_ms": 133.79,
-      "search_ms": 631.54,
-      "rerank_ms": 821.04,
-      "total_ms": 1586.37
+      "encoding_ms": 92.39,
+      "search_ms": 428.88,
+      "rerank_ms": 639.02,
+      "total_ms": 1160.4
     },
     {
       "query_id": "h28",
       "query": "crafting shared mobile and web presentation layers that gracefully adapt to touch, screen readers, and low bandwidth",
-      "encoding_ms": 124.7,
-      "search_ms": 562.58,
-      "rerank_ms": 811.76,
-      "total_ms": 1499.04
+      "encoding_ms": 93.51,
+      "search_ms": 421.64,
+      "rerank_ms": 638.68,
+      "total_ms": 1153.94
     },
     {
       "query_id": "h29",
       "query": "entry level web developer eager to turn Figma wireframes into accessible, responsive interactive pages",
-      "encoding_ms": 119.11,
-      "search_ms": 526.97,
-      "rerank_ms": 804.23,
-      "total_ms": 1450.31
+      "encoding_ms": 92.77,
+      "search_ms": 429.3,
+      "rerank_ms": 637.48,
+      "total_ms": 1159.67
     },
     {
       "query_id": "h30",
       "query": "managing reactive state synchronizations and predictable unidirectional data flows across complex single-page apps",
-      "encoding_ms": 119.16,
-      "search_ms": 481.38,
-      "rerank_ms": 835.62,
-      "total_ms": 1436.16
+      "encoding_ms": 93.5,
+      "search_ms": 427.64,
+      "rerank_ms": 637.95,
+      "total_ms": 1159.22
     }
   ]
 }

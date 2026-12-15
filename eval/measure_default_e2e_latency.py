@@ -56,26 +56,19 @@ def measure_e2e():
         q_text = q["query"]
 
         t_start = time.perf_counter()
-        t0 = time.perf_counter()
-        dense_q, sparse_q = retriever.embedder.embed_query(q_text)
-        t1 = time.perf_counter()
-        hits = retriever.vector_store.search_hybrid(dense_q, sparse_q, limit=15)
-        t2 = time.perf_counter()
-        from careerpilot.retriever import point_to_dict
-        cands = [point_to_dict(p) for p in hits]
-        _ = retriever.reranker.rerank(q_text, cands, top_k=5, max_chunks_per_job=100)
-        t3 = time.perf_counter()
+        resp = retriever.retrieve(q_text)
+        total_ms = (time.perf_counter() - t_start) * 1000.0
 
-        total_ms = (t3 - t_start) * 1000.0
-        enc_ms = (t1 - t0) * 1000.0
-        search_ms = (t2 - t1) * 1000.0
-        rerank_ms = (t3 - t2) * 1000.0
+        stage_dict = resp.stage_latency or {}
+        enc_ms = stage_dict.get("encoding_ms", 0.0)
+        search_ms = stage_dict.get("search_ms", 0.0)
+        rerank_ms = stage_dict.get("rerank_ms", 0.0)
 
         query_records.append({
             "query_id": qid,
             "query": q_text,
             "encoding_ms": round(enc_ms, 2),
-            "search_ms": round(search_time := search_ms, 2),
+            "search_ms": round(search_ms, 2),
             "rerank_ms": round(rerank_ms, 2),
             "total_ms": round(total_ms, 2),
         })
@@ -97,7 +90,7 @@ def measure_e2e():
     mean_rerank = float(np.mean(rerank_list))
 
     results = {
-        "configuration": "Production App Default (FP32, max_len=192, depth=15, top_k=5)",
+        "configuration": "Production App Default (FP32, max_len=192, prefetch=15, top_k=5, max_chunks_per_job=1)",
         "total_queries": len(queries),
         "mean_latency_ms": round(mean_lat, 2),
         "p50_latency_ms": round(p50, 2),
@@ -111,10 +104,11 @@ def measure_e2e():
             "total_ms": round(mean_lat, 2),
         },
         "reranker_device": retriever.reranker.device,
-        "reranker_dtype": retriever.reranker.dtype,
+        "reranker_dtype": str(retriever.reranker.dtype),
         "reranker_max_length": retriever.reranker.max_length,
-        "prefetch_limit": 15,
-        "top_k": 5,
+        "prefetch_limit": retriever.default_prefetch_limit,
+        "max_chunks_per_job": retriever.default_max_chunks_per_job,
+        "top_k": retriever.default_top_k,
         "raw_timings": query_records,
     }
 

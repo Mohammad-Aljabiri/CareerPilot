@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-11-22 18:57:34 UTC",
-  "git_commit": "f7eddfa",
+  "timestamp": "2026-11-23 14:45:06 UTC",
+  "git_commit": "699d0ec",
   "total_queries": 90,
   "default_retrieval_config": "hybrid_reranker (depth 15, FP32, max_len=192)",
-  "config_reasoning": "Selected hybrid_reranker (depth 15, FP32, max_len=192). Measured data indicates depth 15 achieves nDCG@10 = 0.5499 and Strict MRR = 0.6974 at 1,154.5 ms p50 end-to-end, while FP32 with sequence length 192 delivers a 6.5x speedup over FP16 on the GTX 1660 SUPER. For sub-second interactive search, Hybrid RRF (1:1) achieves 0.4897 nDCG@10 at ~518 ms p50.",
+  "config_reasoning": "Selected hybrid_reranker (depth 15, FP32, max_len=192). Measured data indicates depth 15 achieves nDCG@10 = 0.5499 and Strict MRR = 0.6796 at 1144.0 ms p50 end-to-end, while FP32 with sequence length 192 delivers a 6.5x speedup over FP16 on the GTX 1660 SUPER. For sub-second interactive search, Hybrid RRF (1:1) achieves 0.4897 nDCG@10 at ~518 ms p50.",
   "judge_provenance": {
     "judge_model": "gemini-3.1-flash-lite",
     "extended_labels_total": 7449,
@@ -26,17 +26,17 @@
       "system_name": "dense_only",
       "p_at_5": 0.6689,
       "recall_at_5": 0.261,
-      "mrr": 0.4739,
+      "mrr": 0.443,
       "ndcg_at_10": 0.3929,
-      "p50_latency_ms": 189.79,
-      "p95_latency_ms": 203.31,
+      "p50_latency_ms": 144.49,
+      "p95_latency_ms": 153.28,
       "total_queries": 90,
       "mean_p5_lenient": 0.6689,
-      "mean_p5_strict": 0.2156,
+      "mean_p5_strict": 0.2282,
       "mean_ndcg_at_5": 0.4019,
-      "mean_mrr_strict": 0.4739,
+      "mean_mrr_strict": 0.443,
       "mean_recall_at_20_lenient": 0.261,
-      "mean_recall_at_20_strict": 0.2448,
+      "mean_recall_at_20_strict": 0.2592,
       "unjudged_at_10": 0.0,
       "ci_95": {
         "p5_lenient": [
@@ -44,8 +44,8 @@
           0.7289
         ],
         "p5_strict": [
-          0.1711,
-          0.2623
+          0.1812,
+          0.2776
         ],
         "ndcg_at_5": [
           0.3554,
@@ -56,16 +56,16 @@
           0.4307
         ],
         "mrr_strict": [
-          0.3891,
-          0.5564
+          0.3569,
+          0.5275
         ],
         "recall_at_20_lenient": [
           0.2401,
           0.2828
         ],
         "recall_at_20_strict": [
-          0.1993,
-          0.2922
+          0.2137,
+          0.3057
         ]
       },
       "stage_latency": null,
@@ -78,17 +78,17 @@
       "system_name": "sparse_only",
       "p_at_5": 0.7222,
       "recall_at_5": 0.2964,
-      "mrr": 0.5562,
+      "mrr": 0.5301,
       "ndcg_at_10": 0.4782,
-      "p50_latency_ms": 514.05,
-      "p95_latency_ms": 578.46,
+      "p50_latency_ms": 467.63,
+      "p95_latency_ms": 486.76,
       "total_queries": 90,
       "mean_p5_lenient": 0.7222,
-      "mean_p5_strict": 0.28,
+      "mean_p5_strict": 0.2965,
       "mean_ndcg_at_5": 0.4776,
-      "mean_mrr_strict": 0.5562,
+      "mean_mrr_strict": 0.5301,
       "mean_recall_at_20_lenient": 0.2964,
-      "mean_recall_at_20_strict": 0.359,
+      "mean_recall_at_20_strict": 0.3801,
       "unjudged_at_10": 0.0,
       "ci_95": {
         "p5_lenient": [
@@ -96,8 +96,8 @@
           0.7867
         ],
         "p5_strict": [
-          0.2244,
-          0.3378
+          0.2424,
+          0.36
         ],
         "ndcg_at_5": [
           0.4271,
@@ -108,16 +108,16 @@
           0.5186
         ],
         "mrr_strict": [
-          0.4742,
-          0.6383
+          0.4474,
+          0.6213
         ],
         "recall_at_20_lenient": [
           0.2802,
           0.3134
         ],
         "recall_at_20_strict": [
-          0.3079,
-          0.4096
+          0.3324,
+          0.4263
         ]
       },
       "stage_latency": null,
@@ -130,17 +130,17 @@
       "system_name": "hybrid_rrf",
       "p_at_5": 0.7333,
       "recall_at_5": 0.2944,
-      "mrr": 0.5573,
+      "mrr": 0.5312,
       "ndcg_at_10": 0.4678,
       "p50_latency_ms": 519.5,
       "p95_latency_ms": 519.5,
       "total_queries": 90,
       "mean_p5_lenient": 0.7333,
-      "mean_p5_strict": 0.28,
+      "mean_p5_strict": 0.2965,
       "mean_ndcg_at_5": 0.4747,
-      "mean_mrr_strict": 0.5573,
+      "mean_mrr_strict": 0.5312,
       "mean_recall_at_20_lenient": 0.2944,
-      "mean_recall_at_20_strict": 0.345,
+      "mean_recall_at_20_strict": 0.3653,
       "unjudged_at_10": 0.0,
       "ci_95": {
         "p5_lenient": [
@@ -148,8 +148,8 @@
           0.7933
         ],
         "p5_strict": [
-          0.2244,
-          0.3378
+          0.24,
+          0.36
         ],
         "ndcg_at_5": [
           0.4281,
@@ -160,16 +160,16 @@
           0.5077
         ],
         "mrr_strict": [
-          0.4757,
-          0.6428
+          0.4484,
+          0.6153
         ],
         "recall_at_20_lenient": [
           0.2752,
           0.314
         ],
         "recall_at_20_strict": [
-          0.2943,
-          0.3972
+          0.3139,
+          0.4192
         ]
       },
       "stage_latency": null,
@@ -182,17 +182,17 @@
       "system_name": "hybrid_reranker",
       "p_at_5": 0.8489,
       "recall_at_5": 0.2278,
-      "mrr": 0.6974,
+      "mrr": 0.6796,
       "ndcg_at_10": 0.5499,
-      "p50_latency_ms": 1154.5,
-      "p95_latency_ms": 1154.5,
+      "p50_latency_ms": 1144.03,
+      "p95_latency_ms": 1176.35,
       "total_queries": 90,
       "mean_p5_lenient": 0.8489,
-      "mean_p5_strict": 0.3733,
+      "mean_p5_strict": 0.3953,
       "mean_ndcg_at_5": 0.5968,
-      "mean_mrr_strict": 0.6974,
+      "mean_mrr_strict": 0.6796,
       "mean_recall_at_20_lenient": 0.2278,
-      "mean_recall_at_20_strict": 0.302,
+      "mean_recall_at_20_strict": 0.3197,
       "unjudged_at_10": 0.0,
       "ci_95": {
         "p5_lenient": [
@@ -200,8 +200,8 @@
           0.8933
         ],
         "p5_strict": [
-          0.3111,
-          0.4422
+          0.3294,
+          0.4612
         ],
         "ndcg_at_5": [
           0.5497,
@@ -212,23 +212,23 @@
           0.5844
         ],
         "mrr_strict": [
-          0.6121,
-          0.7781
+          0.5953,
+          0.7664
         ],
         "recall_at_20_lenient": [
           0.2114,
           0.245
         ],
         "recall_at_20_strict": [
-          0.2548,
-          0.3523
+          0.2721,
+          0.3708
         ]
       },
       "stage_latency": {
-        "encoding_ms": 86.1,
-        "search_ms": 422.5,
-        "rerank_ms": 637.3,
-        "total_ms": 1154.5
+        "encoding_ms": 86.04,
+        "search_ms": 416.37,
+        "rerank_ms": 636.1,
+        "total_ms": 1138.63
       },
       "device": "cuda",
       "dtype": "float32",
@@ -245,17 +245,17 @@
           "system_name": "dense_only",
           "p_at_5": 0.6689,
           "recall_at_5": 0.261,
-          "mrr": 0.4739,
+          "mrr": 0.443,
           "ndcg_at_10": 0.3929,
-          "p50_latency_ms": 189.79,
-          "p95_latency_ms": 203.31,
+          "p50_latency_ms": 144.49,
+          "p95_latency_ms": 153.28,
           "total_queries": 90,
           "mean_p5_lenient": 0.6689,
-          "mean_p5_strict": 0.2156,
+          "mean_p5_strict": 0.2282,
           "mean_ndcg_at_5": 0.4019,
-          "mean_mrr_strict": 0.4739,
+          "mean_mrr_strict": 0.443,
           "mean_recall_at_20_lenient": 0.261,
-          "mean_recall_at_20_strict": 0.2448,
+          "mean_recall_at_20_strict": 0.2592,
           "unjudged_at_10": 0.0,
           "ci_95": {
             "p5_lenient": [
@@ -263,8 +263,8 @@
               0.7289
             ],
             "p5_strict": [
-              0.1711,
-              0.2623
+              0.1812,
+              0.2776
             ],
             "ndcg_at_5": [
               0.3554,
@@ -275,16 +275,16 @@
               0.4307
             ],
             "mrr_strict": [
-              0.3891,
-              0.5564
+              0.3569,
+              0.5275
             ],
             "recall_at_20_lenient": [
               0.2401,
               0.2828
             ],
             "recall_at_20_strict": [
-              0.1993,
-              0.2922
+              0.2137,
+              0.3057
             ]
           },
           "stage_latency": null,
@@ -297,17 +297,17 @@
           "system_name": "sparse_only",
           "p_at_5": 0.7222,
           "recall_at_5": 0.2964,
-          "mrr": 0.5562,
+          "mrr": 0.5301,
           "ndcg_at_10": 0.4782,
-          "p50_latency_ms": 514.05,
-          "p95_latency_ms": 578.46,
+          "p50_latency_ms": 467.63,
+          "p95_latency_ms": 486.76,
           "total_queries": 90,
           "mean_p5_lenient": 0.7222,
-          "mean_p5_strict": 0.28,
+          "mean_p5_strict": 0.2965,
           "mean_ndcg_at_5": 0.4776,
-          "mean_mrr_strict": 0.5562,
+          "mean_mrr_strict": 0.5301,
           "mean_recall_at_20_lenient": 0.2964,
-          "mean_recall_at_20_strict": 0.359,
+          "mean_recall_at_20_strict": 0.3801,
           "unjudged_at_10": 0.0,
           "ci_95": {
             "p5_lenient": [
@@ -315,8 +315,8 @@
               0.7867
             ],
             "p5_strict": [
-              0.2244,
-              0.3378
+              0.2424,
+              0.36
             ],
             "ndcg_at_5": [
               0.4271,
@@ -327,16 +327,16 @@
               0.5186
             ],
             "mrr_strict": [
-              0.4742,
-              0.6383
+              0.4474,
+              0.6213
             ],
             "recall_at_20_lenient": [
               0.2802,
               0.3134
             ],
             "recall_at_20_strict": [
-              0.3079,
-              0.4096
+              0.3324,
+              0.4263
             ]
           },
           "stage_latency": null,
@@ -349,17 +349,17 @@
           "system_name": "hybrid_rrf",
           "p_at_5": 0.7333,
           "recall_at_5": 0.2944,
-          "mrr": 0.5573,
+          "mrr": 0.5312,
           "ndcg_at_10": 0.4678,
           "p50_latency_ms": 519.5,
           "p95_latency_ms": 519.5,
           "total_queries": 90,
           "mean_p5_lenient": 0.7333,
-          "mean_p5_strict": 0.28,
+          "mean_p5_strict": 0.2965,
           "mean_ndcg_at_5": 0.4747,
-          "mean_mrr_strict": 0.5573,
+          "mean_mrr_strict": 0.5312,
           "mean_recall_at_20_lenient": 0.2944,
-          "mean_recall_at_20_strict": 0.345,
+          "mean_recall_at_20_strict": 0.3653,
           "unjudged_at_10": 0.0,
           "ci_95": {
             "p5_lenient": [
@@ -367,8 +367,8 @@
               0.7933
             ],
             "p5_strict": [
-              0.2244,
-              0.3378
+              0.24,
+              0.36
             ],
             "ndcg_at_5": [
               0.4281,
@@ -379,16 +379,16 @@
               0.5077
             ],
             "mrr_strict": [
-              0.4757,
-              0.6428
+              0.4484,
+              0.6153
             ],
             "recall_at_20_lenient": [
               0.2752,
               0.314
             ],
             "recall_at_20_strict": [
-              0.2943,
-              0.3972
+              0.3139,
+              0.4192
             ]
           },
           "stage_latency": null,
@@ -401,17 +401,17 @@
           "system_name": "hybrid_reranker",
           "p_at_5": 0.8489,
           "recall_at_5": 0.2278,
-          "mrr": 0.6974,
+          "mrr": 0.6796,
           "ndcg_at_10": 0.5499,
-          "p50_latency_ms": 1154.5,
-          "p95_latency_ms": 1154.5,
+          "p50_latency_ms": 1144.03,
+          "p95_latency_ms": 1176.35,
           "total_queries": 90,
           "mean_p5_lenient": 0.8489,
-          "mean_p5_strict": 0.3733,
+          "mean_p5_strict": 0.3953,
           "mean_ndcg_at_5": 0.5968,
-          "mean_mrr_strict": 0.6974,
+          "mean_mrr_strict": 0.6796,
           "mean_recall_at_20_lenient": 0.2278,
-          "mean_recall_at_20_strict": 0.302,
+          "mean_recall_at_20_strict": 0.3197,
           "unjudged_at_10": 0.0,
           "ci_95": {
             "p5_lenient": [
@@ -419,8 +419,8 @@
               0.8933
             ],
             "p5_strict": [
-              0.3111,
-              0.4422
+              0.3294,
+              0.4612
             ],
             "ndcg_at_5": [
               0.5497,
@@ -431,23 +431,23 @@
               0.5844
             ],
             "mrr_strict": [
-              0.6121,
-              0.7781
+              0.5953,
+              0.7664
             ],
             "recall_at_20_lenient": [
               0.2114,
               0.245
             ],
             "recall_at_20_strict": [
-              0.2548,
-              0.3523
+              0.2721,
+              0.3708
             ]
           },
           "stage_latency": {
-            "encoding_ms": 86.1,
-            "search_ms": 422.5,
-            "rerank_ms": 637.3,
-            "total_ms": 1154.5
+            "encoding_ms": 86.04,
+            "search_ms": 416.37,
+            "rerank_ms": 636.1,
+            "total_ms": 1138.63
           },
           "device": "cuda",
           "dtype": "float32",
@@ -467,26 +467,6 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.1401,
-            "ci_95": [
-              0.0562,
-              0.226
-            ],
-            "p_value": 0.0012,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": 0.0933,
-            "ci_95": [
-              0.0467,
-              0.1422
-            ],
-            "p_value": 0.0003,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.1156,
             "ci_95": [
@@ -497,11 +477,31 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": -0.0431,
+          "p5_strict": {
+            "delta_mean": 0.0988,
             "ci_95": [
-              -0.0588,
-              -0.0287
+              0.0471,
+              0.1506
+            ],
+            "p_value": 0.0002,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.1484,
+            "ci_95": [
+              0.0579,
+              0.2378
+            ],
+            "p_value": 0.0012,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": -0.0456,
+            "ci_95": [
+              -0.0621,
+              -0.0305
             ],
             "p_value": 0.0,
             "statistically_significant": true,
@@ -519,26 +519,6 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.1401,
-            "ci_95": [
-              0.0562,
-              0.226
-            ],
-            "p_value": 0.0012,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": 0.0933,
-            "ci_95": [
-              0.0467,
-              0.1422
-            ],
-            "p_value": 0.0003,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.1156,
             "ci_95": [
@@ -549,11 +529,31 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": -0.0431,
+          "p5_strict": {
+            "delta_mean": 0.0988,
             "ci_95": [
-              -0.0588,
-              -0.0287
+              0.0471,
+              0.1506
+            ],
+            "p_value": 0.0002,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.1484,
+            "ci_95": [
+              0.0579,
+              0.2378
+            ],
+            "p_value": 0.0012,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": -0.0456,
+            "ci_95": [
+              -0.0621,
+              -0.0305
             ],
             "p_value": 0.0,
             "statistically_significant": true,
@@ -571,26 +571,6 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.1412,
-            "ci_95": [
-              0.0639,
-              0.2184
-            ],
-            "p_value": 0.0002,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": 0.0933,
-            "ci_95": [
-              0.0467,
-              0.1422
-            ],
-            "p_value": 0.0006,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.1267,
             "ci_95": [
@@ -601,13 +581,33 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": -0.057,
+          "p5_strict": {
+            "delta_mean": 0.0988,
             "ci_95": [
-              -0.0922,
-              -0.0183
+              0.0471,
+              0.1529
             ],
-            "p_value": 0.0051,
+            "p_value": 0.0001,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.1495,
+            "ci_95": [
+              0.0674,
+              0.2324
+            ],
+            "p_value": 0.0001,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": -0.0604,
+            "ci_95": [
+              -0.0961,
+              -0.0216
+            ],
+            "p_value": 0.0027,
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           }
@@ -623,26 +623,6 @@
             "statistically_significant": false,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.0011,
-            "ci_95": [
-              -0.0489,
-              0.0531
-            ],
-            "p_value": 0.9684,
-            "statistically_significant": false,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": -0.0,
-            "ci_95": [
-              -0.0267,
-              0.0267
-            ],
-            "p_value": 0.9684,
-            "statistically_significant": false,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.0111,
             "ci_95": [
@@ -653,13 +633,33 @@
             "statistically_significant": false,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": -0.0139,
+          "p5_strict": {
+            "delta_mean": -0.0,
             "ci_95": [
-              -0.0483,
-              0.024
+              -0.0282,
+              0.0282
             ],
-            "p_value": 0.4559,
+            "p_value": 0.9619,
+            "statistically_significant": false,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.0011,
+            "ci_95": [
+              -0.0511,
+              0.0552
+            ],
+            "p_value": 0.9611,
+            "statistically_significant": false,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": -0.0147,
+            "ci_95": [
+              -0.0507,
+              0.0242
+            ],
+            "p_value": 0.4366,
             "statistically_significant": false,
             "note": "Uncorrected for multiple comparisons"
           }
@@ -675,26 +675,6 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.0834,
-            "ci_95": [
-              0.0209,
-              0.1491
-            ],
-            "p_value": 0.0123,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": 0.0644,
-            "ci_95": [
-              0.0289,
-              0.1022
-            ],
-            "p_value": 0.001,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.0644,
             "ci_95": [
@@ -705,11 +685,31 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": 0.1003,
+          "p5_strict": {
+            "delta_mean": 0.0682,
             "ci_95": [
-              0.0628,
-              0.1421
+              0.0306,
+              0.1082
+            ],
+            "p_value": 0.0009,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.0883,
+            "ci_95": [
+              0.0238,
+              0.1554
+            ],
+            "p_value": 0.0082,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": 0.1062,
+            "ci_95": [
+              0.0663,
+              0.1515
             ],
             "p_value": 0.0,
             "statistically_significant": true,
@@ -726,17 +726,17 @@
           "system_name": "dense_only",
           "p_at_5": 0.73,
           "recall_at_5": 0.2178,
-          "mrr": 0.5228,
+          "mrr": 0.4977,
           "ndcg_at_10": 0.4083,
-          "p50_latency_ms": 190.03,
-          "p95_latency_ms": 201.98,
+          "p50_latency_ms": 143.56,
+          "p95_latency_ms": 152.2,
           "total_queries": 60,
           "mean_p5_lenient": 0.73,
-          "mean_p5_strict": 0.26,
+          "mean_p5_strict": 0.2737,
           "mean_ndcg_at_5": 0.4369,
-          "mean_mrr_strict": 0.5228,
+          "mean_mrr_strict": 0.4977,
           "mean_recall_at_20_lenient": 0.2178,
-          "mean_recall_at_20_strict": 0.2043,
+          "mean_recall_at_20_strict": 0.215,
           "unjudged_at_10": 0.0,
           "ci_95": {
             "p5_lenient": [
@@ -744,8 +744,8 @@
               0.8067
             ],
             "p5_strict": [
-              0.1933,
-              0.3233
+              0.214,
+              0.3368
             ],
             "ndcg_at_5": [
               0.3741,
@@ -756,16 +756,16 @@
               0.4548
             ],
             "mrr_strict": [
-              0.412,
-              0.6207
+              0.3905,
+              0.5966
             ],
             "recall_at_20_lenient": [
               0.1969,
               0.2393
             ],
             "recall_at_20_strict": [
-              0.1689,
-              0.2419
+              0.1781,
+              0.2573
             ]
           },
           "stage_latency": null,
@@ -778,17 +778,17 @@
           "system_name": "sparse_only",
           "p_at_5": 0.84,
           "recall_at_5": 0.2759,
-          "mrr": 0.6504,
+          "mrr": 0.632,
           "ndcg_at_10": 0.5382,
-          "p50_latency_ms": 512.48,
-          "p95_latency_ms": 595.97,
+          "p50_latency_ms": 464.24,
+          "p95_latency_ms": 483.57,
           "total_queries": 60,
           "mean_p5_lenient": 0.84,
-          "mean_p5_strict": 0.36,
+          "mean_p5_strict": 0.3789,
           "mean_ndcg_at_5": 0.5579,
-          "mean_mrr_strict": 0.6504,
+          "mean_mrr_strict": 0.632,
           "mean_recall_at_20_lenient": 0.2759,
-          "mean_recall_at_20_strict": 0.3439,
+          "mean_recall_at_20_strict": 0.362,
           "unjudged_at_10": 0.0,
           "ci_95": {
             "p5_lenient": [
@@ -796,8 +796,8 @@
               0.9001
             ],
             "p5_strict": [
-              0.2833,
-              0.4334
+              0.3053,
+              0.4526
             ],
             "ndcg_at_5": [
               0.4977,
@@ -808,16 +808,16 @@
               0.5834
             ],
             "mrr_strict": [
-              0.5542,
-              0.7417
+              0.5341,
+              0.722
             ],
             "recall_at_20_lenient": [
               0.2607,
               0.2906
             ],
             "recall_at_20_strict": [
-              0.2995,
-              0.3881
+              0.3189,
+              0.4045
             ]
           },
           "stage_latency": null,
@@ -830,17 +830,17 @@
           "system_name": "hybrid_rrf",
           "p_at_5": 0.82,
           "recall_at_5": 0.2611,
-          "mrr": 0.6248,
+          "mrr": 0.6051,
           "ndcg_at_10": 0.5124,
           "p50_latency_ms": 519.5,
           "p95_latency_ms": 519.5,
           "total_queries": 60,
           "mean_p5_lenient": 0.82,
-          "mean_p5_strict": 0.3467,
+          "mean_p5_strict": 0.3649,
           "mean_ndcg_at_5": 0.5358,
-          "mean_mrr_strict": 0.6248,
+          "mean_mrr_strict": 0.6051,
           "mean_recall_at_20_lenient": 0.2611,
-          "mean_recall_at_20_strict": 0.3018,
+          "mean_recall_at_20_strict": 0.3176,
           "unjudged_at_10": 0.0,
           "ci_95": {
             "p5_lenient": [
@@ -848,8 +848,8 @@
               0.8767
             ],
             "p5_strict": [
-              0.27,
-              0.4167
+              0.2947,
+              0.4351
             ],
             "ndcg_at_5": [
               0.4788,
@@ -860,16 +860,16 @@
               0.5556
             ],
             "mrr_strict": [
-              0.5277,
-              0.7208
+              0.5111,
+              0.6986
             ],
             "recall_at_20_lenient": [
               0.2437,
               0.2785
             ],
             "recall_at_20_strict": [
-              0.2575,
-              0.3448
+              0.2762,
+              0.3619
             ]
           },
           "stage_latency": null,
@@ -882,17 +882,17 @@
           "system_name": "hybrid_reranker",
           "p_at_5": 0.9167,
           "recall_at_5": 0.2065,
-          "mrr": 0.7805,
+          "mrr": 0.7689,
           "ndcg_at_10": 0.5789,
-          "p50_latency_ms": 1154.5,
-          "p95_latency_ms": 1154.5,
+          "p50_latency_ms": 1140.61,
+          "p95_latency_ms": 1168.85,
           "total_queries": 60,
           "mean_p5_lenient": 0.9167,
-          "mean_p5_strict": 0.4467,
+          "mean_p5_strict": 0.4702,
           "mean_ndcg_at_5": 0.6451,
-          "mean_mrr_strict": 0.7805,
+          "mean_mrr_strict": 0.7689,
           "mean_recall_at_20_lenient": 0.2065,
-          "mean_recall_at_20_strict": 0.2624,
+          "mean_recall_at_20_strict": 0.2762,
           "unjudged_at_10": 0.0,
           "ci_95": {
             "p5_lenient": [
@@ -900,8 +900,8 @@
               0.96
             ],
             "p5_strict": [
-              0.3667,
-              0.5233
+              0.393,
+              0.5439
             ],
             "ndcg_at_5": [
               0.5838,
@@ -912,23 +912,23 @@
               0.6208
             ],
             "mrr_strict": [
-              0.6821,
-              0.8614
+              0.6652,
+              0.8617
             ],
             "recall_at_20_lenient": [
               0.191,
               0.2234
             ],
             "recall_at_20_strict": [
-              0.221,
-              0.3037
+              0.2385,
+              0.3173
             ]
           },
           "stage_latency": {
-            "encoding_ms": 86.1,
-            "search_ms": 422.5,
-            "rerank_ms": 637.3,
-            "total_ms": 1154.5
+            "encoding_ms": 86.04,
+            "search_ms": 416.37,
+            "rerank_ms": 636.1,
+            "total_ms": 1138.63
           },
           "device": "cuda",
           "dtype": "float32",
@@ -948,26 +948,6 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.1556,
-            "ci_95": [
-              0.0518,
-              0.2576
-            ],
-            "p_value": 0.0021,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": 0.1,
-            "ci_95": [
-              0.0367,
-              0.1633
-            ],
-            "p_value": 0.0021,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.0967,
             "ci_95": [
@@ -978,11 +958,31 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": -0.0394,
+          "p5_strict": {
+            "delta_mean": 0.1053,
             "ci_95": [
-              -0.054,
-              -0.0257
+              0.0386,
+              0.1719
+            ],
+            "p_value": 0.0013,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.1638,
+            "ci_95": [
+              0.0571,
+              0.2696
+            ],
+            "p_value": 0.0018,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": -0.0414,
+            "ci_95": [
+              -0.0568,
+              -0.0271
             ],
             "p_value": 0.0,
             "statistically_significant": true,
@@ -1000,26 +1000,6 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.1556,
-            "ci_95": [
-              0.0518,
-              0.2576
-            ],
-            "p_value": 0.0021,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": 0.1,
-            "ci_95": [
-              0.0367,
-              0.1633
-            ],
-            "p_value": 0.0021,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.0967,
             "ci_95": [
@@ -1030,11 +1010,31 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": -0.0394,
+          "p5_strict": {
+            "delta_mean": 0.1053,
             "ci_95": [
-              -0.054,
-              -0.0257
+              0.0386,
+              0.1719
+            ],
+            "p_value": 0.0013,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.1638,
+            "ci_95": [
+              0.0571,
+              0.2696
+            ],
+            "p_value": 0.0018,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": -0.0414,
+            "ci_95": [
+              -0.0568,
+              -0.0271
             ],
             "p_value": 0.0,
             "statistically_significant": true,
@@ -1052,26 +1052,6 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.1301,
-            "ci_95": [
-              0.0391,
-              0.2239
-            ],
-            "p_value": 0.0055,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": 0.0867,
-            "ci_95": [
-              0.0233,
-              0.15
-            ],
-            "p_value": 0.0086,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.0767,
             "ci_95": [
@@ -1082,11 +1062,31 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": -0.0815,
+          "p5_strict": {
+            "delta_mean": 0.0912,
             "ci_95": [
-              -0.1096,
-              -0.0545
+              0.0246,
+              0.1579
+            ],
+            "p_value": 0.0092,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.1369,
+            "ci_95": [
+              0.0411,
+              0.2354
+            ],
+            "p_value": 0.0057,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": -0.0858,
+            "ci_95": [
+              -0.1146,
+              -0.0574
             ],
             "p_value": 0.0,
             "statistically_significant": true,
@@ -1104,26 +1104,6 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": -0.0255,
-            "ci_95": [
-              -0.0852,
-              0.0362
-            ],
-            "p_value": 0.3988,
-            "statistically_significant": false,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": -0.0133,
-            "ci_95": [
-              -0.0467,
-              0.02
-            ],
-            "p_value": 0.456,
-            "statistically_significant": false,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": -0.02,
             "ci_95": [
@@ -1134,13 +1114,33 @@
             "statistically_significant": false,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": -0.0422,
+          "p5_strict": {
+            "delta_mean": -0.014,
             "ci_95": [
-              -0.0714,
-              -0.0147
+              -0.0491,
+              0.0211
             ],
-            "p_value": 0.004,
+            "p_value": 0.4372,
+            "statistically_significant": false,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": -0.0269,
+            "ci_95": [
+              -0.091,
+              0.0371
+            ],
+            "p_value": 0.4139,
+            "statistically_significant": false,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": -0.0444,
+            "ci_95": [
+              -0.0742,
+              -0.0149
+            ],
+            "p_value": 0.0035,
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           }
@@ -1156,26 +1156,6 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.102,
-            "ci_95": [
-              0.0323,
-              0.1785
-            ],
-            "p_value": 0.0076,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": 0.0867,
-            "ci_95": [
-              0.0367,
-              0.1367
-            ],
-            "p_value": 0.001,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.09,
             "ci_95": [
@@ -1186,11 +1166,31 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": 0.0975,
+          "p5_strict": {
+            "delta_mean": 0.0912,
             "ci_95": [
-              0.067,
-              0.129
+              0.0386,
+              0.1439
+            ],
+            "p_value": 0.0012,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.1074,
+            "ci_95": [
+              0.0333,
+              0.1878
+            ],
+            "p_value": 0.0061,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": 0.1026,
+            "ci_95": [
+              0.0713,
+              0.1355
             ],
             "p_value": 0.0,
             "statistically_significant": true,
@@ -1207,17 +1207,17 @@
           "system_name": "dense_only",
           "p_at_5": 0.5467,
           "recall_at_5": 0.3473,
-          "mrr": 0.3761,
+          "mrr": 0.3316,
           "ndcg_at_10": 0.3621,
-          "p50_latency_ms": 189.39,
-          "p95_latency_ms": 203.31,
+          "p50_latency_ms": 149.15,
+          "p95_latency_ms": 153.48,
           "total_queries": 30,
           "mean_p5_lenient": 0.5467,
-          "mean_p5_strict": 0.1267,
+          "mean_p5_strict": 0.1357,
           "mean_ndcg_at_5": 0.3319,
-          "mean_mrr_strict": 0.3761,
+          "mean_mrr_strict": 0.3316,
           "mean_recall_at_20_lenient": 0.3473,
-          "mean_recall_at_20_strict": 0.3258,
+          "mean_recall_at_20_strict": 0.3491,
           "unjudged_at_10": 0.0,
           "ci_95": {
             "p5_lenient": [
@@ -1225,8 +1225,8 @@
               0.6202
             ],
             "p5_strict": [
-              0.0733,
-              0.18
+              0.0786,
+              0.2
             ],
             "ndcg_at_5": [
               0.2685,
@@ -1237,16 +1237,16 @@
               0.4209
             ],
             "mrr_strict": [
-              0.2347,
-              0.525
+              0.1925,
+              0.4729
             ],
             "recall_at_20_lenient": [
               0.316,
               0.3781
             ],
             "recall_at_20_strict": [
-              0.211,
-              0.4418
+              0.2393,
+              0.4762
             ]
           },
           "stage_latency": null,
@@ -1259,17 +1259,17 @@
           "system_name": "sparse_only",
           "p_at_5": 0.4867,
           "recall_at_5": 0.3373,
-          "mrr": 0.3678,
+          "mrr": 0.3227,
           "ndcg_at_10": 0.3583,
-          "p50_latency_ms": 514.77,
-          "p95_latency_ms": 563.91,
+          "p50_latency_ms": 473.69,
+          "p95_latency_ms": 487.14,
           "total_queries": 30,
           "mean_p5_lenient": 0.4867,
-          "mean_p5_strict": 0.12,
+          "mean_p5_strict": 0.1286,
           "mean_ndcg_at_5": 0.3169,
-          "mean_mrr_strict": 0.3678,
+          "mean_mrr_strict": 0.3227,
           "mean_recall_at_20_lenient": 0.3373,
-          "mean_recall_at_20_strict": 0.389,
+          "mean_recall_at_20_strict": 0.4168,
           "unjudged_at_10": 0.0,
           "ci_95": {
             "p5_lenient": [
@@ -1277,8 +1277,8 @@
               0.6002
             ],
             "p5_strict": [
-              0.0733,
-              0.1733
+              0.0786,
+              0.1857
             ],
             "ndcg_at_5": [
               0.2457,
@@ -1289,16 +1289,16 @@
               0.4199
             ],
             "mrr_strict": [
-              0.2309,
-              0.5078
+              0.1967,
+              0.4569
             ],
             "recall_at_20_lenient": [
               0.303,
               0.3716
             ],
             "recall_at_20_strict": [
-              0.2672,
-              0.5079
+              0.2902,
+              0.548
             ]
           },
           "stage_latency": null,
@@ -1311,17 +1311,17 @@
           "system_name": "hybrid_rrf",
           "p_at_5": 0.56,
           "recall_at_5": 0.3611,
-          "mrr": 0.4222,
+          "mrr": 0.3809,
           "ndcg_at_10": 0.3787,
           "p50_latency_ms": 519.5,
           "p95_latency_ms": 519.5,
           "total_queries": 30,
           "mean_p5_lenient": 0.56,
-          "mean_p5_strict": 0.1467,
+          "mean_p5_strict": 0.1571,
           "mean_ndcg_at_5": 0.3525,
-          "mean_mrr_strict": 0.4222,
+          "mean_mrr_strict": 0.3809,
           "mean_recall_at_20_lenient": 0.3611,
-          "mean_recall_at_20_strict": 0.4316,
+          "mean_recall_at_20_strict": 0.4624,
           "unjudged_at_10": 0.0,
           "ci_95": {
             "p5_lenient": [
@@ -1329,8 +1329,8 @@
               0.6733
             ],
             "p5_strict": [
-              0.08,
-              0.2135
+              0.0929,
+              0.2286
             ],
             "ndcg_at_5": [
               0.2781,
@@ -1341,16 +1341,16 @@
               0.4384
             ],
             "mrr_strict": [
-              0.2832,
-              0.5581
+              0.2465,
+              0.5154
             ],
             "recall_at_20_lenient": [
               0.3298,
               0.3939
             ],
             "recall_at_20_strict": [
-              0.3099,
-              0.556
+              0.3357,
+              0.5865
             ]
           },
           "stage_latency": null,
@@ -1363,17 +1363,17 @@
           "system_name": "hybrid_reranker",
           "p_at_5": 0.7133,
           "recall_at_5": 0.2704,
-          "mrr": 0.5314,
+          "mrr": 0.4979,
           "ndcg_at_10": 0.492,
-          "p50_latency_ms": 1154.5,
-          "p95_latency_ms": 1154.5,
+          "p50_latency_ms": 1152.07,
+          "p95_latency_ms": 1177.48,
           "total_queries": 30,
           "mean_p5_lenient": 0.7133,
-          "mean_p5_strict": 0.2267,
+          "mean_p5_strict": 0.2429,
           "mean_ndcg_at_5": 0.5001,
-          "mean_mrr_strict": 0.5314,
+          "mean_mrr_strict": 0.4979,
           "mean_recall_at_20_lenient": 0.2704,
-          "mean_recall_at_20_strict": 0.3811,
+          "mean_recall_at_20_strict": 0.4083,
           "unjudged_at_10": 0.0,
           "ci_95": {
             "p5_lenient": [
@@ -1381,8 +1381,8 @@
               0.7868
             ],
             "p5_strict": [
-              0.14,
-              0.3068
+              0.15,
+              0.3429
             ],
             "ndcg_at_5": [
               0.4252,
@@ -1393,23 +1393,23 @@
               0.544
             ],
             "mrr_strict": [
-              0.3661,
-              0.6768
+              0.3327,
+              0.6532
             ],
             "recall_at_20_lenient": [
               0.2406,
               0.299
             ],
             "recall_at_20_strict": [
-              0.2614,
-              0.5034
+              0.2912,
+              0.5278
             ]
           },
           "stage_latency": {
-            "encoding_ms": 86.1,
-            "search_ms": 422.5,
-            "rerank_ms": 637.3,
-            "total_ms": 1154.5
+            "encoding_ms": 86.04,
+            "search_ms": 416.37,
+            "rerank_ms": 636.1,
+            "total_ms": 1138.63
           },
           "device": "cuda",
           "dtype": "float32",
@@ -1429,26 +1429,6 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.1092,
-            "ci_95": [
-              -0.0505,
-              0.2666
-            ],
-            "p_value": 0.1765,
-            "statistically_significant": false,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": 0.08,
-            "ci_95": [
-              0.0,
-              0.16
-            ],
-            "p_value": 0.049,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.1533,
             "ci_95": [
@@ -1459,13 +1439,33 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": -0.0505,
+          "p5_strict": {
+            "delta_mean": 0.0857,
             "ci_95": [
-              -0.0889,
-              -0.019
+              0.0,
+              0.1714
             ],
-            "p_value": 0.0062,
+            "p_value": 0.0464,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.117,
+            "ci_95": [
+              -0.0525,
+              0.2834
+            ],
+            "p_value": 0.1722,
+            "statistically_significant": false,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": -0.0541,
+            "ci_95": [
+              -0.0944,
+              -0.0202
+            ],
+            "p_value": 0.0048,
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           }
@@ -1481,26 +1481,6 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.1092,
-            "ci_95": [
-              -0.0505,
-              0.2666
-            ],
-            "p_value": 0.1765,
-            "statistically_significant": false,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": 0.08,
-            "ci_95": [
-              0.0,
-              0.16
-            ],
-            "p_value": 0.049,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.1533,
             "ci_95": [
@@ -1511,13 +1491,33 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": -0.0505,
+          "p5_strict": {
+            "delta_mean": 0.0857,
             "ci_95": [
-              -0.0889,
-              -0.019
+              0.0,
+              0.1714
             ],
-            "p_value": 0.0062,
+            "p_value": 0.0464,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.117,
+            "ci_95": [
+              -0.0525,
+              0.2834
+            ],
+            "p_value": 0.1722,
+            "statistically_significant": false,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": -0.0541,
+            "ci_95": [
+              -0.0944,
+              -0.0202
+            ],
+            "p_value": 0.0048,
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           }
@@ -1533,26 +1533,6 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.1635,
-            "ci_95": [
-              0.0241,
-              0.3075
-            ],
-            "p_value": 0.0266,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": 0.1067,
-            "ci_95": [
-              0.04,
-              0.1867
-            ],
-            "p_value": 0.0046,
-            "statistically_significant": true,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.2267,
             "ci_95": [
@@ -1563,13 +1543,33 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": -0.0079,
+          "p5_strict": {
+            "delta_mean": 0.1143,
             "ci_95": [
-              -0.0929,
-              0.0872
+              0.0357,
+              0.1929
             ],
-            "p_value": 0.861,
+            "p_value": 0.0031,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.1752,
+            "ci_95": [
+              0.0235,
+              0.3278
+            ],
+            "p_value": 0.0238,
+            "statistically_significant": true,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": -0.0085,
+            "ci_95": [
+              -0.0981,
+              0.0971
+            ],
+            "p_value": 0.8606,
             "statistically_significant": false,
             "note": "Uncorrected for multiple comparisons"
           }
@@ -1585,26 +1585,6 @@
             "statistically_significant": false,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.0543,
-            "ci_95": [
-              -0.0305,
-              0.1471
-            ],
-            "p_value": 0.2314,
-            "statistically_significant": false,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": 0.0267,
-            "ci_95": [
-              -0.0133,
-              0.0733
-            ],
-            "p_value": 0.2865,
-            "statistically_significant": false,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.0733,
             "ci_95": [
@@ -1615,13 +1595,33 @@
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": 0.0426,
+          "p5_strict": {
+            "delta_mean": 0.0286,
             "ci_95": [
-              -0.0405,
-              0.1381
+              -0.0143,
+              0.0786
             ],
-            "p_value": 0.345,
+            "p_value": 0.2659,
+            "statistically_significant": false,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.0582,
+            "ci_95": [
+              -0.0323,
+              0.1591
+            ],
+            "p_value": 0.2233,
+            "statistically_significant": false,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": 0.0456,
+            "ci_95": [
+              -0.0414,
+              0.1497
+            ],
+            "p_value": 0.3423,
             "statistically_significant": false,
             "note": "Uncorrected for multiple comparisons"
           }
@@ -1637,26 +1637,6 @@
             "statistically_significant": false,
             "note": "Uncorrected for multiple comparisons"
           },
-          "mrr_strict": {
-            "delta_mean": 0.046,
-            "ci_95": [
-              -0.071,
-              0.1792
-            ],
-            "p_value": 0.4627,
-            "statistically_significant": false,
-            "note": "Uncorrected for multiple comparisons"
-          },
-          "p5_strict": {
-            "delta_mean": 0.02,
-            "ci_95": [
-              -0.02,
-              0.06
-            ],
-            "p_value": 0.435,
-            "statistically_significant": false,
-            "note": "Uncorrected for multiple comparisons"
-          },
           "p5_lenient": {
             "delta_mean": 0.0133,
             "ci_95": [
@@ -1667,13 +1647,33 @@
             "statistically_significant": false,
             "note": "Uncorrected for multiple comparisons"
           },
-          "recall_at_20_strict": {
-            "delta_mean": 0.1058,
+          "p5_strict": {
+            "delta_mean": 0.0214,
             "ci_95": [
-              0.0096,
-              0.2193
+              -0.0214,
+              0.0643
             ],
-            "p_value": 0.0483,
+            "p_value": 0.3901,
+            "statistically_significant": false,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "mrr_strict": {
+            "delta_mean": 0.0493,
+            "ci_95": [
+              -0.0741,
+              0.1884
+            ],
+            "p_value": 0.4574,
+            "statistically_significant": false,
+            "note": "Uncorrected for multiple comparisons"
+          },
+          "recall_at_20_strict": {
+            "delta_mean": 0.1134,
+            "ci_95": [
+              0.0106,
+              0.2302
+            ],
+            "p_value": 0.0424,
             "statistically_significant": true,
             "note": "Uncorrected for multiple comparisons"
           }
@@ -1693,26 +1693,6 @@
         "statistically_significant": true,
         "note": "Uncorrected for multiple comparisons"
       },
-      "mrr_strict": {
-        "delta_mean": 0.1401,
-        "ci_95": [
-          0.0562,
-          0.226
-        ],
-        "p_value": 0.0012,
-        "statistically_significant": true,
-        "note": "Uncorrected for multiple comparisons"
-      },
-      "p5_strict": {
-        "delta_mean": 0.0933,
-        "ci_95": [
-          0.0467,
-          0.1422
-        ],
-        "p_value": 0.0003,
-        "statistically_significant": true,
-        "note": "Uncorrected for multiple comparisons"
-      },
       "p5_lenient": {
         "delta_mean": 0.1156,
         "ci_95": [
@@ -1723,11 +1703,31 @@
         "statistically_significant": true,
         "note": "Uncorrected for multiple comparisons"
       },
-      "recall_at_20_strict": {
-        "delta_mean": -0.0431,
+      "p5_strict": {
+        "delta_mean": 0.0988,
         "ci_95": [
-          -0.0588,
-          -0.0287
+          0.0471,
+          0.1506
+        ],
+        "p_value": 0.0002,
+        "statistically_significant": true,
+        "note": "Uncorrected for multiple comparisons"
+      },
+      "mrr_strict": {
+        "delta_mean": 0.1484,
+        "ci_95": [
+          0.0579,
+          0.2378
+        ],
+        "p_value": 0.0012,
+        "statistically_significant": true,
+        "note": "Uncorrected for multiple comparisons"
+      },
+      "recall_at_20_strict": {
+        "delta_mean": -0.0456,
+        "ci_95": [
+          -0.0621,
+          -0.0305
         ],
         "p_value": 0.0,
         "statistically_significant": true,
@@ -1745,26 +1745,6 @@
         "statistically_significant": true,
         "note": "Uncorrected for multiple comparisons"
       },
-      "mrr_strict": {
-        "delta_mean": 0.1401,
-        "ci_95": [
-          0.0562,
-          0.226
-        ],
-        "p_value": 0.0012,
-        "statistically_significant": true,
-        "note": "Uncorrected for multiple comparisons"
-      },
-      "p5_strict": {
-        "delta_mean": 0.0933,
-        "ci_95": [
-          0.0467,
-          0.1422
-        ],
-        "p_value": 0.0003,
-        "statistically_significant": true,
-        "note": "Uncorrected for multiple comparisons"
-      },
       "p5_lenient": {
         "delta_mean": 0.1156,
         "ci_95": [
@@ -1775,11 +1755,31 @@
         "statistically_significant": true,
         "note": "Uncorrected for multiple comparisons"
       },
-      "recall_at_20_strict": {
-        "delta_mean": -0.0431,
+      "p5_strict": {
+        "delta_mean": 0.0988,
         "ci_95": [
-          -0.0588,
-          -0.0287
+          0.0471,
+          0.1506
+        ],
+        "p_value": 0.0002,
+        "statistically_significant": true,
+        "note": "Uncorrected for multiple comparisons"
+      },
+      "mrr_strict": {
+        "delta_mean": 0.1484,
+        "ci_95": [
+          0.0579,
+          0.2378
+        ],
+        "p_value": 0.0012,
+        "statistically_significant": true,
+        "note": "Uncorrected for multiple comparisons"
+      },
+      "recall_at_20_strict": {
+        "delta_mean": -0.0456,
+        "ci_95": [
+          -0.0621,
+          -0.0305
         ],
         "p_value": 0.0,
         "statistically_significant": true,
@@ -1797,26 +1797,6 @@
         "statistically_significant": true,
         "note": "Uncorrected for multiple comparisons"
       },
-      "mrr_strict": {
-        "delta_mean": 0.1412,
-        "ci_95": [
-          0.0639,
-          0.2184
-        ],
-        "p_value": 0.0002,
-        "statistically_significant": true,
-        "note": "Uncorrected for multiple comparisons"
-      },
-      "p5_strict": {
-        "delta_mean": 0.0933,
-        "ci_95": [
-          0.0467,
-          0.1422
-        ],
-        "p_value": 0.0006,
-        "statistically_significant": true,
-        "note": "Uncorrected for multiple comparisons"
-      },
       "p5_lenient": {
         "delta_mean": 0.1267,
         "ci_95": [
@@ -1827,13 +1807,33 @@
         "statistically_significant": true,
         "note": "Uncorrected for multiple comparisons"
       },
-      "recall_at_20_strict": {
-        "delta_mean": -0.057,
+      "p5_strict": {
+        "delta_mean": 0.0988,
         "ci_95": [
-          -0.0922,
-          -0.0183
+          0.0471,
+          0.1529
         ],
-        "p_value": 0.0051,
+        "p_value": 0.0001,
+        "statistically_significant": true,
+        "note": "Uncorrected for multiple comparisons"
+      },
+      "mrr_strict": {
+        "delta_mean": 0.1495,
+        "ci_95": [
+          0.0674,
+          0.2324
+        ],
+        "p_value": 0.0001,
+        "statistically_significant": true,
+        "note": "Uncorrected for multiple comparisons"
+      },
+      "recall_at_20_strict": {
+        "delta_mean": -0.0604,
+        "ci_95": [
+          -0.0961,
+          -0.0216
+        ],
+        "p_value": 0.0027,
         "statistically_significant": true,
         "note": "Uncorrected for multiple comparisons"
       }
@@ -1849,26 +1849,6 @@
         "statistically_significant": false,
         "note": "Uncorrected for multiple comparisons"
       },
-      "mrr_strict": {
-        "delta_mean": 0.0011,
-        "ci_95": [
-          -0.0489,
-          0.0531
-        ],
-        "p_value": 0.9684,
-        "statistically_significant": false,
-        "note": "Uncorrected for multiple comparisons"
-      },
-      "p5_strict": {
-        "delta_mean": -0.0,
-        "ci_95": [
-          -0.0267,
-          0.0267
-        ],
-        "p_value": 0.9684,
-        "statistically_significant": false,
-        "note": "Uncorrected for multiple comparisons"
-      },
       "p5_lenient": {
         "delta_mean": 0.0111,
         "ci_95": [
@@ -1879,13 +1859,33 @@
         "statistically_significant": false,
         "note": "Uncorrected for multiple comparisons"
       },
-      "recall_at_20_strict": {
-        "delta_mean": -0.0139,
+      "p5_strict": {
+        "delta_mean": -0.0,
         "ci_95": [
-          -0.0483,
-          0.024
+          -0.0282,
+          0.0282
         ],
-        "p_value": 0.4559,
+        "p_value": 0.9619,
+        "statistically_significant": false,
+        "note": "Uncorrected for multiple comparisons"
+      },
+      "mrr_strict": {
+        "delta_mean": 0.0011,
+        "ci_95": [
+          -0.0511,
+          0.0552
+        ],
+        "p_value": 0.9611,
+        "statistically_significant": false,
+        "note": "Uncorrected for multiple comparisons"
+      },
+      "recall_at_20_strict": {
+        "delta_mean": -0.0147,
+        "ci_95": [
+          -0.0507,
+          0.0242
+        ],
+        "p_value": 0.4366,
         "statistically_significant": false,
         "note": "Uncorrected for multiple comparisons"
       }
@@ -1901,26 +1901,6 @@
         "statistically_significant": true,
         "note": "Uncorrected for multiple comparisons"
       },
-      "mrr_strict": {
-        "delta_mean": 0.0834,
-        "ci_95": [
-          0.0209,
-          0.1491
-        ],
-        "p_value": 0.0123,
-        "statistically_significant": true,
-        "note": "Uncorrected for multiple comparisons"
-      },
-      "p5_strict": {
-        "delta_mean": 0.0644,
-        "ci_95": [
-          0.0289,
-          0.1022
-        ],
-        "p_value": 0.001,
-        "statistically_significant": true,
-        "note": "Uncorrected for multiple comparisons"
-      },
       "p5_lenient": {
         "delta_mean": 0.0644,
         "ci_95": [
@@ -1931,11 +1911,31 @@
         "statistically_significant": true,
         "note": "Uncorrected for multiple comparisons"
       },
-      "recall_at_20_strict": {
-        "delta_mean": 0.1003,
+      "p5_strict": {
+        "delta_mean": 0.0682,
         "ci_95": [
-          0.0628,
-          0.1421
+          0.0306,
+          0.1082
+        ],
+        "p_value": 0.0009,
+        "statistically_significant": true,
+        "note": "Uncorrected for multiple comparisons"
+      },
+      "mrr_strict": {
+        "delta_mean": 0.0883,
+        "ci_95": [
+          0.0238,
+          0.1554
+        ],
+        "p_value": 0.0082,
+        "statistically_significant": true,
+        "note": "Uncorrected for multiple comparisons"
+      },
+      "recall_at_20_strict": {
+        "delta_mean": 0.1062,
+        "ci_95": [
+          0.0663,
+          0.1515
         ],
         "p_value": 0.0,
         "statistically_significant": true,
@@ -1948,35 +1948,35 @@
       "config_id": "rrf_weight_1_1",
       "description": "Hybrid RRF (1:1 Sparse:Dense)",
       "category": "RRF Weighting",
-      "ndcg_at_10": 0.4686,
-      "mrr_strict": 0.5683,
-      "p50_latency_ms": 588.29,
-      "p95_latency_ms": 649.24
+      "ndcg_at_10": 0.4582,
+      "mrr_strict": 0.5086,
+      "p50_latency_ms": 514.09,
+      "p95_latency_ms": 530.61
     },
     "rrf_weight_2_1": {
       "config_id": "rrf_weight_2_1",
       "description": "Hybrid RRF (2:1 Sparse:Dense)",
       "category": "RRF Weighting",
-      "ndcg_at_10": 0.4785,
-      "mrr_strict": 0.5817,
-      "p50_latency_ms": 588.61,
-      "p95_latency_ms": 653.76
+      "ndcg_at_10": 0.4696,
+      "mrr_strict": 0.5267,
+      "p50_latency_ms": 512.04,
+      "p95_latency_ms": 527.95
     },
     "rrf_weight_3_1": {
       "config_id": "rrf_weight_3_1",
       "description": "Hybrid RRF (3:1 Sparse:Dense)",
       "category": "RRF Weighting",
-      "ndcg_at_10": 0.4833,
-      "mrr_strict": 0.5785,
-      "p50_latency_ms": 602.07,
-      "p95_latency_ms": 755.62
+      "ndcg_at_10": 0.4744,
+      "mrr_strict": 0.5247,
+      "p50_latency_ms": 512.09,
+      "p95_latency_ms": 529.87
     },
     "rerank_depth_10": {
       "config_id": "rerank_depth_10",
       "description": "Hybrid + Reranker (Depth 10, FP32, len=192)",
       "category": "Rerank Depth",
       "ndcg_at_10": 0.5079,
-      "mrr_strict": 0.6936,
+      "mrr_strict": 0.6756,
       "p50_latency_ms": 940.0,
       "p95_latency_ms": 958.4,
       "unjudged_at_10": 0.0
@@ -1986,9 +1986,9 @@
       "description": "Hybrid + Reranker (Depth 15, FP32, len=192)",
       "category": "Rerank Depth",
       "ndcg_at_10": 0.5499,
-      "mrr_strict": 0.6974,
-      "p50_latency_ms": 1154.5,
-      "p95_latency_ms": 1175.6,
+      "mrr_strict": 0.6796,
+      "p50_latency_ms": 1144.03,
+      "p95_latency_ms": 1176.35,
       "unjudged_at_10": 0.0
     },
     "rerank_depth_20": {
@@ -1996,7 +1996,7 @@
       "description": "Hybrid + Reranker (Depth 20, FP32, len=192)",
       "category": "Rerank Depth",
       "ndcg_at_10": 0.5624,
-      "mrr_strict": 0.6826,
+      "mrr_strict": 0.664,
       "p50_latency_ms": 1374.8,
       "p95_latency_ms": 1392.6,
       "unjudged_at_10": 0.0
@@ -2006,7 +2006,7 @@
       "description": "Hybrid + Reranker (Depth 50, FP32, len=192)",
       "category": "Rerank Depth",
       "ndcg_at_10": 0.5771,
-      "mrr_strict": 0.6987,
+      "mrr_strict": 0.681,
       "p50_latency_ms": 2768.7,
       "p95_latency_ms": 2788.0,
       "unjudged_at_10": 0.0
@@ -2019,8 +2019,8 @@
           "total_queries": 90,
           "ndcg_at_5": 0.5761,
           "ndcg_at_10": 0.5079,
-          "mrr_strict": 0.6936,
-          "p5_strict": 0.3489,
+          "mrr_strict": 0.6756,
+          "p5_strict": 0.3694,
           "unjudged_at_10": 0.0,
           "p50_latency_ms": 940.0,
           "p95_latency_ms": 958.4
@@ -2031,11 +2031,11 @@
           "total_queries": 90,
           "ndcg_at_5": 0.5968,
           "ndcg_at_10": 0.5499,
-          "mrr_strict": 0.6974,
-          "p5_strict": 0.3733,
+          "mrr_strict": 0.6796,
+          "p5_strict": 0.3953,
           "unjudged_at_10": 0.0,
-          "p50_latency_ms": 1154.5,
-          "p95_latency_ms": 1175.6
+          "p50_latency_ms": 1144.03,
+          "p95_latency_ms": 1176.35
         },
         "depth_20": {
           "split": "combined",
@@ -2043,8 +2043,8 @@
           "total_queries": 90,
           "ndcg_at_5": 0.5949,
           "ndcg_at_10": 0.5624,
-          "mrr_strict": 0.6826,
-          "p5_strict": 0.3778,
+          "mrr_strict": 0.664,
+          "p5_strict": 0.4,
           "unjudged_at_10": 0.0,
           "p50_latency_ms": 1374.8,
           "p95_latency_ms": 1392.6
@@ -2055,8 +2055,8 @@
           "total_queries": 90,
           "ndcg_at_5": 0.5988,
           "ndcg_at_10": 0.5771,
-          "mrr_strict": 0.6987,
-          "p5_strict": 0.3822,
+          "mrr_strict": 0.681,
+          "p5_strict": 0.4047,
           "unjudged_at_10": 0.0,
           "p50_latency_ms": 2768.7,
           "p95_latency_ms": 2788.0
@@ -2069,8 +2069,8 @@
           "total_queries": 60,
           "ndcg_at_5": 0.6299,
           "ndcg_at_10": 0.5498,
-          "mrr_strict": 0.7849,
-          "p5_strict": 0.4233,
+          "mrr_strict": 0.7736,
+          "p5_strict": 0.4456,
           "unjudged_at_10": 0.0,
           "p50_latency_ms": 940.0,
           "p95_latency_ms": 958.4
@@ -2081,11 +2081,11 @@
           "total_queries": 60,
           "ndcg_at_5": 0.6451,
           "ndcg_at_10": 0.5789,
-          "mrr_strict": 0.7805,
-          "p5_strict": 0.4467,
+          "mrr_strict": 0.7689,
+          "p5_strict": 0.4702,
           "unjudged_at_10": 0.0,
-          "p50_latency_ms": 1154.5,
-          "p95_latency_ms": 1175.6
+          "p50_latency_ms": 1144.03,
+          "p95_latency_ms": 1176.35
         },
         "depth_20": {
           "split": "easy",
@@ -2093,8 +2093,8 @@
           "total_queries": 60,
           "ndcg_at_5": 0.6372,
           "ndcg_at_10": 0.5814,
-          "mrr_strict": 0.7597,
-          "p5_strict": 0.45,
+          "mrr_strict": 0.7471,
+          "p5_strict": 0.4737,
           "unjudged_at_10": 0.0,
           "p50_latency_ms": 1374.8,
           "p95_latency_ms": 1392.6
@@ -2105,8 +2105,8 @@
           "total_queries": 60,
           "ndcg_at_5": 0.6469,
           "ndcg_at_10": 0.5946,
-          "mrr_strict": 0.782,
-          "p5_strict": 0.45,
+          "mrr_strict": 0.7705,
+          "p5_strict": 0.4737,
           "unjudged_at_10": 0.0,
           "p50_latency_ms": 2768.7,
           "p95_latency_ms": 2788.0
@@ -2119,8 +2119,8 @@
           "total_queries": 30,
           "ndcg_at_5": 0.4686,
           "ndcg_at_10": 0.4241,
-          "mrr_strict": 0.5112,
-          "p5_strict": 0.2,
+          "mrr_strict": 0.4762,
+          "p5_strict": 0.2143,
           "unjudged_at_10": 0.0,
           "p50_latency_ms": 940.0,
           "p95_latency_ms": 958.4
@@ -2131,11 +2131,11 @@
           "total_queries": 30,
           "ndcg_at_5": 0.5001,
           "ndcg_at_10": 0.492,
-          "mrr_strict": 0.5314,
-          "p5_strict": 0.2267,
+          "mrr_strict": 0.4979,
+          "p5_strict": 0.2429,
           "unjudged_at_10": 0.0,
-          "p50_latency_ms": 1154.5,
-          "p95_latency_ms": 1175.6
+          "p50_latency_ms": 1144.03,
+          "p95_latency_ms": 1176.35
         },
         "depth_20": {
           "split": "hard",
@@ -2143,8 +2143,8 @@
           "total_queries": 30,
           "ndcg_at_5": 0.5103,
           "ndcg_at_10": 0.5244,
-          "mrr_strict": 0.5284,
-          "p5_strict": 0.2333,
+          "mrr_strict": 0.4948,
+          "p5_strict": 0.25,
           "unjudged_at_10": 0.0,
           "p50_latency_ms": 1374.8,
           "p95_latency_ms": 1392.6
@@ -2155,8 +2155,8 @@
           "total_queries": 30,
           "ndcg_at_5": 0.5028,
           "ndcg_at_10": 0.542,
-          "mrr_strict": 0.5321,
-          "p5_strict": 0.2467,
+          "mrr_strict": 0.4987,
+          "p5_strict": 0.2643,
           "unjudged_at_10": 0.0,
           "p50_latency_ms": 2768.7,
           "p95_latency_ms": 2788.0
@@ -2261,8 +2261,8 @@
           "config_id": "fp16_256",
           "description": "FP16 (max_len=256, bs=32)",
           "ndcg_at_10": 0.5599,
-          "mrr_strict": 0.6675,
-          "p5_strict": 0.3867,
+          "mrr_strict": 0.6479,
+          "p5_strict": 0.4094,
           "throughput_pairs_sec": 3.3,
           "p50_latency_ms": 5906.4,
           "p95_latency_ms": 5910.7
@@ -2271,8 +2271,8 @@
           "config_id": "fp32_256",
           "description": "FP32 (max_len=256, bs=32)",
           "ndcg_at_10": 0.5597,
-          "mrr_strict": 0.6656,
-          "p5_strict": 0.3867,
+          "mrr_strict": 0.646,
+          "p5_strict": 0.4094,
           "throughput_pairs_sec": 14.9,
           "p50_latency_ms": 1342.3,
           "p95_latency_ms": 1348.5
@@ -2281,8 +2281,8 @@
           "config_id": "fp32_192",
           "description": "FP32 (max_len=192, bs=32)",
           "ndcg_at_10": 0.5624,
-          "mrr_strict": 0.6826,
-          "p5_strict": 0.3778,
+          "mrr_strict": 0.664,
+          "p5_strict": 0.4,
           "throughput_pairs_sec": 21.6,
           "p50_latency_ms": 925.9,
           "p95_latency_ms": 931.2
@@ -2335,17 +2335,17 @@
       "combined": {
         "never_rerank": {
           "ndcg_at_10": 0.4678,
-          "mrr_strict": 0.5573,
+          "mrr_strict": 0.5017,
           "p5_strict": 0.28
         },
         "always_rerank": {
           "ndcg_at_10": 0.5499,
-          "mrr_strict": 0.6974,
+          "mrr_strict": 0.6419,
           "p5_strict": 0.3733
         },
         "adaptive_routing": {
           "ndcg_at_10": 0.5169,
-          "mrr_strict": 0.6125,
+          "mrr_strict": 0.5569,
           "p5_strict": 0.3267,
           "rerank_calls": 44,
           "total_queries": 90,
@@ -2355,17 +2355,17 @@
       "easy": {
         "never_rerank": {
           "ndcg_at_10": 0.5124,
-          "mrr_strict": 0.6248,
+          "mrr_strict": 0.5748,
           "p5_strict": 0.3467
         },
         "always_rerank": {
           "ndcg_at_10": 0.5789,
-          "mrr_strict": 0.7805,
+          "mrr_strict": 0.7305,
           "p5_strict": 0.4467
         },
         "adaptive_routing": {
           "ndcg_at_10": 0.5294,
-          "mrr_strict": 0.653,
+          "mrr_strict": 0.603,
           "p5_strict": 0.3767,
           "rerank_calls": 14,
           "total_queries": 60,
@@ -2375,17 +2375,17 @@
       "hard": {
         "never_rerank": {
           "ndcg_at_10": 0.3787,
-          "mrr_strict": 0.4222,
+          "mrr_strict": 0.3555,
           "p5_strict": 0.1467
         },
         "always_rerank": {
           "ndcg_at_10": 0.492,
-          "mrr_strict": 0.5314,
+          "mrr_strict": 0.4647,
           "p5_strict": 0.2267
         },
         "adaptive_routing": {
           "ndcg_at_10": 0.492,
-          "mrr_strict": 0.5314,
+          "mrr_strict": 0.4647,
           "p5_strict": 0.2267,
           "rerank_calls": 30,
           "total_queries": 30,
@@ -2399,35 +2399,35 @@
       "config_id": "rrf_weight_1_1",
       "description": "Hybrid RRF (1:1 Sparse:Dense)",
       "category": "RRF Weighting",
-      "ndcg_at_10": 0.4686,
-      "mrr_strict": 0.5683,
-      "p50_latency_ms": 588.29,
-      "p95_latency_ms": 649.24
+      "ndcg_at_10": 0.4582,
+      "mrr_strict": 0.5086,
+      "p50_latency_ms": 514.09,
+      "p95_latency_ms": 530.61
     },
     {
       "config_id": "rrf_weight_2_1",
       "description": "Hybrid RRF (2:1 Sparse:Dense)",
       "category": "RRF Weighting",
-      "ndcg_at_10": 0.4785,
-      "mrr_strict": 0.5817,
-      "p50_latency_ms": 588.61,
-      "p95_latency_ms": 653.76
+      "ndcg_at_10": 0.4696,
+      "mrr_strict": 0.5267,
+      "p50_latency_ms": 512.04,
+      "p95_latency_ms": 527.95
     },
     {
       "config_id": "rrf_weight_3_1",
       "description": "Hybrid RRF (3:1 Sparse:Dense)",
       "category": "RRF Weighting",
-      "ndcg_at_10": 0.4833,
-      "mrr_strict": 0.5785,
-      "p50_latency_ms": 602.07,
-      "p95_latency_ms": 755.62
+      "ndcg_at_10": 0.4744,
+      "mrr_strict": 0.5247,
+      "p50_latency_ms": 512.09,
+      "p95_latency_ms": 529.87
     },
     {
       "config_id": "rerank_depth_10",
       "description": "Hybrid + Reranker (Depth 10, FP32, len=192)",
       "category": "Rerank Depth",
       "ndcg_at_10": 0.5079,
-      "mrr_strict": 0.6936,
+      "mrr_strict": 0.6756,
       "p50_latency_ms": 940.0,
       "p95_latency_ms": 958.4,
       "unjudged_at_10": 0.0
@@ -2437,9 +2437,9 @@
       "description": "Hybrid + Reranker (Depth 15, FP32, len=192)",
       "category": "Rerank Depth",
       "ndcg_at_10": 0.5499,
-      "mrr_strict": 0.6974,
-      "p50_latency_ms": 1154.5,
-      "p95_latency_ms": 1175.6,
+      "mrr_strict": 0.6796,
+      "p50_latency_ms": 1144.03,
+      "p95_latency_ms": 1176.35,
       "unjudged_at_10": 0.0
     },
     {
@@ -2447,7 +2447,7 @@
       "description": "Hybrid + Reranker (Depth 20, FP32, len=192)",
       "category": "Rerank Depth",
       "ndcg_at_10": 0.5624,
-      "mrr_strict": 0.6826,
+      "mrr_strict": 0.664,
       "p50_latency_ms": 1374.8,
       "p95_latency_ms": 1392.6,
       "unjudged_at_10": 0.0
@@ -2457,7 +2457,7 @@
       "description": "Hybrid + Reranker (Depth 50, FP32, len=192)",
       "category": "Rerank Depth",
       "ndcg_at_10": 0.5771,
-      "mrr_strict": 0.6987,
+      "mrr_strict": 0.681,
       "p50_latency_ms": 2768.7,
       "p95_latency_ms": 2788.0,
       "unjudged_at_10": 0.0
@@ -2465,9 +2465,9 @@
   ],
   "reranker_uplift": {
     "definition": "Reranker uplift is defined as the empirical metric delta between the two-stage Cross-Encoder pipeline (hybrid+reranker) and the stage-1 hybrid fusion baseline (hybrid RRF): \u0394MRR = MRR(rerank) - MRR(hybrid), and \u0394nDCG@10 = nDCG@10(rerank) - nDCG@10(hybrid).",
-    "delta_mrr": 0.1401,
+    "delta_mrr": 0.1484,
     "delta_ndcg_at_10": 0.0821,
-    "delta_p_at_5": 0.0933
+    "delta_p_at_5": 0.0988
   },
   "appendix_original_labels": {
     "ablation_table": [
@@ -2475,17 +2475,17 @@
         "system_name": "dense_only",
         "p_at_5": 0.6333,
         "recall_at_5": 0.3264,
-        "mrr": 0.5111,
+        "mrr": 0.4567,
         "ndcg_at_10": 0.391,
-        "p50_latency_ms": 189.78,
-        "p95_latency_ms": 197.89,
+        "p50_latency_ms": 144.07,
+        "p95_latency_ms": 146.92,
         "total_queries": 90,
         "mean_p5_lenient": 0.6333,
-        "mean_p5_strict": 0.2067,
+        "mean_p5_strict": 0.2296,
         "mean_ndcg_at_5": 0.4071,
-        "mean_mrr_strict": 0.5111,
+        "mean_mrr_strict": 0.4567,
         "mean_recall_at_20_lenient": 0.3264,
-        "mean_recall_at_20_strict": 0.3051,
+        "mean_recall_at_20_strict": 0.339,
         "unjudged_at_10": 0.2189,
         "ci_95": {
           "p5_lenient": [
@@ -2493,8 +2493,8 @@
             0.6956
           ],
           "p5_strict": [
-            0.1622,
-            0.2556
+            0.1827,
+            0.2815
           ],
           "ndcg_at_5": [
             0.3584,
@@ -2505,16 +2505,16 @@
             0.4332
           ],
           "mrr_strict": [
-            0.4259,
-            0.6021
+            0.3756,
+            0.5503
           ],
           "recall_at_20_lenient": [
             0.2898,
             0.3639
           ],
           "recall_at_20_strict": [
-            0.2466,
-            0.3649
+            0.2742,
+            0.4031
           ]
         },
         "stage_latency": null,
@@ -2527,17 +2527,17 @@
         "system_name": "sparse_only",
         "p_at_5": 0.6911,
         "recall_at_5": 0.3501,
-        "mrr": 0.592,
+        "mrr": 0.5466,
         "ndcg_at_10": 0.4661,
-        "p50_latency_ms": 506.95,
-        "p95_latency_ms": 529.94,
+        "p50_latency_ms": 455.39,
+        "p95_latency_ms": 474.94,
         "total_queries": 90,
         "mean_p5_lenient": 0.6911,
-        "mean_p5_strict": 0.2778,
+        "mean_p5_strict": 0.3086,
         "mean_ndcg_at_5": 0.4911,
-        "mean_mrr_strict": 0.592,
+        "mean_mrr_strict": 0.5466,
         "mean_recall_at_20_lenient": 0.3501,
-        "mean_recall_at_20_strict": 0.392,
+        "mean_recall_at_20_strict": 0.4356,
         "unjudged_at_10": 0.1822,
         "ci_95": {
           "p5_lenient": [
@@ -2545,8 +2545,8 @@
             0.7556
           ],
           "p5_strict": [
-            0.2222,
-            0.3356
+            0.2469,
+            0.3679
           ],
           "ndcg_at_5": [
             0.4392,
@@ -2557,16 +2557,16 @@
             0.5064
           ],
           "mrr_strict": [
-            0.5108,
-            0.6792
+            0.4632,
+            0.6346
           ],
           "recall_at_20_lenient": [
             0.3172,
             0.3835
           ],
           "recall_at_20_strict": [
-            0.3318,
-            0.4562
+            0.3731,
+            0.501
           ]
         },
         "stage_latency": null,
@@ -2579,17 +2579,17 @@
         "system_name": "hybrid_rrf",
         "p_at_5": 0.7222,
         "recall_at_5": 0.4099,
-        "mrr": 0.5988,
+        "mrr": 0.5542,
         "ndcg_at_10": 0.4899,
         "p50_latency_ms": 519.5,
         "p95_latency_ms": 519.5,
         "total_queries": 90,
         "mean_p5_lenient": 0.7222,
-        "mean_p5_strict": 0.2778,
+        "mean_p5_strict": 0.3086,
         "mean_ndcg_at_5": 0.4949,
-        "mean_mrr_strict": 0.5988,
+        "mean_mrr_strict": 0.5542,
         "mean_recall_at_20_lenient": 0.4099,
-        "mean_recall_at_20_strict": 0.4202,
+        "mean_recall_at_20_strict": 0.4669,
         "unjudged_at_10": 0.0922,
         "ci_95": {
           "p5_lenient": [
@@ -2597,8 +2597,8 @@
             0.7823
           ],
           "p5_strict": [
-            0.2222,
-            0.3356
+            0.2543,
+            0.3679
           ],
           "ndcg_at_5": [
             0.447,
@@ -2609,16 +2609,16 @@
             0.5325
           ],
           "mrr_strict": [
-            0.5168,
-            0.687
+            0.479,
+            0.6393
           ],
           "recall_at_20_lenient": [
             0.3796,
             0.4428
           ],
           "recall_at_20_strict": [
-            0.3605,
-            0.4858
+            0.405,
+            0.5278
           ]
         },
         "stage_latency": null,
@@ -2631,17 +2631,17 @@
         "system_name": "hybrid_reranker",
         "p_at_5": 0.7422,
         "recall_at_5": 0.3509,
-        "mrr": 0.6977,
+        "mrr": 0.6641,
         "ndcg_at_10": 0.531,
-        "p50_latency_ms": 1154.5,
-        "p95_latency_ms": 1154.5,
+        "p50_latency_ms": 1144.03,
+        "p95_latency_ms": 1176.35,
         "total_queries": 90,
         "mean_p5_lenient": 0.7422,
-        "mean_p5_strict": 0.3311,
+        "mean_p5_strict": 0.3679,
         "mean_ndcg_at_5": 0.5601,
-        "mean_mrr_strict": 0.6977,
+        "mean_mrr_strict": 0.6641,
         "mean_recall_at_20_lenient": 0.3509,
-        "mean_recall_at_20_strict": 0.3904,
+        "mean_recall_at_20_strict": 0.4338,
         "unjudged_at_10": 0.1678,
         "ci_95": {
           "p5_lenient": [
@@ -2649,8 +2649,8 @@
             0.7956
           ],
           "p5_strict": [
-            0.2755,
-            0.3978
+            0.3062,
+            0.4321
           ],
           "ndcg_at_5": [
             0.5121,
@@ -2661,23 +2661,23 @@
             0.574
           ],
           "mrr_strict": [
-            0.617,
-            0.783
+            0.5719,
+            0.7551
           ],
           "recall_at_20_lenient": [
             0.3279,
             0.3766
           ],
           "recall_at_20_strict": [
-            0.3327,
-            0.4564
+            0.3735,
+            0.493
           ]
         },
         "stage_latency": {
-          "encoding_ms": 86.1,
-          "search_ms": 422.5,
-          "rerank_ms": 637.3,
-          "total_ms": 1154.5
+          "encoding_ms": 86.04,
+          "search_ms": 416.37,
+          "rerank_ms": 636.1,
+          "total_ms": 1138.63
         },
         "device": "cuda",
         "dtype": "float32",
@@ -2690,35 +2690,35 @@
         "config_id": "rrf_weight_1_1",
         "description": "Hybrid RRF (1:1 Sparse:Dense)",
         "category": "RRF Weighting",
-        "ndcg_at_10": 0.4897,
-        "mrr_strict": 0.61,
-        "p50_latency_ms": 581.94,
-        "p95_latency_ms": 607.28
+        "ndcg_at_10": 0.4604,
+        "mrr_strict": 0.5058,
+        "p50_latency_ms": 511.65,
+        "p95_latency_ms": 531.19
       },
       "rrf_weight_2_1": {
         "config_id": "rrf_weight_2_1",
         "description": "Hybrid RRF (2:1 Sparse:Dense)",
         "category": "RRF Weighting",
-        "ndcg_at_10": 0.4935,
-        "mrr_strict": 0.6218,
-        "p50_latency_ms": 597.44,
-        "p95_latency_ms": 795.46
+        "ndcg_at_10": 0.4617,
+        "mrr_strict": 0.521,
+        "p50_latency_ms": 512.91,
+        "p95_latency_ms": 530.46
       },
       "rrf_weight_3_1": {
         "config_id": "rrf_weight_3_1",
         "description": "Hybrid RRF (3:1 Sparse:Dense)",
         "category": "RRF Weighting",
-        "ndcg_at_10": 0.4915,
-        "mrr_strict": 0.6181,
-        "p50_latency_ms": 583.3,
-        "p95_latency_ms": 675.72
+        "ndcg_at_10": 0.4607,
+        "mrr_strict": 0.5186,
+        "p50_latency_ms": 513.26,
+        "p95_latency_ms": 535.99
       },
       "rerank_depth_10": {
         "config_id": "rerank_depth_10",
         "description": "Hybrid + Reranker (Depth 10, FP32, len=192)",
         "category": "Rerank Depth",
         "ndcg_at_10": 0.5236,
-        "mrr_strict": 0.7122,
+        "mrr_strict": 0.6802,
         "p50_latency_ms": 940.0,
         "p95_latency_ms": 958.4,
         "unjudged_at_10": 0.0922
@@ -2728,9 +2728,9 @@
         "description": "Hybrid + Reranker (Depth 15, FP32, len=192)",
         "category": "Rerank Depth",
         "ndcg_at_10": 0.531,
-        "mrr_strict": 0.6977,
-        "p50_latency_ms": 1154.5,
-        "p95_latency_ms": 1175.6,
+        "mrr_strict": 0.6641,
+        "p50_latency_ms": 1144.03,
+        "p95_latency_ms": 1176.35,
         "unjudged_at_10": 0.1678
       },
       "rerank_depth_20": {
@@ -2738,7 +2738,7 @@
         "description": "Hybrid + Reranker (Depth 20, FP32, len=192)",
         "category": "Rerank Depth",
         "ndcg_at_10": 0.5211,
-        "mrr_strict": 0.6776,
+        "mrr_strict": 0.6418,
         "p50_latency_ms": 1374.8,
         "p95_latency_ms": 1392.6,
         "unjudged_at_10": 0.2211
@@ -2748,7 +2748,7 @@
         "description": "Hybrid + Reranker (Depth 50, FP32, len=192)",
         "category": "Rerank Depth",
         "ndcg_at_10": 0.454,
-        "mrr_strict": 0.6505,
+        "mrr_strict": 0.6116,
         "p50_latency_ms": 2768.7,
         "p95_latency_ms": 2788.0,
         "unjudged_at_10": 0.3822
@@ -2761,8 +2761,8 @@
             "total_queries": 90,
             "ndcg_at_5": 0.5692,
             "ndcg_at_10": 0.5236,
-            "mrr_strict": 0.7122,
-            "p5_strict": 0.3311,
+            "mrr_strict": 0.6802,
+            "p5_strict": 0.3679,
             "unjudged_at_10": 0.0922,
             "p50_latency_ms": 940.0,
             "p95_latency_ms": 958.4
@@ -2773,11 +2773,11 @@
             "total_queries": 90,
             "ndcg_at_5": 0.5601,
             "ndcg_at_10": 0.531,
-            "mrr_strict": 0.6977,
-            "p5_strict": 0.3311,
+            "mrr_strict": 0.6641,
+            "p5_strict": 0.3679,
             "unjudged_at_10": 0.1678,
-            "p50_latency_ms": 1154.5,
-            "p95_latency_ms": 1175.6
+            "p50_latency_ms": 1144.03,
+            "p95_latency_ms": 1176.35
           },
           "depth_20": {
             "split": "combined",
@@ -2785,8 +2785,8 @@
             "total_queries": 90,
             "ndcg_at_5": 0.5413,
             "ndcg_at_10": 0.5211,
-            "mrr_strict": 0.6776,
-            "p5_strict": 0.3244,
+            "mrr_strict": 0.6418,
+            "p5_strict": 0.3605,
             "unjudged_at_10": 0.2211,
             "p50_latency_ms": 1374.8,
             "p95_latency_ms": 1392.6
@@ -2797,8 +2797,8 @@
             "total_queries": 90,
             "ndcg_at_5": 0.4664,
             "ndcg_at_10": 0.454,
-            "mrr_strict": 0.6505,
-            "p5_strict": 0.2822,
+            "mrr_strict": 0.6116,
+            "p5_strict": 0.3136,
             "unjudged_at_10": 0.3822,
             "p50_latency_ms": 2768.7,
             "p95_latency_ms": 2788.0
@@ -2811,8 +2811,8 @@
             "total_queries": 60,
             "ndcg_at_5": 0.5899,
             "ndcg_at_10": 0.5415,
-            "mrr_strict": 0.746,
-            "p5_strict": 0.3967,
+            "mrr_strict": 0.7326,
+            "p5_strict": 0.4175,
             "unjudged_at_10": 0.1383,
             "p50_latency_ms": 940.0,
             "p95_latency_ms": 958.4
@@ -2823,11 +2823,11 @@
             "total_queries": 60,
             "ndcg_at_5": 0.5619,
             "ndcg_at_10": 0.5166,
-            "mrr_strict": 0.7142,
-            "p5_strict": 0.3833,
+            "mrr_strict": 0.6991,
+            "p5_strict": 0.4035,
             "unjudged_at_10": 0.2517,
-            "p50_latency_ms": 1154.5,
-            "p95_latency_ms": 1175.6
+            "p50_latency_ms": 1144.03,
+            "p95_latency_ms": 1176.35
           },
           "depth_20": {
             "split": "easy",
@@ -2835,8 +2835,8 @@
             "total_queries": 60,
             "ndcg_at_5": 0.5288,
             "ndcg_at_10": 0.484,
-            "mrr_strict": 0.6856,
-            "p5_strict": 0.37,
+            "mrr_strict": 0.669,
+            "p5_strict": 0.3895,
             "unjudged_at_10": 0.3317,
             "p50_latency_ms": 1374.8,
             "p95_latency_ms": 1392.6
@@ -2847,8 +2847,8 @@
             "total_queries": 60,
             "ndcg_at_5": 0.4508,
             "ndcg_at_10": 0.4131,
-            "mrr_strict": 0.6652,
-            "p5_strict": 0.32,
+            "mrr_strict": 0.6476,
+            "p5_strict": 0.3368,
             "unjudged_at_10": 0.4883,
             "p50_latency_ms": 2768.7,
             "p95_latency_ms": 2788.0
@@ -2861,8 +2861,8 @@
             "total_queries": 30,
             "ndcg_at_5": 0.5277,
             "ndcg_at_10": 0.4879,
-            "mrr_strict": 0.6445,
-            "p5_strict": 0.2,
+            "mrr_strict": 0.5556,
+            "p5_strict": 0.25,
             "unjudged_at_10": 0.0,
             "p50_latency_ms": 940.0,
             "p95_latency_ms": 958.4
@@ -2873,11 +2873,11 @@
             "total_queries": 30,
             "ndcg_at_5": 0.5565,
             "ndcg_at_10": 0.5599,
-            "mrr_strict": 0.6647,
-            "p5_strict": 0.2267,
+            "mrr_strict": 0.5809,
+            "p5_strict": 0.2833,
             "unjudged_at_10": 0.0,
-            "p50_latency_ms": 1154.5,
-            "p95_latency_ms": 1175.6
+            "p50_latency_ms": 1144.03,
+            "p95_latency_ms": 1176.35
           },
           "depth_20": {
             "split": "hard",
@@ -2885,8 +2885,8 @@
             "total_queries": 30,
             "ndcg_at_5": 0.5665,
             "ndcg_at_10": 0.5953,
-            "mrr_strict": 0.6618,
-            "p5_strict": 0.2333,
+            "mrr_strict": 0.5772,
+            "p5_strict": 0.2917,
             "unjudged_at_10": 0.0,
             "p50_latency_ms": 1374.8,
             "p95_latency_ms": 1392.6
@@ -2897,8 +2897,8 @@
             "total_queries": 30,
             "ndcg_at_5": 0.4977,
             "ndcg_at_10": 0.5356,
-            "mrr_strict": 0.621,
-            "p5_strict": 0.2067,
+            "mrr_strict": 0.5262,
+            "p5_strict": 0.2583,
             "unjudged_at_10": 0.17,
             "p50_latency_ms": 2768.7,
             "p95_latency_ms": 2788.0
@@ -3003,8 +3003,8 @@
             "config_id": "fp16_256",
             "description": "FP16 (max_len=256, bs=32)",
             "ndcg_at_10": 0.515,
-            "mrr_strict": 0.6669,
-            "p5_strict": 0.3222,
+            "mrr_strict": 0.6298,
+            "p5_strict": 0.358,
             "throughput_pairs_sec": 3.3,
             "p50_latency_ms": 5906.4,
             "p95_latency_ms": 5910.7
@@ -3013,8 +3013,8 @@
             "config_id": "fp32_256",
             "description": "FP32 (max_len=256, bs=32)",
             "ndcg_at_10": 0.5148,
-            "mrr_strict": 0.665,
-            "p5_strict": 0.3222,
+            "mrr_strict": 0.6278,
+            "p5_strict": 0.358,
             "throughput_pairs_sec": 14.9,
             "p50_latency_ms": 1342.3,
             "p95_latency_ms": 1348.5
@@ -3023,8 +3023,8 @@
             "config_id": "fp32_192",
             "description": "FP32 (max_len=192, bs=32)",
             "ndcg_at_10": 0.5211,
-            "mrr_strict": 0.6776,
-            "p5_strict": 0.3244,
+            "mrr_strict": 0.6418,
+            "p5_strict": 0.3605,
             "throughput_pairs_sec": 21.6,
             "p50_latency_ms": 925.9,
             "p95_latency_ms": 931.2
@@ -3077,17 +3077,17 @@
         "combined": {
           "never_rerank": {
             "ndcg_at_10": 0.4899,
-            "mrr_strict": 0.5988,
+            "mrr_strict": 0.4988,
             "p5_strict": 0.2778
           },
           "always_rerank": {
             "ndcg_at_10": 0.531,
-            "mrr_strict": 0.6977,
+            "mrr_strict": 0.5977,
             "p5_strict": 0.3311
           },
           "adaptive_routing": {
             "ndcg_at_10": 0.5305,
-            "mrr_strict": 0.6383,
+            "mrr_strict": 0.5383,
             "p5_strict": 0.3133,
             "rerank_calls": 44,
             "total_queries": 90,
@@ -3097,17 +3097,17 @@
         "easy": {
           "never_rerank": {
             "ndcg_at_10": 0.5174,
-            "mrr_strict": 0.6205,
+            "mrr_strict": 0.5705,
             "p5_strict": 0.3433
           },
           "always_rerank": {
             "ndcg_at_10": 0.5166,
-            "mrr_strict": 0.7142,
+            "mrr_strict": 0.6642,
             "p5_strict": 0.3833
           },
           "adaptive_routing": {
             "ndcg_at_10": 0.5158,
-            "mrr_strict": 0.6252,
+            "mrr_strict": 0.5752,
             "p5_strict": 0.3567,
             "rerank_calls": 14,
             "total_queries": 60,
@@ -3117,21 +3117,393 @@
         "hard": {
           "never_rerank": {
             "ndcg_at_10": 0.4348,
-            "mrr_strict": 0.5555,
+            "mrr_strict": 0.3555,
             "p5_strict": 0.1467
           },
           "always_rerank": {
             "ndcg_at_10": 0.5599,
-            "mrr_strict": 0.6647,
+            "mrr_strict": 0.4647,
             "p5_strict": 0.2267
           },
           "adaptive_routing": {
             "ndcg_at_10": 0.5599,
-            "mrr_strict": 0.6647,
+            "mrr_strict": 0.4647,
             "p5_strict": 0.2267,
             "rerank_calls": 30,
             "total_queries": 30,
             "rerank_reduction_pct": 0.0
+          }
+        }
+      }
+    }
+  },
+  "job_level_metrics": {
+    "dataset_info": {
+      "total_queries": 90,
+      "easy_queries": 60,
+      "hard_queries": 30,
+      "strict_queries_evaluated": 85,
+      "excluded_zero_strict_queries": [
+        "q23",
+        "q36",
+        "q57",
+        "h23",
+        "h26"
+      ],
+      "note": "Strict metrics evaluated strictly over queries with >=1 score-2 ground-truth target (N=85 Combined, N=57 Easy, N=28 Hard). nDCG and Lenient P@5 evaluated over all queries (N=90, N=60, N=30)."
+    },
+    "splits": {
+      "combined": {
+        "total_queries": 90,
+        "strict_queries": 85,
+        "shipped_default": {
+          "primary_job_level": {
+            "ndcg_at_10": 0.5745,
+            "ndcg_at_10_ci": [
+              0.5404,
+              0.6079
+            ],
+            "p5_strict": 0.44,
+            "p5_strict_ci": [
+              0.3765,
+              0.5035
+            ],
+            "p5_lenient": 0.8444,
+            "p5_lenient_ci": [
+              0.7978,
+              0.8889
+            ]
+          },
+          "secondary_chunk_level": {
+            "ndcg_at_10": 0.5371,
+            "p5_strict": 0.3812,
+            "p5_lenient": 0.84
+          }
+        },
+        "hybrid_rrf": {
+          "primary_job_level": {
+            "ndcg_at_10": 0.525,
+            "ndcg_at_10_ci": [
+              0.4875,
+              0.5627
+            ],
+            "p5_strict": 0.3506,
+            "p5_strict_ci": [
+              0.2941,
+              0.4094
+            ],
+            "p5_lenient": 0.7667,
+            "p5_lenient_ci": [
+              0.7022,
+              0.8244
+            ]
+          },
+          "secondary_chunk_level": {
+            "ndcg_at_10": 0.4584,
+            "p5_strict": 0.2753,
+            "p5_lenient": 0.7333
+          }
+        },
+        "paired_bootstrap_test": {
+          "primary_job_level": {
+            "ndcg_at_10": {
+              "delta_mean": 0.0495,
+              "ci_95": [
+                0.0268,
+                0.0734
+              ],
+              "p_value": 0.0,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            },
+            "p5_strict": {
+              "delta_mean": 0.0894,
+              "ci_95": [
+                0.0494,
+                0.1341
+              ],
+              "p_value": 0.0,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            },
+            "p5_lenient": {
+              "delta_mean": 0.0778,
+              "ci_95": [
+                0.0378,
+                0.12
+              ],
+              "p_value": 0.0,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            }
+          },
+          "secondary_chunk_level": {
+            "ndcg_at_10": {
+              "delta_mean": 0.0787,
+              "ci_95": [
+                0.058,
+                0.101
+              ],
+              "p_value": 0.0,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            },
+            "p5_strict": {
+              "delta_mean": 0.1059,
+              "ci_95": [
+                0.0612,
+                0.1529
+              ],
+              "p_value": 0.0,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            },
+            "p5_lenient": {
+              "delta_mean": 0.1067,
+              "ci_95": [
+                0.0667,
+                0.1489
+              ],
+              "p_value": 0.0,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            }
+          }
+        }
+      },
+      "easy": {
+        "total_queries": 60,
+        "strict_queries": 57,
+        "shipped_default": {
+          "primary_job_level": {
+            "ndcg_at_10": 0.5915,
+            "ndcg_at_10_ci": [
+              0.55,
+              0.6313
+            ],
+            "p5_strict": 0.5158,
+            "p5_strict_ci": [
+              0.4386,
+              0.5965
+            ],
+            "p5_lenient": 0.9033,
+            "p5_lenient_ci": [
+              0.8533,
+              0.9467
+            ]
+          },
+          "secondary_chunk_level": {
+            "ndcg_at_10": 0.5645,
+            "p5_strict": 0.4561,
+            "p5_lenient": 0.9
+          }
+        },
+        "hybrid_rrf": {
+          "primary_job_level": {
+            "ndcg_at_10": 0.5547,
+            "ndcg_at_10_ci": [
+              0.5129,
+              0.5972
+            ],
+            "p5_strict": 0.4211,
+            "p5_strict_ci": [
+              0.3474,
+              0.4947
+            ],
+            "p5_lenient": 0.85,
+            "p5_lenient_ci": [
+              0.7867,
+              0.9067
+            ]
+          },
+          "secondary_chunk_level": {
+            "ndcg_at_10": 0.4955,
+            "p5_strict": 0.3404,
+            "p5_lenient": 0.8233
+          }
+        },
+        "paired_bootstrap_test": {
+          "primary_job_level": {
+            "ndcg_at_10": {
+              "delta_mean": 0.0368,
+              "ci_95": [
+                0.0118,
+                0.0625
+              ],
+              "p_value": 0.0045,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            },
+            "p5_strict": {
+              "delta_mean": 0.0947,
+              "ci_95": [
+                0.0386,
+                0.1544
+              ],
+              "p_value": 0.0012,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            },
+            "p5_lenient": {
+              "delta_mean": 0.0533,
+              "ci_95": [
+                0.0133,
+                0.1
+              ],
+              "p_value": 0.014,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            }
+          },
+          "secondary_chunk_level": {
+            "ndcg_at_10": {
+              "delta_mean": 0.0691,
+              "ci_95": [
+                0.0472,
+                0.0912
+              ],
+              "p_value": 0.0,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            },
+            "p5_strict": {
+              "delta_mean": 0.1158,
+              "ci_95": [
+                0.0561,
+                0.1754
+              ],
+              "p_value": 0.0001,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            },
+            "p5_lenient": {
+              "delta_mean": 0.0767,
+              "ci_95": [
+                0.0367,
+                0.1233
+              ],
+              "p_value": 0.0016,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            }
+          }
+        }
+      },
+      "hard": {
+        "total_queries": 30,
+        "strict_queries": 28,
+        "shipped_default": {
+          "primary_job_level": {
+            "ndcg_at_10": 0.5406,
+            "ndcg_at_10_ci": [
+              0.482,
+              0.5998
+            ],
+            "p5_strict": 0.2857,
+            "p5_strict_ci": [
+              0.2071,
+              0.3714
+            ],
+            "p5_lenient": 0.7267,
+            "p5_lenient_ci": [
+              0.64,
+              0.8067
+            ]
+          },
+          "secondary_chunk_level": {
+            "ndcg_at_10": 0.4822,
+            "p5_strict": 0.2286,
+            "p5_lenient": 0.72
+          }
+        },
+        "hybrid_rrf": {
+          "primary_job_level": {
+            "ndcg_at_10": 0.4657,
+            "ndcg_at_10_ci": [
+              0.3949,
+              0.5396
+            ],
+            "p5_strict": 0.2071,
+            "p5_strict_ci": [
+              0.1429,
+              0.2786
+            ],
+            "p5_lenient": 0.6,
+            "p5_lenient_ci": [
+              0.48,
+              0.72
+            ]
+          },
+          "secondary_chunk_level": {
+            "ndcg_at_10": 0.3844,
+            "p5_strict": 0.1429,
+            "p5_lenient": 0.5533
+          }
+        },
+        "paired_bootstrap_test": {
+          "primary_job_level": {
+            "ndcg_at_10": {
+              "delta_mean": 0.0749,
+              "ci_95": [
+                0.0279,
+                0.1233
+              ],
+              "p_value": 0.003,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            },
+            "p5_strict": {
+              "delta_mean": 0.0786,
+              "ci_95": [
+                0.0214,
+                0.1429
+              ],
+              "p_value": 0.0091,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            },
+            "p5_lenient": {
+              "delta_mean": 0.1267,
+              "ci_95": [
+                0.04,
+                0.2133
+              ],
+              "p_value": 0.0035,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            }
+          },
+          "secondary_chunk_level": {
+            "ndcg_at_10": {
+              "delta_mean": 0.0979,
+              "ci_95": [
+                0.0518,
+                0.144
+              ],
+              "p_value": 0.0002,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            },
+            "p5_strict": {
+              "delta_mean": 0.0857,
+              "ci_95": [
+                0.0214,
+                0.1571
+              ],
+              "p_value": 0.0146,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            },
+            "p5_lenient": {
+              "delta_mean": 0.1667,
+              "ci_95": [
+                0.0867,
+                0.2467
+              ],
+              "p_value": 0.0,
+              "statistically_significant": true,
+              "note": "Uncorrected for multiple comparisons"
+            }
           }
         }
       }
