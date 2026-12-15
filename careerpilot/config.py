@@ -25,9 +25,26 @@ except ImportError:
         except Exception:
             pass
 
-# Ensure offline operation by default for cached Hugging Face models
-os.environ.setdefault("HF_HUB_OFFLINE", "1")
-os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+def _models_are_cached() -> bool:
+    """Return True when both required Hugging Face model snapshots exist locally."""
+    hub_dir_env = os.getenv("HF_HUB_CACHE")
+    if hub_dir_env:
+        hub_dir = Path(hub_dir_env)
+    else:
+        hf_home = Path(os.getenv("HF_HOME", str(Path.home() / ".cache" / "huggingface")))
+        hub_dir = hf_home / "hub"
+
+    for repo_dir in ("models--BAAI--bge-m3", "models--BAAI--bge-reranker-v2-m3"):
+        snapshots = hub_dir / repo_dir / "snapshots"
+        if not snapshots.is_dir() or not any(snapshots.iterdir()):
+            return False
+    return True
+
+
+# Default to online (0) unless model weights are already cached locally (1)
+_default_offline = "1" if _models_are_cached() else "0"
+os.environ.setdefault("HF_HUB_OFFLINE", _default_offline)
+os.environ.setdefault("TRANSFORMERS_OFFLINE", _default_offline)
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 from pydantic import BaseModel, Field
