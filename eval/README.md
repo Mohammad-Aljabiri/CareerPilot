@@ -91,8 +91,8 @@ Outputs are written to:
 6. **Unified Shipped Default Configuration**: The shipped production configuration is explicitly centralized in `careerpilot/config.py` (`rerank_prefetch_limit=15`, `rerank_max_chunks_per_job=1`, `rerank_top_k=5`, `rerank_use_fp16=False`, `rerank_max_length=192`) and read identically by `/api/v1/search`, `/api/v1/query`, the latency benchmark, and evaluation runners. Under matched deduplication and prefetch settings, top-10 candidate agreement between offline and live pipelines reaches 96.22% to 99.33%.
 7. **Evaluated Index Size**:
    - Clean Job Postings: 6,804 postings (`knowledge-base/data/jobs_clean.jsonl`)
-   - Indexed Chunks: 35,963 chunks (`knowledge-base/data/job_chunks.jsonl`, 71.1 MB)
-   - Vector Database: 148.8 MB embedded disk storage (`knowledge-base/qdrant_db`)
+   - Full Corpus Chunks: 35,963 chunks (`knowledge-base/data/job_chunks.jsonl`, served via `qdrant_storage/` at `QDRANT_URL=http://localhost:6333`)
+   - Note: The pre-rebuild cached 90-query runs (`candidates_scored_50.json`, `live_pipeline_candidates.json`) actually ran against the embedded SQLite snapshot (`knowledge-base/qdrant_db`, 12,000 chunks / 2,350 unique jobs) because `QDRANT_URL` was commented out in `.env` (whereas earlier `pooled_candidates.json` had 1,200 chunks outside that 12,000-point store).
 
 ---
 

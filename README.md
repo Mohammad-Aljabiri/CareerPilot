@@ -8,6 +8,13 @@
 ## 📌 Dataset & Caveats
 
 * **Dataset**: Kaggle's *"LinkedIn Job Postings (2023–2024)"* by `arshkon` (6,804 cleaned tech/AI postings, 35,963 section-aware chunks).
+* **Vector Index Modes**:
+  * **Full Server Index (Default in `.env` / `.env.example`)**: `QDRANT_URL=http://localhost:6333` backed by `qdrant_storage/` (**35,963 chunks / 6,804 unique jobs**). Start locally with:
+    ```powershell
+    $env:QDRANT__STORAGE__STORAGE_PATH = ".\qdrant_storage"
+    .\bin\qdrant.exe --disable-telemetry
+    ```
+  * **Partial Embedded Snapshot (`knowledge-base/qdrant_db`)**: Fallback when `QDRANT_URL` is unset (**12,000 chunks / 2,350 unique jobs**).
 * **Mandatory Caveats**: The dataset is a **2023–2024 historical snapshot** and is **US-heavy**. Retrieval citations reflect postings active during this snapshot window.
 
 ---

@@ -41,11 +41,12 @@ flowchart LR
 ## 3. Vector Database Ingestion & Resolution
 
 ### Status: Complete ✅
-1. **Active Qdrant Index Size**:
-   * Populated with **12,000 points (~2,500 unique tech/AI job postings)** using batch size 64 with CUDA acceleration (`bge-m3` on NVIDIA GeForce GTX 1660 SUPER).
+1. **Qdrant Index Sizes**:
+   * **Full Server Index (`qdrant_storage/`)**: **35,963 points (6,804 unique tech/AI job postings)** via `QDRANT_URL=http://localhost:6333`.
+   * **Partial Embedded Snapshot (`knowledge-base/qdrant_db`)**: **12,000 points (2,350 unique tech/AI job postings)** used when `QDRANT_URL` is unset.
    * Dense vectors (1,024 dimensions, cosine) + Sparse lexical weights with IDF modifiers.
 2. **Repetition Issue Resolved**:
-   * With 12,000 chunks covering ~2,500 distinct software, data, and ML roles, diverse and specific postings are retrieved for each query domain without repetitiveness.
+   * With 35,963 chunks covering all 6,804 distinct software, data, and ML roles (and 12,000 chunks / 2,350 roles in the embedded snapshot), diverse and specific postings are retrieved for each query domain without repetitiveness.
 3. **Tesla Dojo Role Verified**:
    * Querying `"Tesla Dojo ML internship"` retrieves:
      * **Rank 1**: `Internship, ML Performance Software Engineer, Dojo (Fall 2024) at Tesla` (Hybrid Score: `0.476`, Cross-Encoder Rerank: `5.176`, LinkedIn URL: `https://www.linkedin.com/jobs/view/3885812237/?trk=jobs_biz_prem_srch`).
@@ -61,7 +62,7 @@ flowchart LR
 | Component | Status | Details |
 | :--- | :--- | :--- |
 | **Backend API** | 🟢 Production Ready | FastAPI + Uvicorn (`careerpilot/api.py`, port 8000) |
-| **Vector Store** | 🟢 Production Ready (12,000 Chunks) | `knowledge-base/qdrant_db` (~2,500 unique tech roles) |
+| **Vector Store** | 🟢 Production Ready (35,963 Chunks / 6,804 Jobs) | `qdrant_storage/` via `QDRANT_URL=http://localhost:6333` (embedded `knowledge-base/qdrant_db` holds 12,000 chunks / 2,350 jobs) |
 | **Frontend UI** | 🟢 Built & Ready | Vite + React 19 in `frontend/` (editorial typography + citation chips) |
 | **Embedding Model** | 🟢 Cached & GPU Ready | `BAAI/bge-m3` |
 | **Reranker Model** | 🟢 Cached & Ready | `BAAI/bge-reranker-v2-m3` |

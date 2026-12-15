@@ -12,7 +12,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenEval }) => {
         <div className="flex items-center gap-1.5 text-[11px] font-mono text-stone-400 dark:text-stone-500">
           <Info className="h-3 w-3 shrink-0" />
           <span>
-            2023–2024 Historical Tech Snapshot (12,000 indexed chunks) • Market dynamics & hiring standards have evolved
+            2023–2024 Historical Tech Snapshot (6,804 jobs, 35,963 indexed chunks) • Market dynamics & hiring standards have evolved
           </span>
         </div>
 

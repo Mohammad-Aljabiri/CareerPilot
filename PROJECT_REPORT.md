@@ -1,7 +1,7 @@
 # CareerPilot — Comprehensive Technical Architecture & Project Review Report
 **Date**: November 2026 | **Author**: CareerPilot Core Team  
 **Repository**: `D:\M7md\My_Projects\CareerPilot`  
-**Current Milestone**: Steps 1–9 Complete ✅ | 12,000 Chunks Indexed | 53/53 Tests Passing 🚀
+**Current Milestone**: Steps 1–9 Complete ✅ | 35,963 Chunks / 6,804 Jobs Indexed (Qdrant Server) | 53/53 Tests Passing 🚀
 
 ---
 
@@ -55,7 +55,8 @@ CareerPilot solves these problems through a **Tri-Modal Architecture**:
   * Responsibilities: 6,036 chunks (16.8%)
   * General: 571 chunks (1.6%)
 * **Step 4: Vector Ingestion**: Embedded with **BAAI/bge-m3** (CUDA FP16, 1024-dim dense + sparse lexical weights) into **Qdrant**:
-  * **Current Active Index**: **12,000 points (~2,500 unique postings)** in `knowledge-base/qdrant_db`.
+  * **Full Server Index (`qdrant_storage/`)**: **35,963 points (6,804 unique postings)** via `QDRANT_URL=http://localhost:6333`.
+  * **Partial Embedded Snapshot (`knowledge-base/qdrant_db`)**: **12,000 points (2,350 unique postings)** used only when `QDRANT_URL` is unset.
 
 ---
 
