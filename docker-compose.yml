@@ -36,6 +36,9 @@ services:
       - ENVIRONMENT=production
       - QDRANT_URL=http://qdrant:6333
       - QDRANT_COLLECTION_NAME=${QDRANT_COLLECTION_NAME:-career_pilot_jobs}
+      - RRF_SPARSE_WEIGHT=${RRF_SPARSE_WEIGHT:-3.0}
+      - RRF_DENSE_WEIGHT=${RRF_DENSE_WEIGHT:-1.0}
+      - RERANKER_MAX_LENGTH=${RERANKER_MAX_LENGTH:-192}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.8-flash}
       - HF_HOME=/root/.cache/huggingface
@@ -46,8 +49,14 @@ services:
     depends_on:
       qdrant:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
     volumes:
-      - hf_cache:/root/.cache/huggingface
+      - ${HF_CACHE_DIR:-${USERPROFILE:-${HOME}}/.cache/huggingface}:/root/.cache/huggingface:ro
       - ./knowledge-base/data:/app/knowledge-base/data:ro
       - ./eval:/app/eval:ro
     restart: unless-stopped
@@ -56,12 +65,12 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ""
     container_name: careerpilot_frontend
     ports:
       - "3000:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     restart: unless-stopped
-
-volumes:
-  hf_cache:

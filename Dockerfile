@@ -9,9 +9,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python requirements
+# Install Python requirements (CPU-only PyTorch to avoid multi-GB CUDA downloads)
 COPY requirements.txt pyproject.toml ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
+    && pip install --no-cache-dir -r requirements.txt
 
 # Copy source code, ingestion scripts, data, and benchmark summary
 COPY careerpilot/ ./careerpilot/
@@ -27,6 +28,9 @@ ENV ENVIRONMENT=production
 ENV HF_HOME=/root/.cache/huggingface
 ENV HF_HUB_OFFLINE=0
 ENV TRANSFORMERS_OFFLINE=0
+ENV RRF_SPARSE_WEIGHT=3.0
+ENV RRF_DENSE_WEIGHT=1.0
+ENV RERANKER_MAX_LENGTH=192
 
 EXPOSE 8000
 
