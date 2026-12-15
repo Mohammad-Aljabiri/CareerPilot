@@ -90,3 +90,39 @@ def test_pandas_analytics_salary_with_location_and_plural():
     assert res["stats"]["median"] > 100000.0
     assert "Austin" in res["summary"]
     assert "Median" in res["summary"]
+
+
+def test_router_and_pandas_multi_skill_and_data_roles():
+    """Verify multi-skill counts, comparison queries, and data-role top tools routing."""
+    router = TriModalRouter()
+    engine = PandasAnalyticsEngine()
+
+    dec_tools = router.route("Most requested tools in data roles")
+    assert dec_tools.intent == QueryIntent.COUNTING_ANALYTICS
+    res_tools = engine.execute_analytics_query("Most requested tools in data roles")
+    assert res_tools["type"] == "top_skills"
+    assert res_tools["total_postings"] > 0
+    top_names = [s["skill"] for s in res_tools["skills"]]
+    assert "Python" in top_names
+    assert "SQL" in top_names
+
+    res_multi = engine.execute_analytics_query("How many job postings mention Docker, Kubernetes, or AWS?")
+    assert res_multi["type"] == "multi_skill_count"
+    multi_names = {s["skill"] for s in res_multi["skills"]}
+    assert multi_names == {"Docker", "Kubernetes", "AWS"}
+    assert res_multi["any_match_count"] >= max(s["count"] for s in res_multi["skills"])
+
+    dec_cmp = router.route("How many postings mention Python vs TypeScript?")
+    assert dec_cmp.intent == QueryIntent.COUNTING_ANALYTICS
+    res_cmp = engine.execute_analytics_query("How many postings mention Python vs TypeScript?")
+    assert res_cmp["type"] == "multi_skill_comparison"
+    cmp_names = {s["skill"] for s in res_cmp["skills"]}
+    assert cmp_names == {"Python", "TypeScript"}
+    assert "Comparison" in res_cmp["summary"]
+
+
+def test_router_docx_not_accepted_as_attachment():
+    """Verify .docx filename alone does not trigger Rule 1 CV attachment routing."""
+    router = TriModalRouter()
+    dec = router.route("Tell me about AI roles", has_file_attachment=False, file_name="resume.docx")
+    assert dec.intent == QueryIntent.SEMANTIC_RETRIEVAL

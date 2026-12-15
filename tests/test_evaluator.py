@@ -216,3 +216,87 @@ def test_render_results_markdown_smoke() -> None:
     md = render_results_markdown(sample)
     assert "35,963 indexed chunks" in md
     assert "not_evaluated" in md
+
+
+def test_stage_compute_metrics_uses_measured_latencies_and_strict_mask(tmp_path, monkeypatch) -> None:
+    """Verify stage_compute_metrics reads latencies from file and applies strict mask uniformly."""
+    import eval.pipeline as ep
+
+    easy_q = tmp_path / "queries.jsonl"
+    hard_q = tmp_path / "queries_hard.jsonl"
+    labels_p = tmp_path / "labels.jsonl"
+    ja_p = tmp_path / "ja.json"
+    cands_p = tmp_path / "candidates.json"
+    lats_p = tmp_path / "latencies.json"
+    out_p = tmp_path / "results.json"
+
+    easy_q.write_text(
+        json.dumps({"query_id": "q1", "query": "python"}) + "\n"
+        + json.dumps({"query_id": "q2", "query": "java"}) + "\n",
+        encoding="utf-8",
+    )
+    hard_q.write_text(
+        json.dumps({"query_id": "h1", "query": "distributed"}) + "\n",
+        encoding="utf-8",
+    )
+    # q2 has no score==2 target -> excluded from strict metrics (N_strict = 2/3)
+    labels_p.write_text(
+        json.dumps({"query_id": "q1", "chunk_id": "j1_0", "score": 2, "judge_model": "gemini-3.1-flash-lite"}) + "\n"
+        + json.dumps({"query_id": "q2", "chunk_id": "j2_0", "score": 1, "judge_model": "gemini-3.1-flash-lite"}) + "\n"
+        + json.dumps({"query_id": "h1", "chunk_id": "j3_0", "score": 2, "judge_model": "gemini-3.1-flash-lite"}) + "\n",
+        encoding="utf-8",
+    )
+    ja_p.write_text(json.dumps({"sample_size": 300, "seed": 42, "exact_agreement_pct": 72.0, "quadratic_weighted_kappa": 0.6815}), encoding="utf-8")
+
+    def _entry(qid: str, cid: str, jid: str) -> dict:
+        c = {"chunk_id": cid, "job_id": jid, "rerank_score_len192": 1.0}
+        return {
+            "query_id": qid,
+            "query": qid,
+            "shipped_default": [c],
+            "hybrid_rrf_dedup": [c],
+            "dense_20": [c],
+            "sparse_20": [c],
+            "hybrid_50": [c],
+            "rrf_2_1_20": [c],
+            "rrf_3_1_20": [c],
+        }
+
+    cands_p.write_text(
+        json.dumps({
+            "metadata": {
+                "qdrant_mode": "server",
+                "collection_name": "career_pilot_jobs",
+                "indexed_chunks": 35963,
+                "reranker_device": "cuda",
+                "reranker_dtype": "float32",
+                "reranker_max_length": 192,
+                "prefetch_limit": 15,
+                "max_chunks_per_job": 1,
+            },
+            "queries": [_entry("q1", "j1_0", "j1"), _entry("q2", "j2_0", "j2"), _entry("h1", "j3_0", "j3")],
+        }),
+        encoding="utf-8",
+    )
+    lats_p.write_text(
+        json.dumps({
+            "metadata": {"device": "cuda", "dtype": "float32", "max_length": 192, "warmup_queries": 3, "total_queries": 3},
+            "systems": {
+                k: {"p50_latency_ms": 123.4, "p95_latency_ms": 234.5, "mean_latency_ms": 130.0, "stage_latency": {"encoding_ms": 10.0, "search_ms": 20.0, "rerank_ms": 100.0, "total_ms": 130.0}}
+                for k in ("dense_only", "sparse_only", "hybrid_rrf", "shipped_default", "rrf_weight_1_1", "rrf_weight_2_1", "rrf_weight_3_1", "depth_10", "depth_15", "depth_20", "depth_50")
+            },
+        }),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(ep, "QUERIES_EASY_PATH", easy_q)
+    monkeypatch.setattr(ep, "QUERIES_HARD_PATH", hard_q)
+    monkeypatch.setattr(ep, "LABELS_PATH", labels_p)
+    monkeypatch.setattr(ep, "JUDGE_AGREEMENT_PATH", ja_p)
+
+    res = ep.stage_compute_metrics(candidates_path=cands_p, latencies_path=lats_p, results_json_path=out_p)
+    assert res["strict_queries_evaluated"] == 2
+    assert res["excluded_zero_strict_queries"] == ["q2"]
+    assert res["cv_benchmark"]["status"] == "not_evaluated"
+    assert res["ablation_table"][0]["p50_latency_ms"] == 123.4
+    assert res["extra_ablations"]["depth_ablation_by_split"]["combined"]["depth_15"]["p50_latency_ms"] == 123.4

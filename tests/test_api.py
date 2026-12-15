@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
+import io
+from unittest.mock import MagicMock, patch
 
 import pytest
+from fastapi import HTTPException
 from pydantic import ValidationError
 
 from careerpilot.api import (
@@ -260,3 +261,68 @@ def test_eval_summary_endpoint():
     assert "mean_recall_at_20_lenient" in rb
     assert summary["cv_benchmark"].get("status") == "not_evaluated"
     assert summary["cv_benchmark"].get("evaluated") is False
+
+
+def test_api_query_cv_route_returns_full_report_payload():
+    """Verify pasted CV text in unified /query returns full CVMatchReport fields for Chat SkillsGapVisualizer."""
+    mock_report = CVMatchReport(
+        candidate_profile=CandidateProfile(
+            candidate_name="Taylor Swift-Coder",
+            summary="Python Backend Engineer",
+            technical_skills=["Python", "FastAPI"],
+            tools_and_frameworks=["Docker"],
+            years_of_experience=4.0,
+            experience_level="Mid-Senior level",
+            target_roles=["Backend Engineer"],
+        ),
+        total_jobs_evaluated=1,
+        top_matches=[
+            SkillGapAnalysis(
+                job_id="101",
+                title="Senior Python Engineer",
+                company_name="Acme",
+                location="Remote",
+                job_posting_url="https://www.linkedin.com/jobs/view/101",
+                match_score=0.91,
+                fit_percentage=66.7,
+                matched_skills=["Python", "FastAPI"],
+                missing_skills=["Kubernetes"],
+                required_skills=["Python", "FastAPI", "Kubernetes"],
+            )
+        ],
+        common_missing_skills=[("Kubernetes", 1)],
+    )
+    req = UnifiedQueryRequest(query="Here is my resume: Python, FastAPI, Docker, 4 years experience")
+    with patch("careerpilot.api.get_cv_matcher") as mock_get_matcher:
+        mock_matcher = MagicMock()
+        mock_matcher.match_cv.return_value = mock_report
+        mock_get_matcher.return_value = mock_matcher
+
+        res = route_and_execute_query(req)
+        assert res.intent == QueryIntent.CV_MATCHING
+        assert "candidate_profile" in res.data
+        assert "top_matches" in res.data
+        assert "common_missing_skills" in res.data
+        assert len(res.data["top_matches"]) == 1
+
+
+def test_cv_upload_rejects_docx():
+    """Verify .docx uploads are rejected cleanly with HTTP 400."""
+    mock_file = MagicMock()
+    mock_file.filename = "resume.docx"
+    mock_file.file = io.BytesIO(b"PK\x03\x04fake-docx")
+    with pytest.raises(HTTPException) as exc_info:
+        upload_and_match_cv_endpoint(file=mock_file, top_k=5)
+    assert exc_info.value.status_code == 400
+    assert ".docx" in exc_info.value.detail
+
+
+def test_cv_upload_rejects_oversized_file(monkeypatch):
+    """Verify uploads exceeding MAX_CV_UPLOAD_MB are rejected with HTTP 413."""
+    monkeypatch.setenv("MAX_CV_UPLOAD_MB", "1")
+    mock_file = MagicMock()
+    mock_file.filename = "resume.txt"
+    mock_file.file = io.BytesIO(b"a" * (1024 * 1024 + 10))
+    with pytest.raises(HTTPException) as exc_info:
+        upload_and_match_cv_endpoint(file=mock_file, top_k=5)
+    assert exc_info.value.status_code == 413
