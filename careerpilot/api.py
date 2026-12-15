@@ -634,13 +634,10 @@ def get_evaluation_summary() -> dict[str, Any]:
             {
                 "evaluated": False,
                 "status": "not_evaluated",
-                "note": "Phase 2 CV matching evaluation has not been re-run; no synthetic or unvalidated numbers are reported.",
+                "note": "Phase 2 CV matching evaluation has not been run yet.",
             },
         )
     )
-    cv_benchmark["evaluated"] = False
-    cv_benchmark["status"] = "not_evaluated"
-    cv_benchmark["pending_re_evaluation"] = True
 
     rerank_system = next(
         (s for s in ablation_table if s.get("system_name") == "hybrid_reranker"),
@@ -665,6 +662,7 @@ def get_evaluation_summary() -> dict[str, Any]:
         "timestamp": results.get("timestamp", ""),
         "total_queries": total_queries,
         "index_metadata": results.get("index_metadata", {}),
+        "runtime_config": results.get("runtime_config", {}),
         "default_retrieval_config": results.get("default_retrieval_config", ""),
         "label_validation": results.get(
             "label_validation",

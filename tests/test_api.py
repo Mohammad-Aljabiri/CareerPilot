@@ -248,7 +248,7 @@ def test_cv_upload_endpoint_mocked():
 
 
 def test_eval_summary_endpoint():
-    """Verify get_evaluation_summary returns ablation benchmark structure from eval/results.json."""
+    """Verify get_evaluation_summary returns ablation benchmark structure and cv_benchmark from eval/results.json."""
     summary = get_evaluation_summary()
     assert "timestamp" in summary
     assert "retrieval_benchmark" in summary
@@ -259,8 +259,82 @@ def test_eval_summary_endpoint():
     assert "mean_recall_at_5" not in rb
     assert "mean_recall_at_20_strict" in rb
     assert "mean_recall_at_20_lenient" in rb
-    assert summary["cv_benchmark"].get("status") == "not_evaluated"
-    assert summary["cv_benchmark"].get("evaluated") is False
+    assert isinstance(summary["cv_benchmark"].get("evaluated"), bool)
+
+
+def test_eval_summary_endpoint_preserves_populated_cv_benchmark(tmp_path, monkeypatch):
+    """Verify /api/v1/eval/summary reads populated cv_benchmark directly without hardcoding evaluated=False."""
+    import json
+    from pathlib import Path
+
+    fake_root = tmp_path / "repo"
+    fake_eval_dir = fake_root / "eval"
+    fake_eval_dir.mkdir(parents=True)
+    fake_api_file = fake_root / "careerpilot" / "api.py"
+    fake_api_file.parent.mkdir(parents=True)
+    fake_api_file.write_text("# dummy", encoding="utf-8")
+
+    populated_results = {
+        "timestamp": "2026-12-15 21:00:00 UTC",
+        "total_queries": 90,
+        "runtime_config": {
+            "rrf_sparse_weight": 3.0,
+            "rrf_dense_weight": 1.0,
+            "rerank_max_length": 384,
+            "rerank_dtype": "torch.float32",
+            "device": "cuda",
+        },
+        "ablation_table": [
+            {
+                "system_name": "hybrid_reranker",
+                "strict_queries_evaluated": 86,
+                "mean_p5_lenient": 0.88,
+                "mean_p5_strict": 0.45,
+                "mean_recall_at_20_lenient": 0.18,
+                "mean_recall_at_20_strict": 0.30,
+                "mean_mrr_strict": 0.68,
+                "ndcg_at_10": 0.60,
+            }
+        ],
+        "cv_benchmark": {
+            "evaluated": True,
+            "status": "evaluated",
+            "num_cvs": 20,
+            "role_hit_at_5": 0.95,
+            "mean_skill_precision": 1.0,
+            "mean_skill_recall": 1.0,
+            "mean_skill_f1": 1.0,
+            "zero_skill_leak_rate": 0.0,
+            "forbidden_bias_rate": 0.0,
+            "mean_latency_ms": 185.2,
+            "reranker_enabled": True,
+        },
+    }
+    (fake_eval_dir / "results.json").write_text(json.dumps(populated_results), encoding="utf-8")
+
+    import careerpilot.api as api_mod
+
+    monkeypatch.setattr(api_mod, "__file__", str(fake_api_file))
+    summary = api_mod.get_evaluation_summary()
+
+    cv = summary["cv_benchmark"]
+    assert cv["evaluated"] is True
+    assert cv["status"] == "evaluated"
+    assert "pending_re_evaluation" not in cv
+    assert cv["num_cvs"] == 20
+    assert cv["role_hit_at_5"] == 0.95
+    assert cv["mean_skill_f1"] == 1.0
+    assert cv["zero_skill_leak_rate"] == 0.0
+    assert cv["forbidden_bias_rate"] == 0.0
+    assert cv["mean_latency_ms"] == 185.2
+    assert summary["runtime_config"]["rerank_max_length"] == 384
+
+    # When cv_benchmark is absent, fallback reports evaluated=False
+    (fake_eval_dir / "results.json").write_text(json.dumps({"total_queries": 90}), encoding="utf-8")
+    fallback_summary = api_mod.get_evaluation_summary()
+    assert fallback_summary["cv_benchmark"]["evaluated"] is False
+    assert fallback_summary["cv_benchmark"]["status"] == "not_evaluated"
+    assert Path(api_mod.__file__) == fake_api_file
 
 
 def test_api_query_cv_route_returns_full_report_payload():

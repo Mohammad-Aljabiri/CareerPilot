@@ -145,34 +145,79 @@ export interface RetrievalBenchmark {
   ndcg_at_10?: number;
 }
 
+export interface CVTrackSummary {
+  num_cvs: number;
+  role_hit_at_5: number;
+  mean_skill_f1: number;
+  forbidden_bias_rate?: number;
+}
+
 export interface CVBenchmark {
   evaluated?: boolean;
+  status?: string;
+  evaluated_at_utc?: string;
+  num_cvs?: number;
   total_cvs?: number;
+  role_hit_at_5?: number;
   mean_skill_precision?: number;
   mean_skill_recall?: number;
   mean_skill_f1?: number;
-  mean_fit_percentage?: number;
-  fit_by_seniority?: Record<string, number>;
-  avg_latency_ms?: number;
-  top_missing_skills?: [string, number][];
-  status?: string;
-  pending_re_evaluation?: boolean;
+  zero_skill_top5_count?: number;
+  zero_skill_leak_count?: number;
+  zero_skill_leak_rate?: number;
+  non_ai_cvs_count?: number;
+  forbidden_bias_count?: number;
+  forbidden_bias_rate?: number;
+  mean_latency_ms?: number;
+  p50_latency_ms?: number;
+  p95_latency_ms?: number;
+  reranker_enabled?: boolean;
+  reranker_max_length?: number;
+  reranker_dtype?: string;
+  device?: string;
+  track_summary?: Record<string, CVTrackSummary>;
   note?: string;
+}
+
+export interface RuntimeConfig {
+  rrf_sparse_weight?: number;
+  rrf_dense_weight?: number;
+  rerank_max_length?: number;
+  rerank_dtype?: string;
+  device?: string;
+  prefetch_limit?: number;
+  max_chunks_per_job?: number;
+  top_k?: number;
 }
 
 export interface EvalSummary {
   timestamp: string;
   total_queries?: number;
+  runtime_config?: RuntimeConfig;
   default_retrieval_config?: string;
+  judge_provenance?: {
+    total_ratings?: number;
+    unique_queries?: number;
+    judge_models?: string[];
+    inter_judge_agreement?: {
+      sample_size?: number;
+      exact_agreement_pct?: number;
+      quadratic_weighted_kappa?: number;
+      original_judge?: string;
+      extended_judge?: string;
+    };
+  };
   ablation_table?: AblationSystemMetric[];
   splits?: Record<string, SplitResult>;
   paired_tests?: Record<string, Record<string, PairedTestResult>>;
   quality_latency_table?: QualityLatencyEntry[];
   reranker_uplift?: {
     definition?: string;
-    delta_mrr?: number;
+    delta_mrr_strict?: number;
     delta_ndcg_at_10?: number;
-    delta_p_at_5?: number;
+    delta_p5_strict?: number;
+    delta_p50_latency_ms?: number;
+    delta_p95_latency_ms?: number;
   };
   retrieval_benchmark?: RetrievalBenchmark;
   cv_benchmark: CVBenchmark;

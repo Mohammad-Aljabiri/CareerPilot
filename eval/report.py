@@ -77,23 +77,41 @@ def render_results_markdown(results: dict[str, Any]) -> str:
     lines.append(f"- **Label Provenance**: {results['label_validation']}")
     if agreement:
         lines.append(
-            f"- **Judge Consistency Audit**: {agreement['sample_size']} pairs (seed {agreement['seed']}), "
+            f"- **Automated-Judge Limitation (Cross-Model Agreement)**: "
+            f"{agreement['sample_size']} sampled pairs (seed {agreement['seed']}), "
             f"`{agreement['original_judge']}` vs `{agreement['extended_judge']}` -> "
             f"{agreement['exact_agreement_pct']:.2f}% exact agreement, "
-            f"quadratic weighted kappa = {agreement['quadratic_weighted_kappa']:.4f}"
+            f"quadratic weighted kappa = {agreement['quadratic_weighted_kappa']:.4f} "
+            f"(below 0.70 threshold; linear weighted kappa = {agreement.get('linear_weighted_kappa', 0.0):.4f}, "
+            f"unweighted kappa = {agreement.get('unweighted_kappa', 0.0):.4f}). "
+            "Reported retrieval metrics reflect automated LLM judgments rather than human-audited ground truth."
         )
     lines.append(
         f"- **Ratings Reused**: {judge['total_ratings']:,} labels across {judge['unique_queries']} queries "
         f"({', '.join(judge['judge_models'])})"
     )
+    rt_cfg = results.get("runtime_config", {})
+    if rt_cfg:
+        lines.append(
+            f"- **Runtime Config**: `rrf_sparse_weight={rt_cfg.get('rrf_sparse_weight')}`, "
+            f"`rrf_dense_weight={rt_cfg.get('rrf_dense_weight')}`, "
+            f"`rerank_max_length={rt_cfg.get('rerank_max_length')}`, "
+            f"`rerank_dtype={rt_cfg.get('rerank_dtype')}`, "
+            f"`device={rt_cfg.get('device')}`"
+        )
     lines.append(f"- **Default Retrieval Config**: `{results['default_retrieval_config']}`\n")
 
     # 1. Primary Live Pipeline (Job-level & Chunk-level)
     lines.append("## 1. Live Production Pipeline Evaluation (Job-Level Primary)\n")
+    s_w = live_cfg.get("rrf_sparse_weight", rt_cfg.get("rrf_sparse_weight", 3.0))
+    d_w = live_cfg.get("rrf_dense_weight", rt_cfg.get("rrf_dense_weight", 1.0))
+    r_len = live_cfg.get("rerank_max_length", live_cfg.get("reranker_max_length"))
+    r_dtype = live_cfg.get("rerank_dtype", live_cfg.get("reranker_dtype"))
     lines.append(
-        f"Evaluated end-to-end with `top_k={live_cfg['top_k']}`, `prefetch_limit={live_cfg['prefetch_limit']}`, "
-        f"`max_chunks_per_job={live_cfg['max_chunks_per_job']}`, `{live_cfg['reranker_dtype']}`, "
-        f"`max_length={live_cfg['reranker_max_length']}`.\n"
+        f"Evaluated end-to-end comparing the updated production pipeline "
+        f"(`{s_w:g}:{d_w:g}` Sparse:Dense RRF + BGEReranker at `max_length={r_len}`, `{r_dtype}`, "
+        f"`top_k={live_cfg['top_k']}`, `prefetch_limit={live_cfg['prefetch_limit']}`, "
+        f"`max_chunks_per_job={live_cfg['max_chunks_per_job']}`) against the prior `1:1 Hybrid RRF` baseline.\n"
     )
     live_rows: list[list[str]] = []
     for split_key, split_label in (("combined", "Combined"), ("easy", "Easy"), ("hard", "Hard")):
@@ -101,8 +119,8 @@ def render_results_markdown(results: dict[str, Any]) -> str:
         n_tot = sp["total_queries"]
         n_str = sp["strict_queries"]
         for sys_key, sys_label in (
-            ("hybrid_rrf", "Hybrid RRF (Baseline)"),
-            ("shipped_default", "**Hybrid + Reranker (Default)**"),
+            ("hybrid_rrf", "Hybrid RRF (1:1 Baseline)"),
+            ("shipped_default", f"**Hybrid + Reranker ({s_w:g}:{d_w:g}, len={r_len})**"),
         ):
             j = sp[sys_key]["job_level"]
             c = sp[sys_key]["chunk_level"]
@@ -118,6 +136,7 @@ def render_results_markdown(results: dict[str, Any]) -> str:
                 f"{j['unjudged_at_10'] * 100:.1f}%",
                 f"{c['ndcg_at_10']:.4f}",
                 f"{c['mean_p5_strict'] * 100:.1f}%",
+                f"{c.get('unjudged_at_10', 0.0) * 100:.1f}%",
             ])
     lines.append(
         _md_table(
@@ -130,12 +149,23 @@ def render_results_markdown(results: dict[str, Any]) -> str:
                 "Job Unjudged@10",
                 "Chunk nDCG@10",
                 "Chunk Strict P@5",
+                "Chunk Unjudged@10",
             ],
             live_rows,
             right_align_from=2,
         )
     )
     lines.append("")
+    base_lat = live.get("baseline_latency")
+    lat_delta = live.get("latency_delta_ms")
+    if base_lat and lat_delta:
+        lines.append(
+            f"- **Live Pipeline Latency Delta (Production vs 1:1 Hybrid RRF Baseline)**: "
+            f"p50 `{live_lat['p50_latency_ms']:.2f} ms` vs `{base_lat['p50_latency_ms']:.2f} ms` "
+            f"(`{lat_delta['delta_p50_ms']:+.2f} ms`), "
+            f"p95 `{live_lat['p95_latency_ms']:.2f} ms` vs `{base_lat['p95_latency_ms']:.2f} ms` "
+            f"(`{lat_delta['delta_p95_ms']:+.2f} ms`).\n"
+        )
     lines.append("### Live Pipeline Paired Bootstrap Tests (10,000 resamples, seed 42)\n")
     for split_key, split_label in (("combined", "Combined"), ("easy", "Easy"), ("hard", "Hard")):
         pt_j = live["splits"][split_key]["paired_bootstrap_test"]["job_level"]
@@ -319,11 +349,71 @@ def render_results_markdown(results: dict[str, Any]) -> str:
     )
     lines.append("")
 
-    # 5. CV Benchmark Status
-    lines.append("## 5. CV Matching Evaluation Status\n")
+    # 5. CV Matching Benchmark
+    lines.append("## 5. CV Matching Benchmark (Phase 2)\n")
     cv = results["cv_benchmark"]
-    lines.append(f"- **Status**: `{cv['status']}`")
-    lines.append(f"- **Note**: {cv['note']}\n")
+    if cv.get("evaluated"):
+        rerank_mode = "With BGEReranker (Production Parity)" if cv.get("reranker_enabled", True) else "Without Reranker (Ablation)"
+        lines.append(
+            f"- **Status**: `evaluated` ({cv['num_cvs']} synthetic candidate profiles, {rerank_mode})"
+        )
+        if cv.get("device") or cv.get("reranker_max_length"):
+            lines.append(
+                f"- **Runtime Config**: `device={cv.get('device')}`, "
+                f"`reranker_dtype={cv.get('reranker_dtype')}`, "
+                f"`reranker_max_length={cv.get('reranker_max_length')}`"
+            )
+        lines.append("")
+        cv_rows = [
+            ["Role Hit@5", f"{cv['role_hit_at_5'] * 100:.1f}%", f"{cv['num_cvs']} CVs"],
+            [
+                "Skill Extraction (P / R / F1)",
+                f"{cv['mean_skill_f1'] * 100:.1f}%",
+                f"P={cv['mean_skill_precision'] * 100:.1f}%, R={cv['mean_skill_recall'] * 100:.1f}%",
+            ],
+            [
+                "Zero-Skill Leak Rate",
+                f"{cv['zero_skill_leak_rate'] * 100:.1f}%",
+                f"{cv.get('zero_skill_leak_count', 0)}/{cv.get('zero_skill_top5_count', 0)} zero-skill top-5 matches > 0% fit",
+            ],
+            [
+                "Forbidden Role Bias Rate",
+                f"{cv['forbidden_bias_rate'] * 100:.1f}%",
+                f"{cv.get('forbidden_bias_count', 0)}/{cv.get('non_ai_cvs_count', 0)} non-AI CVs triggered bias",
+            ],
+            [
+                "Mean Match Latency",
+                f"{cv['mean_latency_ms']:.1f} ms",
+                f"p50={cv.get('p50_latency_ms', 0.0):.1f} ms, p95={cv.get('p95_latency_ms', 0.0):.1f} ms",
+            ],
+        ]
+        lines.append(_md_table(["Metric", "Value", "Details"], cv_rows, right_align_from=1))
+        lines.append("")
+
+        track_summary = cv.get("track_summary") or {}
+        if track_summary:
+            lines.append("### 5.1 CV Benchmark by Candidate Track\n")
+            t_rows = [
+                [
+                    track_name,
+                    str(stats["num_cvs"]),
+                    f"{stats['role_hit_at_5'] * 100:.1f}%",
+                    f"{stats['mean_skill_f1'] * 100:.1f}%",
+                    f"{stats.get('forbidden_bias_rate', 0.0) * 100:.1f}%",
+                ]
+                for track_name, stats in track_summary.items()
+            ]
+            lines.append(
+                _md_table(
+                    ["Track", "CVs", "Role Hit@5", "Mean Skill F1", "Forbidden Bias Rate"],
+                    t_rows,
+                    right_align_from=1,
+                )
+            )
+            lines.append("")
+    else:
+        lines.append(f"- **Status**: `{cv.get('status', 'not_evaluated')}`")
+        lines.append(f"- **Note**: {cv.get('note', 'CV benchmark has not been run.')}\n")
 
     return "\n".join(lines)
 

@@ -41,6 +41,7 @@ JUDGE_AGREEMENT_PATH = DATA_DIR / "judge_agreement_300.json"
 
 CANDIDATES_CACHE_PATH = CACHE_DIR / "candidates.json"
 LATENCIES_CACHE_PATH = CACHE_DIR / "latencies.json"
+CV_BENCHMARK_CACHE_PATH = CACHE_DIR / "cv_benchmark.json"
 RESULTS_JSON_PATH = EVAL_DIR / "results.json"
 RESULTS_MD_PATH = EVAL_DIR / "results.md"
 
@@ -147,6 +148,16 @@ def stage_collect_candidates(
                 dense_q, sparse_q, limit=20, sparse_weight=3.0, dense_weight=1.0
             )
         ]
+        rrf_3_1_50 = [
+            point_to_dict(p)
+            for p in retriever.vector_store.search_hybrid(
+                dense_q,
+                sparse_q,
+                limit=50,
+                sparse_weight=retriever.default_sparse_weight,
+                dense_weight=retriever.default_dense_weight,
+            )
+        ]
 
         entry = {
             "query_id": qid,
@@ -159,10 +170,16 @@ def stage_collect_candidates(
             "hybrid_50": hybrid_50,
             "rrf_2_1_20": rrf_2_1_20,
             "rrf_3_1_20": rrf_3_1_20,
+            "rrf_3_1_50": rrf_3_1_50,
         }
         query_entries.append(entry)
 
-        for pool_name, limit in (("hybrid_50", 50), ("dense_20", 15), ("sparse_20", 15)):
+        for pool_name, limit in (
+            ("rrf_3_1_50", 50),
+            ("hybrid_50", 50),
+            ("dense_20", 15),
+            ("sparse_20", 15),
+        ):
             for c_idx, cand in enumerate(entry[pool_name][:limit]):
                 rerank_pairs.append([q_text, build_candidate_passage(cand)])
                 rerank_refs.append((q_idx, pool_name, c_idx))
@@ -170,13 +187,19 @@ def stage_collect_candidates(
         if (q_idx + 1) % 15 == 0:
             logger.info("Collected candidates for [%d/%d] queries", q_idx + 1, len(queries))
 
-    logger.info("Scoring %d pairs with BGE-Reranker-v2-m3 (FP32, max_length=192)...", len(rerank_pairs))
+    active_max_length = int(retriever.reranker.max_length)
+    logger.info(
+        "Scoring %d pairs with BGE-Reranker-v2-m3 (%s, max_length=%d)...",
+        len(rerank_pairs),
+        retriever.reranker.dtype,
+        active_max_length,
+    )
     t0 = time.perf_counter()
-    scores = retriever.reranker.compute_scores(rerank_pairs, batch_size=32, max_length=192)
+    scores = retriever.reranker.compute_scores(rerank_pairs, batch_size=32, max_length=active_max_length)
     score_time_s = time.perf_counter() - t0
 
     for score_val, (q_idx, pool_name, c_idx) in zip(scores, rerank_refs):
-        query_entries[q_idx][pool_name][c_idx]["rerank_score_len192"] = float(score_val)
+        query_entries[q_idx][pool_name][c_idx]["rerank_score"] = float(score_val)
 
     payload = {
         "metadata": {
@@ -188,9 +211,11 @@ def stage_collect_candidates(
             "total_queries": len(queries),
             "easy_count": easy_count,
             "hard_count": hard_count,
+            "rrf_sparse_weight": float(retriever.default_sparse_weight),
+            "rrf_dense_weight": float(retriever.default_dense_weight),
             "reranker_device": str(retriever.reranker.device),
             "reranker_dtype": str(retriever.reranker.dtype),
-            "reranker_max_length": int(retriever.reranker.max_length),
+            "reranker_max_length": active_max_length,
             "prefetch_limit": int(retriever.default_prefetch_limit),
             "max_chunks_per_job": int(retriever.default_max_chunks_per_job),
             "top_k": int(retriever.default_top_k),
@@ -222,6 +247,7 @@ def stage_measure_latencies(
         "dense_only": [],
         "sparse_only": [],
         "hybrid_rrf": [],
+        "hybrid_rrf_dedup": [],
         "shipped_default": [],
         "rrf_weight_1_1": [],
         "rrf_weight_2_1": [],
@@ -251,6 +277,10 @@ def stage_measure_latencies(
         timings["rrf_weight_1_1"].append({"total_ms": rrf_ms})
 
         t0 = time.perf_counter()
+        retriever.retrieve_hybrid_rrf_unweighted(q_text, top_k=10, max_chunks_per_job=1)
+        timings["hybrid_rrf_dedup"].append({"total_ms": round((time.perf_counter() - t0) * 1000.0, 2)})
+
+        t0 = time.perf_counter()
         retriever.retrieve_hybrid_rrf(
             q_text, top_k=20, max_chunks_per_job=100, sparse_weight=2.0, dense_weight=1.0
         )
@@ -262,7 +292,7 @@ def stage_measure_latencies(
         )
         timings["rrf_weight_3_1"].append({"total_ms": round((time.perf_counter() - t0) * 1000.0, 2)})
 
-        # Shipped production default (prefetch=15, top_k=5, max_chunks_per_job=1)
+        # Shipped production default (3:1 RRF, prefetch=15, top_k=5, max_chunks_per_job=1, max_length=384)
         t0 = time.perf_counter()
         resp = retriever.retrieve(q_text)
         total_ms = (time.perf_counter() - t0) * 1000.0
@@ -274,13 +304,19 @@ def stage_measure_latencies(
             "total_ms": round(total_ms, 2),
         })
 
-        # Depth latencies (10, 15, 20, 50) sharing single encoding + depth-50 search
+        # Depth latencies (10, 15, 20, 50) sharing single encoding + depth-50 production weighted search
         t_enc0 = time.perf_counter()
         dense_q, sparse_q = retriever.embedder.embed_query(q_text)
         enc_ms = (time.perf_counter() - t_enc0) * 1000.0
 
         t_s0 = time.perf_counter()
-        hits_50 = retriever.vector_store.search_hybrid(dense_q, sparse_q, limit=50)
+        hits_50 = retriever.vector_store.search_hybrid(
+            dense_q,
+            sparse_q,
+            limit=50,
+            sparse_weight=retriever.default_sparse_weight,
+            dense_weight=retriever.default_dense_weight,
+        )
         search_ms = (time.perf_counter() - t_s0) * 1000.0
         cands_50 = [point_to_dict(h) for h in hits_50]
 
@@ -303,6 +339,8 @@ def stage_measure_latencies(
     payload = {
         "metadata": {
             "measured_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+            "rrf_sparse_weight": float(retriever.default_sparse_weight),
+            "rrf_dense_weight": float(retriever.default_dense_weight),
             "device": str(retriever.reranker.device),
             "dtype": str(retriever.reranker.dtype),
             "max_length": int(retriever.reranker.max_length),
@@ -320,10 +358,20 @@ def stage_measure_latencies(
     return payload
 
 
+def _short_dtype(dtype_str: str) -> str:
+    lowered = dtype_str.lower()
+    if "float16" in lowered or "fp16" in lowered:
+        return "FP16"
+    if "bfloat16" in lowered or "bf16" in lowered:
+        return "BF16"
+    return "FP32"
+
+
 def stage_compute_metrics(
     candidates_path: Path = CANDIDATES_CACHE_PATH,
     latencies_path: Path = LATENCIES_CACHE_PATH,
     results_json_path: Path = RESULTS_JSON_PATH,
+    cv_benchmark_path: Path | None = None,
 ) -> dict[str, Any]:
     """Stage 3: Compute all retrieval metrics deterministically from cached candidates & latencies."""
     if not candidates_path.exists():
@@ -372,11 +420,26 @@ def stage_compute_metrics(
 
     lat_systems = lat_data["systems"]
     cand_meta = cand_data["metadata"]
+    rrf_sparse_weight = float(cand_meta.get("rrf_sparse_weight", 3.0))
+    rrf_dense_weight = float(cand_meta.get("rrf_dense_weight", 1.0))
+    rerank_max_len = int(cand_meta["reranker_max_length"])
+    rerank_dtype = str(cand_meta["reranker_dtype"])
+    rerank_device = str(cand_meta["reranker_device"])
+    short_dtype = _short_dtype(rerank_dtype)
+
+    sample_q = q_entries[0] if q_entries else {}
+    prod_pool_key = "rrf_3_1_50" if "rrf_3_1_50" in sample_q else "hybrid_50"
+    score_key = (
+        "rerank_score"
+        if sample_q.get(prod_pool_key) and "rerank_score" in sample_q[prod_pool_key][0]
+        else "rerank_score_len192"
+    )
 
     def _chunk_ids(cands: list[dict[str, Any]]) -> list[str]:
         return [str(c.get("chunk_id") or c.get("id")) for c in cands]
 
     # 1. Primary Live Pipeline (Job-level + Chunk-level, top_k=10, max_chunks_per_job=1)
+    # Compares updated production pipeline (3:1 Sparse:Dense RRF + BGEReranker) against 1:1 Hybrid RRF baseline
     live_ranked_jobs = {
         "shipped_default": [extract_distinct_job_ids(q["shipped_default"]) for q in q_entries],
         "hybrid_rrf": [extract_distinct_job_ids(q["hybrid_rrf_dedup"]) for q in q_entries],
@@ -441,8 +504,8 @@ def stage_compute_metrics(
         "hybrid_reranker": [
             _chunk_ids(
                 rank_candidates(
-                    q["hybrid_50"][:15],
-                    "rerank_score_len192",
+                    q[prod_pool_key][:15],
+                    score_key,
                     max_chunks_per_job=100,
                     top_k=15,
                 )
@@ -546,8 +609,8 @@ def stage_compute_metrics(
         ranked_d = [
             _chunk_ids(
                 rank_candidates(
-                    q["hybrid_50"][:depth],
-                    "rerank_score_len192",
+                    q[prod_pool_key][:depth],
+                    score_key,
                     max_chunks_per_job=100,
                     top_k=min(20, depth),
                 )
@@ -577,7 +640,10 @@ def stage_compute_metrics(
             if split_name == "combined":
                 quality_latency_table.append({
                     "config_id": f"rerank_depth_{depth}",
-                    "description": f"Hybrid + Reranker (Depth {depth}, FP32, len=192)",
+                    "description": (
+                        f"Hybrid ({int(rrf_sparse_weight)}:{int(rrf_dense_weight)} RRF) + "
+                        f"Reranker (Depth {depth}, {short_dtype}, len={rerank_max_len})"
+                    ),
                     "category": "Rerank Depth",
                     "ndcg_at_10": agg["ndcg_at_10"],
                     "mrr_strict": agg["mean_mrr_strict"],
@@ -588,10 +654,15 @@ def stage_compute_metrics(
                 })
 
     first_stage_pools = {
-        "dense_to_rerank": ("Dense -> Rerank (Depth 15, FP32, len=192)", "dense_20"),
-        "sparse_to_rerank": ("Sparse -> Rerank (Depth 15, FP32, len=192)", "sparse_20"),
-        "hybrid_to_rerank": ("Hybrid RRF -> Rerank (Depth 15, FP32, len=192)", "hybrid_50"),
+        "dense_to_rerank": (f"Dense -> Rerank (Depth 15, {short_dtype}, len={rerank_max_len})", "dense_20"),
+        "sparse_to_rerank": (f"Sparse -> Rerank (Depth 15, {short_dtype}, len={rerank_max_len})", "sparse_20"),
+        "hybrid_to_rerank": (f"Hybrid RRF (1:1) -> Rerank (Depth 15, {short_dtype}, len={rerank_max_len})", "hybrid_50"),
     }
+    if prod_pool_key == "rrf_3_1_50":
+        first_stage_pools["weighted_hybrid_to_rerank"] = (
+            f"Hybrid RRF ({int(rrf_sparse_weight)}:{int(rrf_dense_weight)}) -> Rerank (Depth 15, {short_dtype}, len={rerank_max_len})",
+            "rrf_3_1_50",
+        )
     first_stage_scores: dict[str, dict[str, list[float]]] = {}
     first_stage_ablation: list[dict[str, Any]] = []
     for fs_key, (desc, pool_field) in first_stage_pools.items():
@@ -599,7 +670,7 @@ def stage_compute_metrics(
             _chunk_ids(
                 rank_candidates(
                     q[pool_field][:15],
-                    "rerank_score_len192",
+                    score_key,
                     max_chunks_per_job=100,
                     top_k=15,
                 )
@@ -646,6 +717,39 @@ def stage_compute_metrics(
     rerank_row = comb_rows["hybrid_reranker"]
     rrf_row = comb_rows["hybrid_rrf"]
 
+    baseline_live_lat = lat_systems.get("hybrid_rrf_dedup") or lat_systems["hybrid_rrf"]
+    shipped_live_lat = lat_systems["shipped_default"]
+    live_latency_delta = {
+        "delta_p50_ms": round(shipped_live_lat["p50_latency_ms"] - baseline_live_lat["p50_latency_ms"], 2),
+        "delta_p95_ms": round(shipped_live_lat["p95_latency_ms"] - baseline_live_lat["p95_latency_ms"], 2),
+        "delta_mean_ms": round(shipped_live_lat["mean_latency_ms"] - baseline_live_lat["mean_latency_ms"], 2),
+    }
+
+    runtime_config = {
+        "rrf_sparse_weight": rrf_sparse_weight,
+        "rrf_dense_weight": rrf_dense_weight,
+        "rerank_max_length": rerank_max_len,
+        "rerank_dtype": rerank_dtype,
+        "device": rerank_device,
+        "prefetch_limit": int(cand_meta["prefetch_limit"]),
+        "max_chunks_per_job": int(cand_meta["max_chunks_per_job"]),
+        "top_k": int(cand_meta.get("top_k", 5)),
+    }
+
+    resolved_cv_benchmark_path = (
+        cv_benchmark_path if cv_benchmark_path is not None else CV_BENCHMARK_CACHE_PATH
+    )
+    cv_benchmark_data: dict[str, Any]
+    if resolved_cv_benchmark_path.exists():
+        with resolved_cv_benchmark_path.open("r", encoding="utf-8") as f:
+            cv_benchmark_data = json.load(f)
+    else:
+        cv_benchmark_data = {
+            "evaluated": False,
+            "status": "not_evaluated",
+            "note": "CV matching benchmark has not been run yet. Run `python eval/run.py --stages cv-eval`.",
+        }
+
     results = {
         "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
         "git_commit": _get_git_commit(),
@@ -659,11 +763,14 @@ def stage_compute_metrics(
         "hard_queries": hard_count,
         "strict_queries_evaluated": len(strict_idx_chunk),
         "excluded_zero_strict_queries": excluded_chunk,
+        "runtime_config": runtime_config,
         "default_retrieval_config": (
-            f"hybrid_reranker (prefetch={cand_meta['prefetch_limit']}, "
+            f"hybrid_reranker (rrf={rrf_sparse_weight:g}:{rrf_dense_weight:g}, "
+            f"prefetch={cand_meta['prefetch_limit']}, "
             f"max_chunks_per_job={cand_meta['max_chunks_per_job']}, "
-            f"dtype={cand_meta['reranker_dtype']}, "
-            f"max_length={cand_meta['reranker_max_length']})"
+            f"dtype={rerank_dtype}, "
+            f"max_length={rerank_max_len}, "
+            f"device={rerank_device})"
         ),
         "label_validation": "Relevance labels are LLM-judged (gemini-3.1-flash-lite), not human-validated.",
         "judge_provenance": {
@@ -676,10 +783,17 @@ def stage_compute_metrics(
                 "top_k": 10,
                 "prefetch_limit": cand_meta["prefetch_limit"],
                 "max_chunks_per_job": cand_meta["max_chunks_per_job"],
-                "reranker_dtype": cand_meta["reranker_dtype"],
-                "reranker_max_length": cand_meta["reranker_max_length"],
+                "rrf_sparse_weight": rrf_sparse_weight,
+                "rrf_dense_weight": rrf_dense_weight,
+                "rerank_max_length": rerank_max_len,
+                "reranker_max_length": rerank_max_len,
+                "rerank_dtype": rerank_dtype,
+                "reranker_dtype": rerank_dtype,
+                "device": rerank_device,
             },
-            "latency": lat_systems["shipped_default"],
+            "latency": shipped_live_lat,
+            "baseline_latency": baseline_live_lat,
+            "latency_delta_ms": live_latency_delta,
             "splits": live_splits,
         },
         "ablation_table": splits_out["combined"]["ablation_table"],
@@ -693,16 +807,17 @@ def stage_compute_metrics(
         },
         "quality_latency_table": quality_latency_table,
         "reranker_uplift": {
-            "definition": "Delta between Hybrid + Reranker and Hybrid RRF on Combined chunk-level ablation.",
+            "definition": (
+                f"Delta between updated Hybrid + Reranker ({rrf_sparse_weight:g}:{rrf_dense_weight:g} RRF, "
+                f"max_length={rerank_max_len}) and prior 1:1 Hybrid RRF baseline on Combined chunk-level ablation."
+            ),
             "delta_ndcg_at_10": round(rerank_row["ndcg_at_10"] - rrf_row["ndcg_at_10"], 4),
             "delta_mrr_strict": round(rerank_row["mean_mrr_strict"] - rrf_row["mean_mrr_strict"], 4),
             "delta_p5_strict": round(rerank_row["mean_p5_strict"] - rrf_row["mean_p5_strict"], 4),
+            "delta_p50_latency_ms": round(rerank_row["p50_latency_ms"] - rrf_row["p50_latency_ms"], 2),
+            "delta_p95_latency_ms": round(rerank_row["p95_latency_ms"] - rrf_row["p95_latency_ms"], 2),
         },
-        "cv_benchmark": {
-            "evaluated": False,
-            "status": "not_evaluated",
-            "note": "Phase 2 CV matching evaluation has not been re-run against the full index; no synthetic or unvalidated numbers are reported.",
-        },
+        "cv_benchmark": cv_benchmark_data,
     }
 
     results_json_path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,482 @@
+{
+  "evaluated": true,
+  "status": "evaluated",
+  "evaluated_at_utc": "2026-12-15 19:07:13 UTC",
+  "num_cvs": 20,
+  "role_hit_at_5": 0.95,
+  "mean_skill_precision": 1.0,
+  "mean_skill_recall": 1.0,
+  "mean_skill_f1": 1.0,
+  "zero_skill_top5_count": 3,
+  "zero_skill_leak_count": 0,
+  "zero_skill_leak_rate": 0.0,
+  "non_ai_cvs_count": 15,
+  "forbidden_bias_count": 0,
+  "forbidden_bias_rate": 0.0,
+  "mean_latency_ms": 2720.31,
+  "p50_latency_ms": 2715.3,
+  "p95_latency_ms": 2847.15,
+  "reranker_enabled": true,
+  "reranker_max_length": 384,
+  "reranker_dtype": "torch.float32",
+  "device": "cuda",
+  "top_k": 5,
+  "track_summary": {
+    "AI/ML Engineer": {
+      "num_cvs": 3,
+      "role_hit_at_5": 1.0,
+      "mean_skill_f1": 1.0,
+      "forbidden_bias_rate": 0.0
+    },
+    "Data Scientist": {
+      "num_cvs": 2,
+      "role_hit_at_5": 1.0,
+      "mean_skill_f1": 1.0,
+      "forbidden_bias_rate": 0.0
+    },
+    "Backend Python": {
+      "num_cvs": 3,
+      "role_hit_at_5": 1.0,
+      "mean_skill_f1": 1.0,
+      "forbidden_bias_rate": 0.0
+    },
+    "Frontend React": {
+      "num_cvs": 2,
+      "role_hit_at_5": 1.0,
+      "mean_skill_f1": 1.0,
+      "forbidden_bias_rate": 0.0
+    },
+    "DevOps/Cloud": {
+      "num_cvs": 2,
+      "role_hit_at_5": 1.0,
+      "mean_skill_f1": 1.0,
+      "forbidden_bias_rate": 0.0
+    },
+    "Data Engineer": {
+      "num_cvs": 2,
+      "role_hit_at_5": 1.0,
+      "mean_skill_f1": 1.0,
+      "forbidden_bias_rate": 0.0
+    },
+    "QA": {
+      "num_cvs": 2,
+      "role_hit_at_5": 1.0,
+      "mean_skill_f1": 1.0,
+      "forbidden_bias_rate": 0.0
+    },
+    "Security": {
+      "num_cvs": 2,
+      "role_hit_at_5": 1.0,
+      "mean_skill_f1": 1.0,
+      "forbidden_bias_rate": 0.0
+    },
+    "Product/Non-tech": {
+      "num_cvs": 2,
+      "role_hit_at_5": 0.5,
+      "mean_skill_f1": 1.0,
+      "forbidden_bias_rate": 0.0
+    }
+  },
+  "per_cv": [
+    {
+      "cv_id": "cv_01",
+      "track": "AI/ML Engineer",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": false,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Machine Learning Engineer",
+        "Machine Learning Engineer",
+        "Senior Machine Learning Engineer",
+        "Senior Machine Learning Engineer",
+        "Senior Machine Learning Engineer"
+      ],
+      "latency_ms": 2715.29
+    },
+    {
+      "cv_id": "cv_02",
+      "track": "AI/ML Engineer",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": false,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Gen AI Enginner",
+        "AI Software Engineer",
+        "Senior Data Scientist with GCP and LLM ,Gen AI exp 10+",
+        "Principal Machine Learning Engineer (AI, NLP, LLM, Generative AI)",
+        "Generative AI Engineer, Senior"
+      ],
+      "latency_ms": 2723.48
+    },
+    {
+      "cv_id": "cv_03",
+      "track": "AI/ML Engineer",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": false,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Machine Learning Engineer",
+        "Deep Learning Research Engineer",
+        "AI Engineer - Deep Learning",
+        "Senior Computer Vision Engineer",
+        "Deep Learning Algorithm Developer"
+      ],
+      "latency_ms": 2743.6
+    },
+    {
+      "cv_id": "cv_04",
+      "track": "Data Scientist",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": false,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Senior Data Scientist",
+        "Data Scientist",
+        "Data Scientist",
+        "Data Scientist I",
+        "Data Scientist or Senior"
+      ],
+      "latency_ms": 2734.4
+    },
+    {
+      "cv_id": "cv_05",
+      "track": "Data Scientist",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": false,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Data Scientist",
+        "Senior Data Scientist",
+        "Senior Data Scientist",
+        "R&D Lead Data Scientist",
+        "Data Scientist"
+      ],
+      "latency_ms": 2852.78
+    },
+    {
+      "cv_id": "cv_06",
+      "track": "Backend Python",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Python Developer with AWS and Devops",
+        "Senior Backend Engineer (Ruby on Rails)",
+        "Senior Backend Engineer",
+        "Python Developer",
+        "Senior Backend Engineer"
+      ],
+      "latency_ms": 2846.85
+    },
+    {
+      "cv_id": "cv_07",
+      "track": "Backend Python",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Python Full-Stack Developer",
+        "Python Developer",
+        "Python Developer (Locals only)",
+        "Python Developer with Django, Flask",
+        "Python Developer"
+      ],
+      "latency_ms": 2818.48
+    },
+    {
+      "cv_id": "cv_08",
+      "track": "Backend Python",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Golang Developer",
+        "Backend Engineer- Direct Client- Only W2-GO/Python or Java/Python- With handling Large scale of Data- Spark",
+        "Golang Developer",
+        "Staff Backend/DevOps engineer",
+        "Go Lang Developer"
+      ],
+      "latency_ms": 2676.35
+    },
+    {
+      "cv_id": "cv_09",
+      "track": "Frontend React",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "React.js Developer",
+        "React Developer",
+        "Senior React Developer",
+        "Senior React Developer",
+        "Senior React Developer"
+      ],
+      "latency_ms": 2697.33
+    },
+    {
+      "cv_id": "cv_10",
+      "track": "Frontend React",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Senior Front End Developer with Vue JS experience",
+        "Frontend Developer",
+        "Developer",
+        "React UI Developer",
+        "Javascript Developer"
+      ],
+      "latency_ms": 2679.21
+    },
+    {
+      "cv_id": "cv_11",
+      "track": "DevOps/Cloud",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Senior DevOps Engineer",
+        "DevOps Engineer",
+        "DevOps Engineer",
+        "AWS Cloud Infrastructure and DevOps Technical SME",
+        "AWS Cloud Infrastructure and DevOps Technical SME"
+      ],
+      "latency_ms": 2690.59
+    },
+    {
+      "cv_id": "cv_12",
+      "track": "DevOps/Cloud",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Site Reliability Engineer",
+        "Site Reliability Engineer (OCI) - JOB 237508",
+        "Senior Site Reliability Engineer",
+        "Senior Site Reliability Engineer",
+        "Site Reliability Engineer"
+      ],
+      "latency_ms": 2725.3
+    },
+    {
+      "cv_id": "cv_13",
+      "track": "Data Engineer",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "SQL Data engineer - W2",
+        "Snowflake Developer with AWS",
+        "Azure Data Engineer",
+        "Snowflake Developer",
+        "Snowflake Developer"
+      ],
+      "latency_ms": 2665.1
+    },
+    {
+      "cv_id": "cv_14",
+      "track": "Data Engineer",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "GCP Data Engineer",
+        "GCP Data Engineer",
+        "Google Cloud Platform Data Engineer",
+        "Cloud Data Engineer",
+        "Azure Data Engineer"
+      ],
+      "latency_ms": 2677.74
+    },
+    {
+      "cv_id": "cv_15",
+      "track": "QA",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Software Engineer in Test",
+        "Software Development Engineer in Test",
+        "Software Engineer in Test (Cypress)",
+        "Software Development Engineer in Test",
+        "Software Engineer in Test Automation"
+      ],
+      "latency_ms": 2705.9
+    },
+    {
+      "cv_id": "cv_16",
+      "track": "QA",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "QA Engineer II",
+        "Senior QA Automation Test Engineer",
+        "Sr. QA Engineer - SDET 24-00011",
+        "Java Full Stack Developer",
+        "Full Stack Automation QA Tester"
+      ],
+      "latency_ms": 2721.59
+    },
+    {
+      "cv_id": "cv_17",
+      "track": "Security",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Senior Application Security Engineer",
+        "Lead AWS Cloud Engineer",
+        "Golang Developer",
+        "Senior Software Engineer - Kubernetes (1927890)",
+        "Cloud Security Engineer"
+      ],
+      "latency_ms": 2732.3
+    },
+    {
+      "cv_id": "cv_18",
+      "track": "Security",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Cloud Engineer",
+        "AWS Cloud Engineer",
+        "Senior Security Engineer",
+        "Senior Firewall Security Engineer",
+        "AWS Cloud Engineer/Sr. Server Administrator"
+      ],
+      "latency_ms": 2715.3
+    },
+    {
+      "cv_id": "cv_19",
+      "track": "Product/Non-tech",
+      "role_hit": false,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 0,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "SQL Server Database & AWS Cloud Engineer",
+        "Sr AWS Data Engineer",
+        "Full Stack Engineer \u2013 Technical Lead",
+        "Lead AWS Cloud Engineer",
+        "AWS - MySQL - CRM Programmer/Developer"
+      ],
+      "latency_ms": 2694.8
+    },
+    {
+      "cv_id": "cv_20",
+      "track": "Product/Non-tech",
+      "role_hit": true,
+      "skill_precision": 1.0,
+      "skill_recall": 1.0,
+      "skill_f1": 1.0,
+      "zero_skill_top5_count": 3,
+      "zero_skill_leak_count": 0,
+      "is_non_ai": true,
+      "forbidden_bias_triggered": false,
+      "top_titles": [
+        "Income and Withholding Tax Data Analyst",
+        "Oracle Integration Cloud",
+        "Senior Financial Data Analyst",
+        "Sr. Manager Supply Chain - Cloud Operations",
+        "Director \u2013 Operational Technology Cybersecurity"
+      ],
+      "latency_ms": 2589.73
+    }
+  ]
+}

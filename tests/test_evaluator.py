@@ -295,10 +295,139 @@ def test_stage_compute_metrics_uses_measured_latencies_and_strict_mask(tmp_path,
     monkeypatch.setattr(ep, "QUERIES_HARD_PATH", hard_q)
     monkeypatch.setattr(ep, "LABELS_PATH", labels_p)
     monkeypatch.setattr(ep, "JUDGE_AGREEMENT_PATH", ja_p)
+    monkeypatch.setattr(ep, "CV_BENCHMARK_CACHE_PATH", tmp_path / "cv_benchmark.json")
 
     res = ep.stage_compute_metrics(candidates_path=cands_p, latencies_path=lats_p, results_json_path=out_p)
     assert res["strict_queries_evaluated"] == 2
     assert res["excluded_zero_strict_queries"] == ["q2"]
     assert res["cv_benchmark"]["status"] == "not_evaluated"
+    assert res["runtime_config"]["rerank_max_length"] == 192
     assert res["ablation_table"][0]["p50_latency_ms"] == 123.4
     assert res["extra_ablations"]["depth_ablation_by_split"]["combined"]["depth_15"]["p50_latency_ms"] == 123.4
+
+
+def test_render_results_markdown_with_evaluated_cv_benchmark() -> None:
+    """Verify report renderer surfaces evaluated CV benchmark metrics and automated-judge disclosure."""
+    sample = {
+        "timestamp": "2026-12-15 00:00:00 UTC",
+        "git_commit": "abc1234",
+        "index_metadata": {"collection_name": "career_pilot_jobs", "qdrant_mode": "server", "indexed_chunks": 35963},
+        "total_queries": 90,
+        "easy_queries": 60,
+        "hard_queries": 30,
+        "strict_queries_evaluated": 86,
+        "excluded_zero_strict_queries": ["q23", "q36", "q57", "h23"],
+        "runtime_config": {
+            "rrf_sparse_weight": 3.0,
+            "rrf_dense_weight": 1.0,
+            "rerank_max_length": 384,
+            "rerank_dtype": "torch.float32",
+            "device": "cuda",
+        },
+        "default_retrieval_config": "hybrid_reranker (rrf=3:1, max_length=384)",
+        "label_validation": "Relevance labels are LLM-judged (gemini-3.1-flash-lite), not human-validated.",
+        "judge_provenance": {
+            "total_ratings": 9050,
+            "unique_queries": 90,
+            "judge_models": ["gemini-3.1-flash-lite"],
+            "inter_judge_agreement": {
+                "sample_size": 300,
+                "seed": 42,
+                "original_judge": "gemini-3.1-flash-lite",
+                "extended_judge": "gemini-3.5-flash-lite",
+                "exact_agreement_pct": 72.0,
+                "quadratic_weighted_kappa": 0.6815,
+            },
+        },
+        "latency_metadata": {"device": "cuda", "dtype": "torch.float32", "max_length": 384, "warmup_queries": 3, "total_queries": 90},
+        "live_pipeline": {
+            "config": {"top_k": 10, "prefetch_limit": 15, "max_chunks_per_job": 1, "rrf_sparse_weight": 3.0, "rrf_dense_weight": 1.0, "rerank_max_length": 384, "rerank_dtype": "torch.float32"},
+            "latency": {"mean_latency_ms": 900.0, "p50_latency_ms": 890.0, "p95_latency_ms": 950.0, "stage_latency": {"encoding_ms": 80.0, "search_ms": 20.0, "rerank_ms": 800.0}},
+            "baseline_latency": {"mean_latency_ms": 110.0, "p50_latency_ms": 105.0, "p95_latency_ms": 125.0},
+            "latency_delta_ms": {"delta_p50_ms": 785.0, "delta_p95_ms": 825.0, "delta_mean_ms": 790.0},
+            "splits": {
+                k: {
+                    "total_queries": 90,
+                    "strict_queries": 86,
+                    "hybrid_rrf": {"job_level": {"ndcg_at_10": 0.5, "mean_p5_strict": 0.3, "mean_p5_lenient": 0.7, "unjudged_at_10": 0.0, "ci_95": {"ndcg_at_10": [0.4, 0.6], "p5_strict": [0.2, 0.4], "p5_lenient": [0.6, 0.8]}}, "chunk_level": {"ndcg_at_10": 0.4, "mean_p5_strict": 0.2, "unjudged_at_10": 0.0}},
+                    "shipped_default": {"job_level": {"ndcg_at_10": 0.6, "mean_p5_strict": 0.4, "mean_p5_lenient": 0.8, "unjudged_at_10": 0.05, "ci_95": {"ndcg_at_10": [0.5, 0.7], "p5_strict": [0.3, 0.5], "p5_lenient": [0.7, 0.9]}}, "chunk_level": {"ndcg_at_10": 0.5, "mean_p5_strict": 0.3, "unjudged_at_10": 0.05}},
+                    "paired_bootstrap_test": {"job_level": {m: {"delta_mean": 0.1, "ci_95": [0.05, 0.15], "p_value": 0.001, "statistically_significant": True, "n_queries": 86} for m in ("ndcg_at_10", "p5_strict", "p5_lenient")}},
+                }
+                for k in ("combined", "easy", "hard")
+            },
+        },
+        "splits": {
+            k: {
+                "total_queries": 90,
+                "strict_queries_evaluated": 86,
+                "ablation_table": [
+                    {
+                        "system_name": s,
+                        "mean_p5_lenient": 0.7,
+                        "mean_p5_strict": 0.3,
+                        "mean_ndcg_at_5": 0.5,
+                        "ndcg_at_10": 0.55,
+                        "mean_mrr_strict": 0.6,
+                        "mean_recall_at_20_strict": 0.35,
+                        "unjudged_at_10": 0.02,
+                        "ci_95": {"ndcg_at_10": [0.5, 0.6]},
+                        "p50_latency_ms": 100.0,
+                        "p95_latency_ms": 120.0,
+                    }
+                    for s in ("dense_only", "sparse_only", "hybrid_rrf", "hybrid_reranker")
+                ],
+            }
+            for k in ("combined", "easy", "hard")
+        },
+        "paired_tests": {
+            comp: {m: {"delta_mean": 0.1, "ci_95": [0.05, 0.15], "p_value": 0.001, "statistically_significant": True, "n_queries": 86} for m in ("ndcg_at_10", "mrr_strict", "p5_strict")}
+            for comp in ("reranker_vs_hybrid_rrf", "reranker_vs_sparse_only", "hybrid_rrf_vs_sparse_only", "hybrid_rrf_vs_dense_only")
+        },
+        "extra_ablations": {
+            "rrf_weighting": {
+                k: {"description": k, "ndcg_at_10": 0.5, "mrr_strict": 0.5, "p5_strict": 0.3, "unjudged_at_10": 0.0, "p50_latency_ms": 100.0, "p95_latency_ms": 110.0}
+                for k in ("rrf_weight_1_1", "rrf_weight_2_1", "rrf_weight_3_1")
+            },
+            "depth_ablation_by_split": {
+                sp: {
+                    f"depth_{d}": {"depth": d, "total_queries": 90, "strict_queries_evaluated": 86, "ndcg_at_5": 0.5, "ndcg_at_10": 0.55, "mrr_strict": 0.6, "p5_strict": 0.35, "unjudged_at_10": 0.02, "p50_latency_ms": 100.0, "p95_latency_ms": 120.0}
+                    for d in (10, 15, 20, 50)
+                }
+                for sp in ("combined", "easy", "hard")
+            },
+            "first_stage_ablation": [
+                {"description": "Dense -> Rerank", "ndcg_at_10": 0.5, "mrr_strict": 0.5, "p5_strict": 0.3, "unjudged_at_10": 0.0}
+            ],
+        },
+        "cv_benchmark": {
+            "evaluated": True,
+            "status": "evaluated",
+            "num_cvs": 20,
+            "role_hit_at_5": 0.95,
+            "mean_skill_precision": 1.0,
+            "mean_skill_recall": 1.0,
+            "mean_skill_f1": 1.0,
+            "zero_skill_top5_count": 2,
+            "zero_skill_leak_count": 0,
+            "zero_skill_leak_rate": 0.0,
+            "non_ai_cvs_count": 15,
+            "forbidden_bias_count": 0,
+            "forbidden_bias_rate": 0.0,
+            "mean_latency_ms": 210.5,
+            "p50_latency_ms": 205.0,
+            "p95_latency_ms": 240.0,
+            "reranker_enabled": True,
+            "reranker_max_length": 384,
+            "reranker_dtype": "torch.float32",
+            "device": "cuda",
+            "track_summary": {
+                "Backend Python": {"num_cvs": 3, "role_hit_at_5": 1.0, "mean_skill_f1": 1.0, "forbidden_bias_rate": 0.0}
+            },
+        },
+    }
+    md = render_results_markdown(sample)
+    assert "0.6815" in md
+    assert "Automated-Judge Limitation" in md
+    assert "Role Hit@5" in md
+    assert "95.0%" in md
+    assert "Backend Python" in md

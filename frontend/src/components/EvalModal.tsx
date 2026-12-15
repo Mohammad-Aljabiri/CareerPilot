@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Award, BarChart3, Clock, Layers, AlertCircle } from 'lucide-react';
+import { X, Award, BarChart3, Clock, Layers, AlertCircle, CheckCircle2 } from 'lucide-react';
 import type { EvalSummary, AblationSystemMetric, SplitResult } from '../types';
 import { fetchEvalSummary } from '../services/api';
 
@@ -11,8 +11,8 @@ interface EvalModalProps {
 const SYSTEM_LABELS: Record<string, { name: string; tag: string }> = {
   dense_only: { name: 'Dense-only', tag: 'BGE-M3 Dense Vectors' },
   sparse_only: { name: 'Sparse-only', tag: 'BGE-M3 Lexical Weights' },
-  hybrid_rrf: { name: 'Hybrid RRF', tag: 'Dense + Sparse Fusion' },
-  hybrid_reranker: { name: 'Hybrid + Reranker', tag: 'Cross-Encoder Stage 2 (Depth 15, FP32, len=192)' },
+  hybrid_rrf: { name: 'Hybrid RRF', tag: '1:1 Dense + Sparse Fusion Baseline' },
+  hybrid_reranker: { name: 'Hybrid + Reranker', tag: 'Weighted RRF + Cross-Encoder Stage 2' },
 };
 
 export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
@@ -51,6 +51,11 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
   const pairedTests = activeSplitData?.paired_tests ?? data?.paired_tests;
   const qualityLatencyTable = data?.quality_latency_table ?? [];
   const rerankerSys = ablationRows.find((r) => r.system_name === 'hybrid_reranker');
+  const runtimeCfg = data?.runtime_config;
+  const agreement = data?.judge_provenance?.inter_judge_agreement;
+  const cvEval = data?.cv_benchmark;
+  const isCvEvaluated = Boolean(cvEval?.evaluated);
+  const cvCount = cvEval?.num_cvs ?? cvEval?.total_cvs ?? 0;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-xs">
@@ -70,7 +75,17 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
               </span>
             </div>
             <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-              Rigorous empirical evaluation with Cranfield blinded candidate pooling, 1000-resample bootstrap 95% Confidence Intervals, and paired significance testing.
+              Empirical retrieval evaluation with Cranfield candidate pooling, bootstrap 95% confidence intervals, and paired significance testing.
+              {agreement?.quadratic_weighted_kappa != null && (
+                <>
+                  {' '}
+                  Automated judge cross-model agreement ({agreement.sample_size} pairs):{' '}
+                  <span className="font-mono">
+                    {(agreement.exact_agreement_pct ?? 0).toFixed(1)}% exact, κ = {agreement.quadratic_weighted_kappa.toFixed(4)}
+                  </span>
+                  .
+                </>
+              )}
             </p>
           </div>
           <button
@@ -147,7 +162,11 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
                     ) : (
                       ablationRows.map((row) => {
                       const isTarget = row.system_name === 'hybrid_reranker';
-                      const meta = SYSTEM_LABELS[row.system_name] || { name: row.system_name, tag: '' };
+                      const baseMeta = SYSTEM_LABELS[row.system_name] || { name: row.system_name, tag: '' };
+                      const targetTag = isTarget && runtimeCfg
+                        ? `${runtimeCfg.rrf_sparse_weight ?? 3}:${runtimeCfg.rrf_dense_weight ?? 1} RRF + Cross-Encoder (Depth ${runtimeCfg.prefetch_limit ?? 15}, len=${runtimeCfg.rerank_max_length ?? row.max_length ?? 384})`
+                        : baseMeta.tag;
+                      const meta = { name: baseMeta.name, tag: targetTag };
                       const ndcgCi = row.ci_95?.['ndcg_at_10'];
                       return (
                         <tr
@@ -360,80 +379,137 @@ export const EvalModal: React.FC<EvalModalProps> = ({ isOpen, onClose }) => {
               )}
             </div>
 
-            {/* Phase 2: CV Matching (Marked Pending Re-evaluation) */}
+            {/* Phase 2: Candidate CV Matching & Skill Gap Benchmark */}
             <div className="border-t border-stone-200 pt-5 dark:border-stone-800">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Award className="h-4 w-4 text-amber-500" />
+                  <Award className={`h-4 w-4 ${isCvEvaluated ? 'text-emerald-500' : 'text-amber-500'}`} />
                   <h3 className="font-serif text-sm font-semibold text-stone-900 dark:text-stone-100">
                     Phase 2: Candidate CV Matching & Skill Gap Benchmark
                   </h3>
                 </div>
-                <div className="flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10px] font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
-                  <AlertCircle className="h-3 w-3" />
-                  <span>Not Evaluated</span>
+                {isCvEvaluated ? (
+                  <div className="flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                    <CheckCircle2 className="h-3 w-3" />
+                    <span>Evaluated ({cvCount} Synthetic CVs)</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10px] font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300">
+                    <AlertCircle className="h-3 w-3" />
+                    <span>Not Evaluated</span>
+                  </div>
+                )}
+              </div>
+
+              {!isCvEvaluated ? (
+                <div className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50/60 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-300">
+                  {cvEval?.note ||
+                    'Phase 2 CV matching benchmark has not been evaluated yet. Run `python eval/run.py --stages cv-eval` to generate live CV metrics.'}
                 </div>
-              </div>
-
-              {/* Informative notice on CV evaluation status */}
-              <div className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50/60 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-300">
-                Phase 1 retrieval evaluation has been rebuilt on the full 35,963-chunk index with LLM-judged labels (not human-validated). Phase 2 CV matching evaluation is <strong>not evaluated</strong> against the full index; no synthetic or unvalidated metrics are reported.
-              </div>
-
-              {data?.cv_benchmark?.mean_skill_f1 != null && (
+              ) : (
                 <>
-                  <div className="mt-3 grid grid-cols-2 gap-3 opacity-75 sm:grid-cols-4">
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-800/50">
-                      <div className="text-[11px] font-medium text-stone-500">Skill Extraction F1</div>
-                      <div className="mt-1 font-mono text-xl font-bold text-stone-700 dark:text-stone-300">
-                        {(data.cv_benchmark.mean_skill_f1 * 100).toFixed(1)}%
+                      <div className="text-[11px] font-medium text-stone-500">Role Hit@5</div>
+                      <div className="mt-1 font-mono text-xl font-bold text-emerald-600 dark:text-emerald-400">
+                        {((cvEval?.role_hit_at_5 ?? 0) * 100).toFixed(1)}%
                       </div>
                       <div className="mt-0.5 text-[10px] text-stone-400">
-                        P: {((data.cv_benchmark.mean_skill_precision ?? 0) * 100).toFixed(1)}% • R:{' '}
-                        {((data.cv_benchmark.mean_skill_recall ?? 0) * 100).toFixed(1)}%
+                        Top-5 title relevance ({cvCount} CVs)
                       </div>
                     </div>
 
                     <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-800/50">
-                      <div className="text-[11px] font-medium text-stone-500">Mean Fit Score</div>
-                      <div className="mt-1 font-mono text-xl font-bold text-stone-700 dark:text-stone-300">
-                        {(data.cv_benchmark.mean_fit_percentage ?? 0).toFixed(1)}%
+                      <div className="text-[11px] font-medium text-stone-500">Skill Extraction F1</div>
+                      <div className="mt-1 font-mono text-xl font-bold text-stone-800 dark:text-stone-200">
+                        {((cvEval?.mean_skill_f1 ?? 0) * 100).toFixed(1)}%
                       </div>
-                      <div className="mt-0.5 text-[10px] text-stone-400">Cosine + Skill Overlap</div>
+                      <div className="mt-0.5 text-[10px] text-stone-400">
+                        P: {((cvEval?.mean_skill_precision ?? 0) * 100).toFixed(1)}% • R:{' '}
+                        {((cvEval?.mean_skill_recall ?? 0) * 100).toFixed(1)}%
+                      </div>
                     </div>
 
                     <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-800/50">
-                      <div className="text-[11px] font-medium text-stone-500">Average Latency</div>
-                      <div className="mt-1 font-mono text-xl font-bold text-stone-700 dark:text-stone-300">
-                        {(data.cv_benchmark.avg_latency_ms ?? 0).toFixed(1)} ms
+                      <div className="text-[11px] font-medium text-stone-500">Zero-Skill Leak Rate</div>
+                      <div className="mt-1 font-mono text-xl font-bold text-stone-800 dark:text-stone-200">
+                        {((cvEval?.zero_skill_leak_rate ?? 0) * 100).toFixed(1)}%
                       </div>
-                      <div className="mt-0.5 text-[10px] text-stone-400">Per candidate profile</div>
+                      <div className="mt-0.5 text-[10px] text-stone-400">
+                        {cvEval?.zero_skill_leak_count ?? 0}/{cvEval?.zero_skill_top5_count ?? 0} zero-skill top-5 &gt;0% fit
+                      </div>
                     </div>
 
                     <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-800 dark:bg-stone-800/50">
-                      <div className="text-[11px] font-medium text-stone-500">Evaluated Candidates</div>
-                      <div className="mt-1 font-mono text-xl font-bold text-stone-700 dark:text-stone-300">
-                        {data.cv_benchmark.total_cvs ?? 0} Profiles
+                      <div className="text-[11px] font-medium text-stone-500">Forbidden Bias Rate</div>
+                      <div className="mt-1 font-mono text-xl font-bold text-stone-800 dark:text-stone-200">
+                        {((cvEval?.forbidden_bias_rate ?? 0) * 100).toFixed(1)}%
                       </div>
-                      <div className="mt-0.5 text-[10px] text-stone-400">Candidate Pool</div>
+                      <div className="mt-0.5 text-[10px] text-stone-400">
+                        {cvEval?.forbidden_bias_count ?? 0}/{cvEval?.non_ai_cvs_count ?? 0} non-AI CVs biased
+                      </div>
                     </div>
                   </div>
 
-                  {data.cv_benchmark.fit_by_seniority && (
-                    <div className="mt-4 rounded-xl border border-stone-200 bg-white p-3.5 opacity-75 dark:border-stone-800 dark:bg-stone-900/50">
-                      <div className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                        Seniority Fit Calibration:
-                      </div>
-                      <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs font-mono">
-                        {Object.entries(data.cv_benchmark.fit_by_seniority).map(([seniority, score]) => (
-                          <div key={seniority} className="rounded-lg bg-stone-50 p-2 dark:bg-stone-800/60">
-                            <span className="font-sans text-stone-400">{seniority}:</span>
-                            <span className="ml-1.5 font-bold text-stone-700 dark:text-stone-300">
-                              {score.toFixed(1)}%
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-200 bg-stone-50/70 px-3.5 py-2 text-xs text-stone-600 dark:border-stone-800 dark:bg-stone-800/40 dark:text-stone-400">
+                    <div className="flex items-center gap-1.5 font-sans">
+                      <Clock className="h-3.5 w-3.5 text-stone-400" />
+                      <span>
+                        Production Parity:{' '}
+                        {cvEval?.reranker_enabled !== false ? 'BGEReranker Enabled' : 'Reranker Disabled'}
+                        {cvEval?.device ? ` (${cvEval.device}` : ''}
+                        {cvEval?.reranker_max_length ? `, len=${cvEval.reranker_max_length})` : cvEval?.device ? ')' : ''}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 font-mono text-[11px]">
+                      <span>
+                        Mean Latency: <strong>{(cvEval?.mean_latency_ms ?? 0).toFixed(1)} ms</strong>
+                      </span>
+                      {cvEval?.p95_latency_ms != null && (
+                        <>
+                          <span>•</span>
+                          <span>
+                            p95: <strong>{cvEval.p95_latency_ms.toFixed(1)} ms</strong>
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {cvEval?.track_summary && Object.keys(cvEval.track_summary).length > 0 && (
+                    <div className="mt-3 overflow-x-auto rounded-xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
+                      <table className="w-full text-left text-xs">
+                        <thead className="border-b border-stone-200 bg-stone-50 font-mono text-[11px] text-stone-600 dark:border-stone-800 dark:bg-stone-800/60 dark:text-stone-400">
+                          <tr>
+                            <th className="px-3 py-2 font-semibold">Candidate Track</th>
+                            <th className="px-3 py-2 text-center font-semibold">Profiles</th>
+                            <th className="px-3 py-2 text-center font-semibold">Role Hit@5</th>
+                            <th className="px-3 py-2 text-center font-semibold">Skill F1</th>
+                            <th className="px-3 py-2 text-right font-semibold">Forbidden Bias</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-100 font-mono text-xs dark:divide-stone-800">
+                          {Object.entries(cvEval.track_summary).map(([track, stats]) => (
+                            <tr key={track} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/30">
+                              <td className="px-3 py-2 font-sans font-medium text-stone-900 dark:text-stone-100">
+                                {track}
+                              </td>
+                              <td className="px-3 py-2 text-center text-stone-600 dark:text-stone-400">
+                                {stats.num_cvs}
+                              </td>
+                              <td className="px-3 py-2 text-center font-semibold text-emerald-600 dark:text-emerald-400">
+                                {(stats.role_hit_at_5 * 100).toFixed(1)}%
+                              </td>
+                              <td className="px-3 py-2 text-center text-stone-800 dark:text-stone-200">
+                                {(stats.mean_skill_f1 * 100).toFixed(1)}%
+                              </td>
+                              <td className="px-3 py-2 text-right text-stone-600 dark:text-stone-400">
+                                {((stats.forbidden_bias_rate ?? 0) * 100).toFixed(1)}%
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   )}
                 </>

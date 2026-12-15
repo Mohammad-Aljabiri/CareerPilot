@@ -12,6 +12,11 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from eval.cv_benchmark import (
+    CV_BENCHMARK_CACHE_PATH,
+    SYNTHETIC_CVS_PATH,
+    stage_run_cv_benchmark,
+)
 from eval.pipeline import (
     CANDIDATES_CACHE_PATH,
     LATENCIES_CACHE_PATH,
@@ -30,7 +35,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("eval.run")
 
-STAGES_ORDER = ("collect", "latency", "metrics", "report")
+STAGES_ORDER = ("collect", "latency", "metrics", "cv-eval", "report")
 
 
 def _flatten_numeric(obj: Any, prefix: str = "") -> dict[str, Any]:
@@ -91,6 +96,16 @@ def main() -> None:
         action="store_true",
         help="Run metrics stage twice and verify identical outputs.",
     )
+    parser.add_argument(
+        "--no-cv-reranker",
+        action="store_true",
+        help="Run cv-eval stage without BGEReranker (ablation mode).",
+    )
+    parser.add_argument(
+        "--cv-ablate",
+        action="store_true",
+        help="Include without-reranker ablation in cv-eval stage.",
+    )
     args = parser.parse_args()
 
     selected: list[str] = []
@@ -111,6 +126,14 @@ def main() -> None:
             stage_measure_latencies(LATENCIES_CACHE_PATH)
         elif stage == "metrics":
             stage_compute_metrics(CANDIDATES_CACHE_PATH, LATENCIES_CACHE_PATH, RESULTS_JSON_PATH)
+        elif stage == "cv-eval":
+            stage_run_cv_benchmark(
+                cvs_path=SYNTHETIC_CVS_PATH,
+                cache_path=CV_BENCHMARK_CACHE_PATH,
+                results_json_path=RESULTS_JSON_PATH,
+                use_reranker=not args.no_cv_reranker,
+                include_ablation=args.cv_ablate,
+            )
         elif stage == "report":
             stage_render_report(RESULTS_JSON_PATH, RESULTS_MD_PATH)
 
