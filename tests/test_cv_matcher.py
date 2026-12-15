@@ -682,7 +682,7 @@ def test_cv_matcher_seniority_ordering_and_tiebreak_mocked():
     mock_reranker.rerank.side_effect = fake_rerank
 
     cfg = Settings(
-        cv_candidate_pool_size=30,
+        cv_candidate_pool_size=25,
         cv_fit_shrinkage_prior=2,
         cv_seniority_penalty_gap1=1.0,
         cv_seniority_penalty_gap2=0.25,
@@ -701,7 +701,7 @@ def test_cv_matcher_seniority_ordering_and_tiebreak_mocked():
     )
     report = matcher.match_cv(cv_text, top_k=5)
 
-    # Candidate pool requested >= 30
+    # Candidate pool requested >= 25
     assert mock_store.search_hybrid.call_args.kwargs["limit"] >= 100
     # Entry/Associate roles rank above penalized Senior/Principal; fit breaks tie between equal combined_score
     assert [m.job_id for m in report.top_matches] == [

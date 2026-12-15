@@ -136,7 +136,7 @@ Measured on `cuda` (`torch.float32`, `max_length=192`, 3 warmup queries, 90 time
 | Zero-Skill Leak Rate          |      0.0% |         0/1 zero-skill top-5 matches > 0% fit |
 | Forbidden Role Bias Rate      |      0.0% |                0/18 non-AI CVs triggered bias |
 | Seniority Mismatch@5          |      0.0% | 0/25 senior top-5 roles for 5 entry-level CVs |
-| Mean Match Latency            | 2211.7 ms |                  p50=2199.8 ms, p95=2316.6 ms |
+| Mean Match Latency            | 1840.5 ms |                  p50=1846.1 ms, p95=1921.2 ms |
 
 ### 5.1 CV Benchmark by Candidate Track
 

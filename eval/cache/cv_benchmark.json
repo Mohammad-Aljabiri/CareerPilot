@@ -1,7 +1,7 @@
 {
   "evaluated": true,
   "status": "evaluated",
-  "evaluated_at_utc": "2026-12-15 21:31:09 UTC",
+  "evaluated_at_utc": "2026-12-15 21:46:14 UTC",
   "num_cvs": 25,
   "role_hit_at_5": 1.0,
   "mean_skill_precision": 1.0,
@@ -17,9 +17,9 @@
   "seniority_mismatch_count": 0,
   "seniority_mismatch_total_slots": 25,
   "seniority_mismatch_at_5": 0.0,
-  "mean_latency_ms": 2211.73,
-  "p50_latency_ms": 2199.8,
-  "p95_latency_ms": 2316.64,
+  "mean_latency_ms": 1840.49,
+  "p50_latency_ms": 1846.07,
+  "p95_latency_ms": 1921.25,
   "reranker_enabled": true,
   "reranker_max_length": 192,
   "reranker_dtype": "torch.float32",
@@ -101,10 +101,10 @@
         "Machine Learning Engineer- 10+year exp*",
         "Machine Learning Engineer",
         "Machine Learning Engineer",
-        "Machine Learning Engineer I",
-        "Machine Learning Engineer"
+        "Machine Learning Engineer",
+        "Lead Machine Learning Engineer"
       ],
-      "latency_ms": 2188.94
+      "latency_ms": 1839.99
     },
     {
       "cv_id": "cv_02",
@@ -123,12 +123,12 @@
       "seniority_mismatch_slots": 0,
       "top_titles": [
         "AI Software Engineer",
-        "Lead Generative AI Engineer",
         "Gen AI Enginner",
         "Artificial Intelligence Engineer",
-        "Artificial Intelligence Engineer (Chatbot)"
+        "Artificial Intelligence Engineer (Chatbot)",
+        "Generative AI Engineer, Senior"
       ],
-      "latency_ms": 2240.6
+      "latency_ms": 1900.22
     },
     {
       "cv_id": "cv_03",
@@ -146,13 +146,13 @@
       "seniority_mismatch_count": 0,
       "seniority_mismatch_slots": 0,
       "top_titles": [
-        "Machine Learning Engineer- 10+year exp*",
         "Machine Learning Engineer",
-        "Machine Learning Engineer, Search - E-Commerce",
         "Computer Vision/ Machine Learning Engineer",
-        "Computer Vision/ Machine Learning Engineer"
+        "Machine Learning Engineer",
+        "AI Engineer - Deep Learning",
+        "Deep Learning Research Engineer"
       ],
-      "latency_ms": 2248.95
+      "latency_ms": 1927.91
     },
     {
       "cv_id": "cv_04",
@@ -176,7 +176,7 @@
         "Data Scientist",
         "Data Scientist"
       ],
-      "latency_ms": 2344.82
+      "latency_ms": 1912.46
     },
     {
       "cv_id": "cv_05",
@@ -200,7 +200,7 @@
         "Data Scientist",
         "Senior Data Scientist"
       ],
-      "latency_ms": 2280.26
+      "latency_ms": 1846.07
     },
     {
       "cv_id": "cv_06",
@@ -224,7 +224,7 @@
         "Senior Software Engineer, Back End (Python, Kubernetes, AWS)",
         "Lead Python Backend Engineer"
       ],
-      "latency_ms": 2325.74
+      "latency_ms": 1855.43
     },
     {
       "cv_id": "cv_07",
@@ -248,7 +248,7 @@
         "Python Developer",
         "Python Full-Stack Developer"
       ],
-      "latency_ms": 2163.76
+      "latency_ms": 1794.05
     },
     {
       "cv_id": "cv_08",
@@ -272,7 +272,7 @@
         "DevOps Architect",
         "DevOps Architect"
       ],
-      "latency_ms": 2192.62
+      "latency_ms": 1813.5
     },
     {
       "cv_id": "cv_09",
@@ -296,7 +296,7 @@
         "Frontend Developer React",
         "Senior React Developer"
       ],
-      "latency_ms": 2181.82
+      "latency_ms": 1821.01
     },
     {
       "cv_id": "cv_10",
@@ -317,10 +317,10 @@
         "Senior Front End Developer with Vue JS experience",
         "Frontend Developer",
         "Front Web Developer - .net and EcmaScript",
-        "Frontend Developer React",
-        "React Developer"
+        "Frontend Developer",
+        "Frontend Developer"
       ],
-      "latency_ms": 2144.18
+      "latency_ms": 1795.64
     },
     {
       "cv_id": "cv_11",
@@ -344,7 +344,7 @@
         "DevOps Engineer",
         "AWS DevOps Engineer"
       ],
-      "latency_ms": 2157.32
+      "latency_ms": 1820.3
     },
     {
       "cv_id": "cv_12",
@@ -365,10 +365,10 @@
         "DevOps/Site Reliability Engineering (SRE) - Linux - REMOTE",
         "Site Reliability Engineer (*) REMOTE",
         "Sr. Site Reliability Engineer (3490)",
-        "Site Reliability Engineer - Federal",
+        "Site Reliability Engineer",
         "Site Reliability Engineer"
       ],
-      "latency_ms": 2240.36
+      "latency_ms": 1869.58
     },
     {
       "cv_id": "cv_13",
@@ -386,13 +386,13 @@
       "seniority_mismatch_count": 0,
       "seniority_mismatch_slots": 0,
       "top_titles": [
-        "Data Engineer - Python [74476]",
         "Snowflake Developer",
         "(W2 only, c2h) Senior AWS Data Engineer, Python",
         "Senior Data Engineer",
-        "Snowflake Developer with AWS"
+        "Snowflake Developer with AWS",
+        "Lead Apache Spark Developer"
       ],
-      "latency_ms": 2141.94
+      "latency_ms": 1774.8
     },
     {
       "cv_id": "cv_14",
@@ -416,7 +416,7 @@
         "Cloud Data Engineer",
         "GCP Data Engineer"
       ],
-      "latency_ms": 2156.4
+      "latency_ms": 1816.99
     },
     {
       "cv_id": "cv_15",
@@ -440,7 +440,7 @@
         "Software Engineer in Test (Cypress)",
         "Software Engineer in Test"
       ],
-      "latency_ms": 2199.8
+      "latency_ms": 1858.14
     },
     {
       "cv_id": "cv_16",
@@ -464,7 +464,7 @@
         "QA Test Developer",
         "Software Engineer in Test Automation"
       ],
-      "latency_ms": 2253.17
+      "latency_ms": 1852.27
     },
     {
       "cv_id": "cv_17",
@@ -488,7 +488,7 @@
         "Sr. Security Engineer, AWS Security Vulnerability Management",
         "Senior Application Security Engineer"
       ],
-      "latency_ms": 2241.94
+      "latency_ms": 1903.92
     },
     {
       "cv_id": "cv_18",
@@ -507,12 +507,12 @@
       "seniority_mismatch_slots": 0,
       "top_titles": [
         "Cloud Support Engineer",
-        "AWS Cloud Network Engineer",
         "Cloud Engineer",
         "Cloud IAM Security Lead (US Remote)",
-        "Cloud Security Engineer"
+        "Cloud Security Engineer",
+        "Cloud AWS Engineer"
       ],
-      "latency_ms": 2255.73
+      "latency_ms": 1851.12
     },
     {
       "cv_id": "cv_19",
@@ -534,9 +534,9 @@
         "Technical Product Manager - Cloud",
         "AWS Cloud Engineer",
         "AWS Cloud IT Project Manager (CLD-0226A) // 100% Onsite // Bethesda, MD",
-        "Senior Cloud Engineer - AWS"
+        "AWS DevOps Engineer"
       ],
-      "latency_ms": 2229.42
+      "latency_ms": 1860.32
     },
     {
       "cv_id": "cv_20",
@@ -554,13 +554,13 @@
       "seniority_mismatch_count": 0,
       "seniority_mismatch_slots": 0,
       "top_titles": [
-        "Oracle Fusion Cloud Architect",
         "Data Analyst",
         "Income and Withholding Tax Data Analyst",
         "Vendor Manager, Machine Learning Data Operations, gTech",
-        "Senior Enterprise Integrations Developer"
+        "Senior Enterprise Integrations Developer",
+        "Oracle Integration Cloud"
       ],
-      "latency_ms": 2092.88
+      "latency_ms": 1690.33
     },
     {
       "cv_id": "cv_21",
@@ -581,10 +581,10 @@
         "Gen AI Enginner",
         "AI Software Engineer",
         "Artificial Intelligence Engineer",
-        "AI, Intern",
-        "Junior Software Engineer, AI"
+        "Junior Software Engineer, AI",
+        "AI Software Reliability Engineer"
       ],
-      "latency_ms": 2252.99
+      "latency_ms": 1874.78
     },
     {
       "cv_id": "cv_22",
@@ -602,13 +602,13 @@
       "seniority_mismatch_count": 0,
       "seniority_mismatch_slots": 5,
       "top_titles": [
-        "Data Scientist - Databricks",
         "Data Scientist",
         "Data Scientist",
         "Data Scientist",
-        "Data Scientist"
+        "Data Scientist",
+        "Data Scientist Intern"
       ],
-      "latency_ms": 2252.84
+      "latency_ms": 1923.45
     },
     {
       "cv_id": "cv_23",
@@ -632,7 +632,7 @@
         "Software Back End Engineer",
         "Back End Developer"
       ],
-      "latency_ms": 2195.6
+      "latency_ms": 1820.9
     },
     {
       "cv_id": "cv_24",
@@ -656,7 +656,7 @@
         "Frontend Developer React",
         "Frontend Software Engineer (Contract) (Hybrid) \u2013 4315"
       ],
-      "latency_ms": 2176.49
+      "latency_ms": 1788.37
     },
     {
       "cv_id": "cv_25",
@@ -676,11 +676,11 @@
       "top_titles": [
         "Python Developer with AWS and Devops",
         "Junior Python, SQL, AWS Developer",
-        "DevOps Engineer with AWS",
         "ETL Developer",
-        "Adobe Data Engineer || Remote"
+        "Adobe Data Engineer || Remote",
+        "ETL Informatica Developer"
       ],
-      "latency_ms": 2134.62
+      "latency_ms": 1800.65
     }
   ]
 }

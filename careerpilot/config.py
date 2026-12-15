@@ -155,7 +155,7 @@ class Settings(BaseModel):
 
     # CV Matcher Settings
     cv_candidate_pool_size: int = Field(
-        default_factory=lambda: int(os.getenv("CV_CANDIDATE_POOL_SIZE", "30"))
+        default_factory=lambda: int(os.getenv("CV_CANDIDATE_POOL_SIZE", "25"))
     )
     cv_fit_shrinkage_prior: int = Field(
         default_factory=lambda: int(os.getenv("CV_FIT_SHRINKAGE_PRIOR", "2"))
