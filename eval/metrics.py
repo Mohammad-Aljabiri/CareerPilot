@@ -1,9 +1,9 @@
 """Unified retrieval evaluation metrics and statistical testing module.
 
 Applies a single canonical zero-strict query exclusion rule everywhere:
-queries without any score == 2 ground-truth target are excluded from all
-strict metrics (Strict P@5, Strict MRR, Strict Recall@20) and their
-corresponding confidence intervals and paired bootstrap tests.
+queries without any score == 2 ground-truth target (4 queries: N = 86 / 57 / 29)
+are excluded from all strict metrics (Strict P@5, Strict MRR, Strict Recall@20)
+and their corresponding confidence intervals and paired bootstrap tests.
 """
 
 from __future__ import annotations
@@ -60,9 +60,9 @@ def load_labels(
             chunk_labels.setdefault(qid, {})[cid] = score
 
             jid = str(row.get("job_id") or (cid.rsplit("_", 1)[0] if "_" in cid else cid))
-            cur = job_labels.setdefault(qid, {}).get(jid, 0)
-            if score > cur:
-                job_labels[qid][jid] = score
+            q_jobs = job_labels.setdefault(qid, {})
+            if jid not in q_jobs or score > q_jobs[jid]:
+                q_jobs[jid] = score
 
     stats = {
         "total_ratings": total_ratings,

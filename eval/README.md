@@ -6,10 +6,10 @@ Reproducible benchmark suite evaluating dense, sparse, hybrid RRF, and cross-enc
 
 - `eval/data/` — Read-only benchmark inputs:
   - `queries.jsonl` (60 easy queries) & `queries_hard.jsonl` (30 hard queries)
-  - `labels_extended.jsonl` (7,449 LLM-judged labels from `gemini-3.1-flash-lite`; not human-validated)
+  - `labels_extended.jsonl` (9,050 LLM-judged labels from `gemini-3.1-flash-lite`; not human-validated)
   - `pooled_candidates.json` (historical pooled candidates)
   - `judge_agreement_300.json` (300-pair inter-judge consistency audit)
-- `eval/metrics.py` — Single canonical metrics module applying the zero-strict query exclusion rule (`N = 85 / 57 / 28`) across all strict metrics, CIs, and paired bootstrap tests.
+- `eval/metrics.py` — Single canonical metrics module applying the zero-strict query exclusion rule (`N = 86 / 57 / 29`) across all strict metrics, CIs, and paired bootstrap tests.
 - `eval/pipeline.py` — Staged pipeline (`collect`, `latency`, `metrics`) writing `eval/cache/candidates.json`, `eval/cache/latencies.json`, and `eval/results.json`.
 - `eval/report.py` — Renders `eval/results.md` exclusively from `eval/results.json` with zero hardcoded numbers.
 - `eval/run.py` — Single CLI entrypoint.

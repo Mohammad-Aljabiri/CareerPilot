@@ -120,13 +120,15 @@ def test_rank_candidates_and_job_dedup(tmp_path) -> None:
     lbl_file = tmp_path / "labels.jsonl"
     lbl_file.write_text(
         json.dumps({"query_id": "q1", "chunk_id": "j1_0", "score": 2}) + "\n"
-        + json.dumps({"query_id": "q1", "chunk_id": "j1_1", "score": 1}) + "\n",
+        + json.dumps({"query_id": "q1", "chunk_id": "j1_1", "score": 1}) + "\n"
+        + json.dumps({"query_id": "q1", "chunk_id": "j2_0", "score": 0}) + "\n",
         encoding="utf-8",
     )
     chunk_lbl, job_lbl, stats = load_labels(lbl_file)
     assert chunk_lbl["q1"]["j1_0"] == 2
     assert job_lbl["q1"]["j1"] == 2
-    assert stats["total_ratings"] == 2
+    assert job_lbl["q1"]["j2"] == 0
+    assert stats["total_ratings"] == 3
 
 
 def test_bootstrap_determinism() -> None:
