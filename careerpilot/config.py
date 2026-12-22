@@ -2,30 +2,18 @@ import logging
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 _logger = logging.getLogger(__name__)
 
-# Load .env file from project root if present
+# Load .env file from project root if present; fall back to existing env vars / defaults
 try:
-    from dotenv import load_dotenv
     load_dotenv(ROOT_DIR / ".env")
-except ImportError:
-    # Built-in lightweight fallback parser for .env without external dependencies
-    env_file = ROOT_DIR / ".env"
-    if env_file.exists():
-        try:
-            with env_file.open("r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line or line.startswith("#") or "=" not in line:
-                        continue
-                    k, v = line.split("=", 1)
-                    k = k.strip()
-                    v = v.strip().strip("'\"")
-                    if k and k not in os.environ:
-                        os.environ[k] = v
-        except OSError as exc:
-            _logger.debug("Could not parse .env file %s: %s", env_file, exc)
+except OSError as exc:
+    _logger.warning(
+        "Could not load .env file (%s); using existing environment variables.", exc
+    )
 
 def _models_are_cached() -> bool:
     """Return True when both required Hugging Face model snapshots exist locally."""
@@ -78,9 +66,6 @@ class Settings(BaseModel):
 
     project_name: str = "CareerPilot"
     version: str = "0.1.0"
-    environment: str = Field(default_factory=lambda: os.getenv("ENVIRONMENT", "development"))
-    host: str = Field(default_factory=lambda: os.getenv("HOST", "0.0.0.0"))
-    port: int = Field(default_factory=lambda: int(os.getenv("PORT", "8000")))
     cors_origins: list[str] = Field(
         default_factory=lambda: [
             origin.strip()
