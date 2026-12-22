@@ -125,3 +125,26 @@ def test_chunk_job_skills_desc_fallback():
     req_chunks = [c for c in chunks if c["section_type"] == "requirements"]
     assert len(req_chunks) >= 1
     assert "TypeScript" in req_chunks[0]["content"]
+
+
+def test_split_long_text_overlap_does_not_exceed_max_chars():
+    unit1 = "A" * 1400
+    unit2 = "B" * 150
+    unit3 = "C" * 1500
+    text = f"{unit1}\n{unit2}\n{unit3}"
+    max_chars = 1600
+    chunks = split_long_text(text, max_chars=max_chars, overlap=150)
+    assert len(chunks) == 2
+    for c in chunks:
+        assert len(c) <= max_chars
+
+
+def test_split_long_text_preserves_order_before_oversized_sentence():
+    short_intro = "FIRST_SENTENCE."
+    long_sentence = ("word " * 400).strip() + "."
+    short_outro = "LAST_SENTENCE."
+    text = f"{short_intro} {long_sentence} {short_outro}"
+    chunks = split_long_text(text, max_chars=500, overlap=0)
+    joined = " ".join(chunks)
+    assert joined.index("FIRST_SENTENCE.") < joined.index("word")
+    assert joined.index("word") < joined.index("LAST_SENTENCE.")

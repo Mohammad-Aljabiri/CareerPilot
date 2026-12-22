@@ -164,6 +164,9 @@ def split_long_text(text: str, max_chars: int = 1600, overlap: int = 150) -> lis
         curr_len = 0
         for s in sentences:
             if len(s) > max_chars:
+                if curr:
+                    result.append(" ".join(curr))
+                    curr, curr_len = [], 0
                 # Fallback: split long run-on sentences by words
                 words = s.split()
                 w_curr = []
@@ -209,7 +212,11 @@ def split_long_text(text: str, max_chars: int = 1600, overlap: int = 150) -> lis
         else:
             chunks.append("\n".join(current_chunk))
             # Start next chunk with overlap if feasible
-            if overlap > 0 and len(current_chunk[-1]) <= overlap:
+            if (
+                overlap > 0
+                and len(current_chunk[-1]) <= overlap
+                and len(current_chunk[-1]) + len(u) + 1 <= max_chars
+            ):
                 current_chunk = [current_chunk[-1], u]
                 current_len = len(current_chunk[0]) + len(u) + 1
             else:
