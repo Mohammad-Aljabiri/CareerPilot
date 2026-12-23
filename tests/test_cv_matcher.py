@@ -311,10 +311,53 @@ def test_full_length_resume_preserves_end_skills_and_uses_cv_embed_max_length():
         assert expected_skill in rerank_query
 
 
+def _online_synth(
+    *,
+    technical_skills: list[str],
+    tools_and_frameworks: list[str] | None = None,
+    years_of_experience: float | None = None,
+    experience_level: str = "Mid-Senior level",
+    education: list[str] | None = None,
+    target_roles: list[str] | None = None,
+    candidate_name: str | None = None,
+) -> MagicMock:
+    import json
+
+    mock = MagicMock()
+    mock.is_configured = True
+    mock.generate_json.return_value = json.dumps(
+        {
+            "candidate_name": candidate_name,
+            "summary": "Synthetic test candidate.",
+            "technical_skills": technical_skills,
+            "tools_and_frameworks": tools_and_frameworks or [],
+            "years_of_experience": years_of_experience,
+            "experience_level": experience_level,
+            "education": education or [],
+            "target_roles": target_roles or [],
+        }
+    )
+    return mock
+
+
 @pytest.mark.slow
 def test_cv_matcher_profile_extraction(embedder: BGEM3Embedder, test_vector_store: CareerPilotVectorStore):
     """Verify build_candidate_profile correctly populates CandidateProfile."""
-    matcher = CVMatcher(vector_store=test_vector_store, embedder=embedder)
+    synth = _online_synth(
+        candidate_name="Alex Rivera",
+        technical_skills=["Python", "PyTorch", "FastAPI"],
+        tools_and_frameworks=["Docker", "Git", "Linux"],
+        years_of_experience=4.0,
+        experience_level="Associate",
+        education=["B.S. in Computer Science."],
+        target_roles=["Machine Learning Engineer"],
+    )
+    matcher = CVMatcher(
+        vector_store=test_vector_store,
+        embedder=embedder,
+        synthesizer=synth,
+        offline=False,
+    )
 
     cv_text = (
         "Alex Rivera - Machine Learning Engineer\n"
@@ -335,7 +378,19 @@ def test_cv_matcher_profile_extraction(embedder: BGEM3Embedder, test_vector_stor
 @pytest.mark.slow
 def test_cv_matcher_gap_analysis(embedder: BGEM3Embedder, test_vector_store: CareerPilotVectorStore):
     """Verify end-to-end CV matching, matched vs missing skills, and fit percentage."""
-    matcher = CVMatcher(vector_store=test_vector_store, embedder=embedder)
+    synth = _online_synth(
+        technical_skills=["Python", "PyTorch"],
+        tools_and_frameworks=["Docker"],
+        years_of_experience=5.0,
+        experience_level="Mid-Senior level",
+        target_roles=["Machine Learning Engineer"],
+    )
+    matcher = CVMatcher(
+        vector_store=test_vector_store,
+        embedder=embedder,
+        synthesizer=synth,
+        offline=False,
+    )
 
     # Candidate has Python, PyTorch, Docker, but lacks Kubernetes and AWS
     candidate_cv = (
@@ -404,7 +459,14 @@ def test_zero_skill_job_not_100_fit_and_cannot_outrank_matched_job(embedder: BGE
     dense_vecs, sparse_list = embedder.embed_texts([c["text"] for c in chunks])
     store.upsert_chunks(chunks, dense_vecs, sparse_list)
 
-    matcher = CVMatcher(vector_store=store, embedder=embedder)
+    synth = _online_synth(
+        technical_skills=["Python", "FastAPI"],
+        tools_and_frameworks=["Docker"],
+        years_of_experience=3.0,
+        experience_level="Associate",
+        target_roles=["Backend Engineer"],
+    )
+    matcher = CVMatcher(vector_store=store, embedder=embedder, synthesizer=synth, offline=False)
     cv_text = (
         "Candidate Profile\n"
         "Skills: Python, FastAPI, Docker.\n"
@@ -498,7 +560,13 @@ def test_jobs_without_requirements_header_match_and_aggregate_skills(embedder: B
     dense_vecs, sparse_list = embedder.embed_texts([c["text"] for c in chunks])
     store.upsert_chunks(chunks, dense_vecs, sparse_list)
 
-    matcher = CVMatcher(vector_store=store, embedder=embedder)
+    synth = _online_synth(
+        technical_skills=["Python", "FastAPI"],
+        tools_and_frameworks=["Docker"],
+        experience_level="Mid-Senior level",
+        target_roles=["Backend Engineer"],
+    )
+    matcher = CVMatcher(vector_store=store, embedder=embedder, synthesizer=synth, offline=False)
     cv_text = "Backend Engineer with Python, FastAPI, and Docker."
     report = matcher.match_cv(cv_text, top_k=5)
 
@@ -631,7 +699,19 @@ def test_reranker_blend_scale_alignment(embedder: BGEM3Embedder):
         return out[:top_k]
 
     mock_reranker.rerank.side_effect = score_rerank
-    matcher = CVMatcher(vector_store=store, embedder=embedder, reranker=mock_reranker)
+    synth = _online_synth(
+        technical_skills=["Python"],
+        tools_and_frameworks=["Docker"],
+        experience_level="Mid-Senior level",
+        target_roles=["Software Engineer"],
+    )
+    matcher = CVMatcher(
+        vector_store=store,
+        embedder=embedder,
+        reranker=mock_reranker,
+        synthesizer=synth,
+        offline=False,
+    )
 
     report = matcher.match_cv("Software Engineer skilled in Python and Docker.", top_k=5)
     assert [m.job_id for m in report.top_matches] == ["job_low_fit", "job_high_fit"]

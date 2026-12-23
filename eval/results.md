@@ -132,22 +132,22 @@ Measured on `cuda` (`torch.float32`, `max_length=192`, 3 warmup queries, 90 time
 | Metric                        | Value     | Details                                       |
 | :---------------------------- | --------: | --------------------------------------------: |
 | Role Hit@5                    |    100.0% |                                        25 CVs |
-| Skill Extraction (P / R / F1) |    100.0% |                            P=100.0%, R=100.0% |
+| Skill Extraction (P / R / F1) |     95.0% |                              P=95.4%, R=94.6% |
 | Zero-Skill Leak Rate          |      0.0% |         0/1 zero-skill top-5 matches > 0% fit |
 | Forbidden Role Bias Rate      |      0.0% |                0/18 non-AI CVs triggered bias |
 | Seniority Mismatch@5          |      0.0% | 0/25 senior top-5 roles for 5 entry-level CVs |
-| Mean Match Latency            | 1840.5 ms |                  p50=1846.1 ms, p95=1921.2 ms |
+| Mean Match Latency            | 4571.6 ms |                 p50=3385.4 ms, p95=12862.4 ms |
 
 ### 5.1 CV Benchmark by Candidate Track
 
 | Track            | CVs | Role Hit@5 | Mean Skill F1 | Forbidden Bias Rate |
 | :--------------- | --: | ---------: | ------------: | ------------------: |
-| AI/ML Engineer   |   4 |     100.0% |        100.0% |                0.0% |
+| AI/ML Engineer   |   4 |     100.0% |         97.4% |                0.0% |
 | Data Scientist   |   3 |     100.0% |        100.0% |                0.0% |
 | Backend Python   |   4 |     100.0% |        100.0% |                0.0% |
-| Frontend React   |   3 |     100.0% |        100.0% |                0.0% |
+| Frontend React   |   3 |     100.0% |         95.2% |                0.0% |
 | DevOps/Cloud     |   2 |     100.0% |        100.0% |                0.0% |
 | Data Engineer    |   3 |     100.0% |        100.0% |                0.0% |
 | QA               |   2 |     100.0% |        100.0% |                0.0% |
 | Security         |   2 |     100.0% |        100.0% |                0.0% |
-| Product/Non-tech |   2 |     100.0% |        100.0% |                0.0% |
+| Product/Non-tech |   2 |     100.0% |         50.0% |                0.0% |
