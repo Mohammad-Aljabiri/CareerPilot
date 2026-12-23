@@ -11,6 +11,7 @@ from typing import Any
 
 import pandas as pd
 
+from careerpilot.retriever import normalize_locations
 from careerpilot.router import (
     ANALYTICS_TOOL_NAMES,
     QueryPlan,
@@ -213,9 +214,16 @@ class PandasAnalyticsEngine:
             sub = sub[role_mask]
             active_filters["roles"] = list(plan.roles)
 
-        if include_location and plan.location and "location" in sub.columns:
-            sub = sub[sub["location"].str.contains(plan.location, case=False, na=False, regex=False)]
-            active_filters["location"] = plan.location
+        plan_locs = normalize_locations(plan.location, plan.locations)
+        if include_location and plan_locs and "location" in sub.columns:
+            loc_mask = pd.Series(False, index=sub.index, dtype=bool)
+            for loc in plan_locs:
+                loc_mask = loc_mask | sub["location"].str.contains(loc, case=False, na=False, regex=False)
+            sub = sub[loc_mask]
+            if len(plan_locs) == 1:
+                active_filters["location"] = plan_locs[0]
+            else:
+                active_filters["locations"] = plan_locs
 
         effective_remote = (
             True
@@ -254,7 +262,9 @@ class PandasAnalyticsEngine:
             parts.append(f"roles={', '.join(active_filters['roles'])}")
         if active_filters.get("skills"):
             parts.append(f"skills={', '.join(active_filters['skills'])}")
-        if active_filters.get("location"):
+        if active_filters.get("locations"):
+            parts.append(f"locations={' | '.join(active_filters['locations'])}")
+        elif active_filters.get("location"):
             parts.append(f"location={active_filters['location']}")
         if active_filters.get("remote_allowed") is not None:
             parts.append(f"remote_allowed={active_filters['remote_allowed']}")
@@ -518,7 +528,9 @@ class PandasAnalyticsEngine:
         role_label = ", ".join(plan.roles) if plan.roles else (
             ", ".join(plan.skills) if plan.skills else "all roles"
         )
-        loc_label = f" in {plan.location}" if plan.location else ""
+        plan_locs = normalize_locations(plan.location, plan.locations)
+        loc_display = " or ".join(plan_locs) if plan_locs else None
+        loc_label = f" in {loc_display}" if loc_display else ""
         filters_text = self._format_filters_echo(active_filters)
         filter_suffix = f" [Active filters: {filters_text}]" if filters_text else ""
 
@@ -550,7 +562,7 @@ class PandasAnalyticsEngine:
         return {
             "type": "salary_stats",
             "role_queried": ", ".join(plan.roles) if plan.roles else None,
-            "location_queried": plan.location,
+            "location_queried": loc_display,
             "filters": active_filters,
             "stats": stats,
             "summary": summary,

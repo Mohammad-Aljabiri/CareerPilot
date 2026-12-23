@@ -71,10 +71,13 @@ def test_router_online_tool_calling_routes():
     assert dec_sal.intent == QueryIntent.COUNTING_ANALYTICS
     assert dec_sal.plan is not None and dec_sal.plan.analytics_op == "salary_stats"
 
-    r_cv = _make_router_returning([{"name": "match_cv", "args": {"remote_allowed": True}}])
+    r_cv = _make_router_returning(
+        [{"name": "match_cv", "args": {"remote_allowed": True, "has_resume_text": False}}]
+    )
     dec_cv = r_cv.route("Match my skills against remote AI roles")
     assert dec_cv.intent == QueryIntent.CV_MATCHING
     assert dec_cv.target_engine == "CVMatcher"
+    assert dec_cv.tool_calls[0].args["has_resume_text"] is False
     assert dec_cv.plan is not None and dec_cv.plan.remote_allowed is True
 
     r_sem = _make_router_returning(
@@ -237,6 +240,26 @@ def test_pandas_compound_analytics_filtering():
     assert res["filters"]["skills"] == ["Python"]
     assert res["filters"]["remote_allowed"] is True
     assert res["filters"]["location"] == "Austin"
+
+
+def test_pandas_multiple_locations_match_any():
+    """Multiple locations in PandasAnalyticsEngine must match ANY listed location (OR)."""
+    engine = PandasAnalyticsEngine()
+    c_austin = engine.run_tool("count_jobs", {"locations": ["Austin"]})["count"]
+    c_ny = engine.run_tool("count_jobs", {"locations": ["New York"]})["count"]
+    res_both = engine.run_tool("count_jobs", {"locations": ["Austin", "New York"]})
+
+    assert res_both["filters"]["locations"] == ["Austin", "New York"]
+    assert res_both["count"] >= max(c_austin, c_ny)
+    assert res_both["count"] <= c_austin + c_ny
+    assert "Austin | New York" in res_both["summary"]
+
+    df = engine.df
+    expected = df[
+        df["location"].str.contains("Austin", case=False, na=False, regex=False)
+        | df["location"].str.contains("New York", case=False, na=False, regex=False)
+    ]
+    assert res_both["count"] == len(expected)
 
 
 def test_compare_skills_with_remote_filter_does_not_intersect_skills():

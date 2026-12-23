@@ -7,18 +7,21 @@ import math
 import re
 from collections import Counter
 from pathlib import Path
-from typing import Any, BinaryIO, ClassVar, Literal
+from typing import TYPE_CHECKING, Any, BinaryIO, ClassVar, Literal
 
 import httpx
 from pydantic import BaseModel, Field
 from qdrant_client.http.exceptions import ApiException, ResponseHandlingException
 
-from careerpilot.config import Settings, get_settings
-from careerpilot.cv_parser import CandidateProfile, CVParser
+from careerpilot.config import Settings, get_settings, resolve_runtime_mode
+from careerpilot.cv_parser import CandidateProfile, CVParser, strip_page_markers
 from careerpilot.embeddings import BGEM3Embedder
 from careerpilot.reranker import BGEReranker
-from careerpilot.retriever import RetrievalFilter, build_qdrant_filter
+from careerpilot.retriever import RetrievalFilter, build_qdrant_filter, normalize_locations
 from careerpilot.vector_store import CareerPilotVectorStore
+
+if TYPE_CHECKING:
+    from careerpilot.gemini_synthesizer import GeminiSynthesizer
 
 logger = logging.getLogger(__name__)
 
@@ -115,6 +118,24 @@ def extract_skills(text: str) -> list[str]:
                 found_skills.add(skill)
                 break
     return sorted(found_skills)
+
+
+def normalize_candidate_skills(skills: list[str]) -> list[str]:
+    """Normalize extracted skill strings to canonical taxonomy names, keeping unmatched originals."""
+    normalized: list[str] = []
+    seen_lower: set[str] = set()
+    for raw in skills:
+        cleaned = str(raw).strip()
+        if not cleaned:
+            continue
+        canonical_hits = extract_skills(cleaned)
+        targets = canonical_hits if canonical_hits else [cleaned]
+        for item in targets:
+            key = item.lower()
+            if key not in seen_lower:
+                seen_lower.add(key)
+                normalized.append(item)
+    return sorted(normalized)
 
 
 SENIORITY_LEVEL_ORDER: dict[str, int] = {
@@ -265,6 +286,10 @@ class CVMatchReport(BaseModel):
         default_factory=list,
         description="Most frequent skills missing across top matches (skill, count)",
     )
+    mode: Literal["online", "offline"] = "online"
+    offline_reason: str | None = None
+    filters_applied: bool = False
+    skills_evaluated: bool = True
 
 
 class CVMatcher:
@@ -284,114 +309,76 @@ class CVMatcher:
         embedder: BGEM3Embedder,
         reranker: BGEReranker | None = None,
         settings: Settings | None = None,
+        synthesizer: GeminiSynthesizer | None = None,
+        offline: bool | None = None,
     ) -> None:
         self.vector_store = vector_store
         self.embedder = embedder
         self.reranker = reranker
         self.settings = settings or get_settings()
+        self._synthesizer = synthesizer
+        self._offline = offline
+
+    def _get_synthesizer(
+        self,
+        synthesizer: GeminiSynthesizer | None = None,
+    ) -> GeminiSynthesizer:
+        if synthesizer is not None:
+            return synthesizer
+        if self._synthesizer is not None:
+            return self._synthesizer
+        from careerpilot.gemini_synthesizer import GeminiSynthesizer
+
+        return GeminiSynthesizer()
+
+    @staticmethod
+    def _fallback_name_from_filename(filename: str | None) -> str | None:
+        if not filename:
+            return None
+        stem = Path(filename).stem.replace("_", " ").replace("-", " ")
+        parts = [p for p in stem.split() if p.lower() not in {"resume", "cv"}]
+        return " ".join(parts).title() if parts else None
 
     def build_candidate_profile(
         self,
         cv_source: str | Path | bytes | BinaryIO,
         filename: str | None = None,
+        synthesizer: GeminiSynthesizer | None = None,
     ) -> CandidateProfile:
-        """Parse CV document and extract candidate skills and baseline profile."""
+        """Parse CV document via LLM structured extraction when online, or return raw text profile offline."""
         text = CVParser.extract_text_from_file(cv_source, filename=filename)
-        skills = extract_skills(text)
+        synth = self._get_synthesizer(synthesizer)
+        runtime_mode, _ = resolve_runtime_mode(
+            offline_override=self._offline,
+            llm_configured=synth.is_configured,
+        )
 
-        # Distinguish languages/ML vs tools/cloud
-        languages_and_ml: list[str] = []
-        tools_and_cloud: list[str] = []
-        infra_categories = {
-            "Docker", "Kubernetes", "AWS", "GCP", "Azure", "Terraform",
-            "CI/CD", "Git", "Linux", "PostgreSQL", "MySQL", "MongoDB",
-            "Redis", "Elasticsearch", "Qdrant", "Pinecone", "Kafka", "Snowflake"
-        }
+        if runtime_mode == "online":
+            llm_profile = CVParser.extract_profile_with_llm(
+                text,
+                synthesizer=synth,
+                filename=filename,
+            )
+            if llm_profile is not None:
+                return llm_profile
 
-        for skill in skills:
-            if skill in infra_categories:
-                tools_and_cloud.append(skill)
-            else:
-                languages_and_ml.append(skill)
-
-        # Heuristic years of experience detection
-        exp_match = re.search(r"(\d+)\+?\s+years?(?:\s+of)?\s+experience", text, re.IGNORECASE)
-        years = float(exp_match.group(1)) if exp_match else None
-
-        # Infer seniority level
-        if years:
-            if years >= 5:
-                level = "Mid-Senior level"
-            elif years >= 2:
-                level = "Associate"
-            else:
-                level = "Entry level"
-        else:
-            if re.search(r"\bsenior\b|\blead\b|\bprincipal\b", text, re.IGNORECASE):
-                level = "Mid-Senior level"
-            else:
-                level = "Entry level"
-
-        # Extract target roles with acronym-preserving canonical labels
-        target_roles = []
-        role_patterns: list[tuple[str, str]] = [
-            (r"\bmachine\s+learning\s+engineer\b", "Machine Learning Engineer"),
-            (r"\bai\s+engineer\b", "AI Engineer"),
-            (r"\bml\s+engineer\b", "ML Engineer"),
-            (r"\bnlp\s+engineer\b", "NLP Engineer"),
-            (r"\bdata\s+scientist\b", "Data Scientist"),
-            (r"\bsoftware\s+engineer\b", "Software Engineer"),
-            (r"\bbackend\s+engineer\b", "Backend Engineer"),
-            (r"\bfull[- ]stack\s+engineer\b", "Full-Stack Engineer"),
-            (r"\bdevops\s+engineer\b", "DevOps Engineer"),
-            (r"\bsite\s+reliability\s+engineer\b", "Site Reliability Engineer"),
-            (r"\bsre\b", "SRE"),
-            (r"\bqa\s+engineer\b", "QA Engineer"),
-            (r"\bui/ux\s+engineer\b", "UI/UX Engineer"),
-            (r"\bui/ux\s+designer\b", "UI/UX Designer"),
-        ]
-        for rp, label in role_patterns:
-            if re.search(rp, text, re.IGNORECASE):
-                target_roles.append(label)
-
-        summary = text[:300].strip().replace("\n", " ") + "..."
-
-        # Heuristic candidate name detection: first non-header, non-contact line
-        candidate_name = None
-        for line in text.splitlines():
-            line_clean = line.strip()
-            if not line_clean or line_clean.startswith("---") or line_clean.lower().startswith("page"):
-                continue
-            if len(line_clean) < 50 and not any(
-                kw in line_clean.lower()
-                for kw in ["summary", "curriculum", "resume", "@", "http", "phone", "(+", "github", "linkedin", "education"]
-            ):
-                candidate_name = line_clean
-                break
-
-        if not candidate_name and filename:
-            stem = Path(filename).stem.replace("_", " ").replace("-", " ")
-            stem_clean = re.sub(r"(?i)\b(resume|cv)\b", "", stem).strip().title()
-            if stem_clean:
-                candidate_name = stem_clean
-
-        education = CVParser.extract_education(text)
-
+        cleaned = " ".join(strip_page_markers(text).split())
+        summary = (cleaned[:300].strip() + "...") if len(cleaned) > 300 else cleaned
         return CandidateProfile(
-            candidate_name=candidate_name,
+            candidate_name=self._fallback_name_from_filename(filename),
             summary=summary,
-            technical_skills=languages_and_ml,
-            tools_and_frameworks=tools_and_cloud,
-            years_of_experience=years,
-            experience_level=level,
-            education=education,
-            target_roles=target_roles,
+            technical_skills=[],
+            tools_and_frameworks=[],
+            years_of_experience=None,
+            experience_level="",
+            education=[],
+            target_roles=[],
             raw_text=text,
         )
 
     @staticmethod
     def build_match_query(profile: CandidateProfile) -> str:
-        """Build an unbiased semantic query from detected roles, skills, and resume excerpt."""
+        """Build a full-length semantic match query with no character truncation."""
         parts: list[str] = []
         if profile.target_roles:
             parts.append(f"Role: {', '.join(profile.target_roles)}")
@@ -403,11 +390,9 @@ class CVMatcher:
         if profile.experience_level:
             parts.append(f"Experience: {profile.experience_level}")
 
-        cleaned_raw = re.sub(r"---\s*Page\s+\d+\s*---", " ", profile.raw_text or "")
-        cleaned_raw = re.sub(r"\s+", " ", cleaned_raw).strip()
+        cleaned_raw = " ".join(strip_page_markers(profile.raw_text or "").split()).strip()
         if cleaned_raw:
-            excerpt = cleaned_raw[:600].strip()
-            parts.append(f"Resume Excerpt: {excerpt}")
+            parts.append(f"Resume: {cleaned_raw}" if parts else cleaned_raw)
 
         return "\n".join(parts) if parts else profile.summary
 
@@ -464,20 +449,73 @@ class CVMatcher:
         remote_only: bool = False,
         section_filter: str | None = None,
         location: str | None = None,
+        locations: list[str] | None = None,
         remote_allowed: bool | None = None,
         experience_level: str | None = None,
+        synthesizer: GeminiSynthesizer | None = None,
     ) -> CVMatchReport:
-        """Run end-to-end CV matching and gap analysis against Qdrant collection."""
-        profile = self.build_candidate_profile(cv_source, filename=filename)
-        all_candidate_skills = set(profile.technical_skills + profile.tools_and_frameworks)
+        """Run end-to-end CV matching and gap analysis (or unfiltered-profile offline search)."""
+        text = CVParser.extract_text_from_file(cv_source, filename=filename)
+        synth = self._get_synthesizer(synthesizer)
+        runtime_mode, offline_reason = resolve_runtime_mode(
+            offline_override=self._offline,
+            llm_configured=synth.is_configured,
+        )
+
+        profile: CandidateProfile | None = None
+        if runtime_mode == "online":
+            profile = CVParser.extract_profile_with_llm(
+                text,
+                synthesizer=synth,
+                filename=filename,
+            )
+            if profile is None:
+                runtime_mode = "offline"
+                offline_reason = "llm_unavailable"
+
+        skills_evaluated = runtime_mode == "online" and profile is not None
+        if profile is None:
+            cleaned = " ".join(strip_page_markers(text).split())
+            summary = (cleaned[:300].strip() + "...") if len(cleaned) > 300 else cleaned
+            profile = CandidateProfile(
+                candidate_name=self._fallback_name_from_filename(filename),
+                summary=summary,
+                technical_skills=[],
+                tools_and_frameworks=[],
+                years_of_experience=None,
+                experience_level="",
+                education=[],
+                target_roles=[],
+                raw_text=text,
+            )
+
+        all_candidate_skills_lower = {
+            s.lower()
+            for s in normalize_candidate_skills(
+                profile.technical_skills + profile.tools_and_frameworks
+            )
+        }
 
         query_text = self.build_match_query(profile)
-        q_dense, q_sparse = self.embedder.embed_query(query_text)
+        q_dense, q_sparse = self.embedder.embed_query(
+            query_text,
+            max_length=self.settings.cv_embed_max_length,
+        )
 
         effective_remote = True if remote_only else remote_allowed
+        loc_list = normalize_locations(location=location, locations=locations)
+        filters_applied = any(
+            [
+                bool(loc_list),
+                effective_remote is not None,
+                bool(experience_level),
+                bool(section_filter),
+            ]
+        )
         filter_conditions = build_qdrant_filter(
             RetrievalFilter(
-                location=location,
+                location=loc_list[0] if len(loc_list) == 1 else None,
+                locations=loc_list if len(loc_list) > 1 else None,
                 remote_allowed=effective_remote,
                 experience_level=experience_level,
                 section_type=section_filter,
@@ -528,6 +566,10 @@ class CVMatcher:
                 total_jobs_evaluated=0,
                 top_matches=[],
                 common_missing_skills=[],
+                mode=runtime_mode,  # type: ignore[arg-type]
+                offline_reason=offline_reason,
+                filters_applied=filters_applied,
+                skills_evaluated=skills_evaluated,
             )
 
         # Aggregate all chunks per matched job_id from Qdrant payloads
@@ -566,6 +608,12 @@ class CVMatcher:
         # Optional Stage-2 reranking against the candidate profile query
         rerank_scores: dict[str, float] = {}
         if self.reranker is not None:
+            rerank_query = query_text
+            if not skills_evaluated:
+                offline_skills = extract_skills(profile.raw_text or "")
+                if offline_skills:
+                    rerank_query = f"Skills: {', '.join(offline_skills)}"
+
             rerank_inputs: list[dict[str, Any]] = []
             for jid_str, entry in job_entries.items():
                 rep = dict(entry["rep_payload"])
@@ -579,7 +627,7 @@ class CVMatcher:
                 rerank_inputs.append(rep)
 
             reranked = self.reranker.rerank(
-                query=query_text,
+                query=rerank_query,
                 candidate_chunks=rerank_inputs,
                 top_k=len(rerank_inputs),
                 max_chunks_per_job=1,
@@ -595,54 +643,68 @@ class CVMatcher:
         for jid_str, entry in job_entries.items():
             p = entry["rep_payload"]
             title = str(p.get("title", "") or "")
-            full_job_text = f"{title} {entry['aggregated_content']}".strip()
-            job_skills = set(extract_skills(full_job_text))
-
-            matched = sorted(all_candidate_skills.intersection(job_skills))
-            missing = sorted(job_skills.difference(all_candidate_skills))
-            required_skills = sorted(job_skills)
-            required_count = len(required_skills)
-
-            # Shrinkage-calibrated fit score prevents small skill lists from inflating ranking,
-            # while fit_display_pct exposes plain matched/required % for UI display.
-            fit_pct = compute_calibrated_fit(
-                matched_count=len(matched),
-                required_count=required_count,
-                shrinkage_prior=self.settings.cv_fit_shrinkage_prior,
-            )
-            fit_display_pct = (len(matched) / required_count * 100.0) if required_count > 0 else 0.0
-
             job_experience_level = p.get("experience_level")
-            seniority_factor, seniority_match = compute_seniority_factor(
-                candidate_level=profile.experience_level,
-                job_experience_level=job_experience_level,
-                job_title=title,
-                settings=self.settings,
-            )
-
-            # Generate actionable recommendations
-            recs = []
-            if missing:
-                high_priority_missing = missing[:3]
-                recs.append(
-                    f"Bridge the technical gap by acquiring experience in: {', '.join(high_priority_missing)}."
-                )
-            if seniority_match == "stretch":
-                recs.append(
-                    "Stretch role for your current experience level; highlight high-impact projects or leadership to bridge the seniority gap."
-                )
-            if not recs:
-                if job_skills:
-                    recs.append(
-                        "Strong technical alignment. Tailor your resume to highlight matching deliverables."
-                    )
-                else:
-                    recs.append(
-                        "No canonical technical skills detected in posting; review full description for domain qualifications."
-                    )
-
             rerank_score = rerank_scores.get(jid_str)
             snippet_source = entry["rerank_content"] or p.get("content") or ""
+
+            if skills_evaluated:
+                full_job_text = f"{title} {entry['aggregated_content']}".strip()
+                job_skills = set(extract_skills(full_job_text))
+
+                matched = sorted(s for s in job_skills if s.lower() in all_candidate_skills_lower)
+                missing = sorted(s for s in job_skills if s.lower() not in all_candidate_skills_lower)
+                required_skills = sorted(job_skills)
+                required_count = len(required_skills)
+
+                # Shrinkage-calibrated fit score prevents small skill lists from inflating ranking,
+                # while fit_display_pct exposes plain matched/required % for UI display.
+                fit_pct = compute_calibrated_fit(
+                    matched_count=len(matched),
+                    required_count=required_count,
+                    shrinkage_prior=self.settings.cv_fit_shrinkage_prior,
+                )
+                fit_display_pct = (len(matched) / required_count * 100.0) if required_count > 0 else 0.0
+
+                seniority_factor, seniority_match = compute_seniority_factor(
+                    candidate_level=profile.experience_level,
+                    job_experience_level=job_experience_level,
+                    job_title=title,
+                    settings=self.settings,
+                )
+
+                # Generate actionable recommendations
+                recs: list[str] = []
+                if missing:
+                    high_priority_missing = missing[:3]
+                    recs.append(
+                        f"Bridge the technical gap by acquiring experience in: {', '.join(high_priority_missing)}."
+                    )
+                if seniority_match == "stretch":
+                    recs.append(
+                        "Stretch role for your current experience level; highlight high-impact projects or leadership to bridge the seniority gap."
+                    )
+                if not recs:
+                    if job_skills:
+                        recs.append(
+                            "Strong technical alignment. Tailor your resume to highlight matching deliverables."
+                        )
+                    else:
+                        recs.append(
+                            "No canonical technical skills detected in posting; review full description for domain qualifications."
+                        )
+                has_verified_match = 1 if matched else 0
+            else:
+                matched = []
+                missing = []
+                required_skills = []
+                required_count = 0
+                fit_pct = 0.0
+                fit_display_pct = 0.0
+                seniority_factor = 1.0
+                seniority_match = "match"
+                recs = []
+                has_verified_match = 0
+
             analysis = SkillGapAnalysis(
                 job_id=jid_str,
                 title=title,
@@ -665,7 +727,6 @@ class CVMatcher:
                 recommendations=recs,
             )
 
-            has_verified_match = 1 if matched else 0
             relevance = (
                 self._sigmoid_pct(rerank_score)
                 if rerank_score is not None
@@ -687,14 +748,20 @@ class CVMatcher:
         top_matches = evaluated_matches[:top_k]
 
         # Calculate common missing skills across returned top matches
-        all_missing_skills: list[str] = []
-        for m in top_matches:
-            all_missing_skills.extend(m.missing_skills)
-        missing_counts = Counter(all_missing_skills).most_common(5)
+        missing_counts: list[tuple[str, int]] = []
+        if skills_evaluated:
+            all_missing_skills: list[str] = []
+            for m in top_matches:
+                all_missing_skills.extend(m.missing_skills)
+            missing_counts = Counter(all_missing_skills).most_common(5)
 
         return CVMatchReport(
             candidate_profile=profile,
             total_jobs_evaluated=len(evaluated_matches),
             top_matches=top_matches,
             common_missing_skills=missing_counts,
+            mode=runtime_mode,  # type: ignore[arg-type]
+            offline_reason=offline_reason,
+            filters_applied=filters_applied,
+            skills_evaluated=skills_evaluated,
         )

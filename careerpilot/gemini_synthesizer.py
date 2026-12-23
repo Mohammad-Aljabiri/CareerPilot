@@ -225,6 +225,17 @@ class GeminiSynthesizer:
         )
 
     @staticmethod
+    def _extract_finish_reason(data: Any) -> str | None:
+        """Extract finishReason from the first Gemini candidate if present."""
+        if not isinstance(data, dict):
+            return None
+        candidates = data.get("candidates", [])
+        if not candidates or not isinstance(candidates[0], dict):
+            return None
+        reason = candidates[0].get("finishReason")
+        return str(reason) if reason is not None else None
+
+    @staticmethod
     def _extract_candidate_text(data: Any) -> str | None:
         """Extract text from the first candidate in a Gemini response payload."""
         if not isinstance(data, dict):
@@ -330,10 +341,23 @@ class GeminiSynthesizer:
             with self._client_context(timeout=8.0) as client:
                 status_code, data = self._execute_gemini_call(client, payload)
             if status_code == 200:
+                finish_reason = self._extract_finish_reason(data)
+                if finish_reason == "MAX_TOKENS":
+                    usage = data.get("usageMetadata", {}) if isinstance(data, dict) else {}
+                    logger.warning(
+                        "Gemini JSON output truncated (finishReason=MAX_TOKENS, max_output_tokens=%d, usage=%s).",
+                        max_output_tokens,
+                        usage,
+                    )
+                    return None
                 text = self._extract_candidate_text(data)
                 if text:
                     return self._strip_json_fences(text)
-                logger.warning("Gemini JSON call returned empty or unparseable candidates: %s", data)
+                logger.warning(
+                    "Gemini JSON call returned empty or unparseable candidates (finishReason=%s): %s",
+                    finish_reason,
+                    data,
+                )
                 return None
             logger.warning("Gemini JSON call failed (status %d)", status_code)
         except (httpx.HTTPError, ValueError, OSError, KeyError, IndexError, TypeError) as exc:

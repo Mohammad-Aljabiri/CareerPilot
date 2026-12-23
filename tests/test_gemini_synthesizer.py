@@ -196,3 +196,25 @@ def test_gemini_synthesizer_call_with_tools_returns_none_offline_or_error():
     mock_resp.text = "error"
     mock_client.post.return_value = mock_resp
     assert GeminiSynthesizer(api_key="fake-key", http_client=mock_client).call_with_tools("q", []) is None
+
+
+def test_gemini_synthesizer_generate_json_detects_max_tokens(caplog):
+    """Verify generate_json logs a warning and returns None when finishReason=MAX_TOKENS."""
+    mock_client = MagicMock()
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {
+        "candidates": [
+            {
+                "finishReason": "MAX_TOKENS",
+                "content": {"parts": [{"text": '{"candidate_name": "Cut off'}]},
+            }
+        ],
+        "usageMetadata": {"promptTokenCount": 500, "candidatesTokenCount": 1024},
+    }
+    mock_client.post.return_value = mock_resp
+
+    synth = GeminiSynthesizer(api_key="fake-key", http_client=mock_client)
+    with caplog.at_level("WARNING"):
+        assert synth.generate_json("Return profile JSON", max_output_tokens=1024) is None
+    assert "MAX_TOKENS" in caplog.text

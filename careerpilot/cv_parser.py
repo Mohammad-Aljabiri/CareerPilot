@@ -1,141 +1,31 @@
-"""CV / Resume document parser supporting PDF text extraction, plain text, and Multimodal Vision models."""
+"""CV / Resume document parser supporting PDF text extraction, plain text, and LLM structured extraction."""
 
 from __future__ import annotations
 
 import io
 import logging
-import re
 from pathlib import Path
-from typing import Any, BinaryIO
+from typing import TYPE_CHECKING, Any, BinaryIO
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+if TYPE_CHECKING:
+    from careerpilot.gemini_synthesizer import GeminiSynthesizer
 
 logger = logging.getLogger(__name__)
 
-_EDUCATION_CASE_INSENSITIVE_PATTERNS = (
-    r"\b(?:b\.s\.?c?|b\.a\.|m\.s\.?c?|m\.a\.|m\.b\.a\.|ph\.?d\.?|b\.?tech|m\.?tech|mba)(?=\W|$)",
-    r"\bbachelor(?:'?s)?\b",
-    r"\bmaster(?:'?s\b|\s+(?:of|in|degree|from)\b)",
-    r"\bdoctorate\b",
-    r"\b(?:university|college|institute\s+of\s+technology|gpa)\b",
-)
-_EDUCATION_CASE_SENSITIVE_PATTERNS = (
-    r"\b(?:BS|BSc|MS|MSc|BA|MA)\b(?=\s+(?:in|of)\b|[,\s\-–|()]|$)",
-)
-_EDUCATION_REGEX_CI = re.compile("|".join(_EDUCATION_CASE_INSENSITIVE_PATTERNS), re.IGNORECASE)
-_EDUCATION_REGEX_CS = re.compile("|".join(_EDUCATION_CASE_SENSITIVE_PATTERNS))
 
-_PAGE_MARKER_RE = re.compile(r"^---\s*Page\s+\d+\s*---$", re.IGNORECASE)
-_BULLET_PREFIX_RE = re.compile(r"^\s*(?:[-•*▪◦‣]|\d+\.)\s+")
-_EDUCATION_HEADING_RE = re.compile(
-    r"^(?:education(?:\s*(?:&|and)\s*training)?|academic\s+(?:background|history)|educational\s+background)$",
-    re.IGNORECASE,
-)
-_EDUCATION_INLINE_RE = re.compile(
-    r"^education\s*[:\-–|]\s*(.+)$",
-    re.IGNORECASE,
-)
-_OTHER_SECTION_HEADING_RE = re.compile(
-    r"^(?:"
-    r"(?:work\s+|professional\s+|relevant\s+|internship\s+|volunteer\s+)?experience|"
-    r"employment(?:\s+history)?|(?:work|career)\s+history|"
-    r"(?:key\s+|selected\s+|personal\s+|academic\s+|technical\s+|research\s+)?projects|"
-    r"(?:technical\s+)?skills|core\s+competencies|competencies|technologies|tech\s+stack|tools|"
-    r"(?:professional\s+|executive\s+)?summary|profile|about(?:\s+me)?|(?:career\s+)?objective|"
-    r"certifications?|certificates?|licenses?(?:\s*(?:&|and)\s*certifications?)?|training|"
-    r"publications?|papers?|research|patents?|"
-    r"awards?|honors?(?:\s*(?:&|and)\s*awards?)?|achievements?|accomplishments?|"
-    r"(?:extracurricular\s+)?activities|leadership|volunteering|community|"
-    r"languages?|interests?|hobbies|references|additional\s+information|other"
-    r")$",
-    re.IGNORECASE,
-)
-_OTHER_INLINE_SECTION_RE = re.compile(
-    r"^(?:(?:work\s+|professional\s+)?experience|projects|skills|technical\s+skills|"
-    r"summary|profile|objective|certifications?|publications?|awards?)\s*[:\-–|]\s*",
-    re.IGNORECASE,
-)
-
-
-def _normalize_heading_candidate(line: str) -> str:
-    """Strip markdown decoration and trailing punctuation from a potential heading line."""
-    cleaned = line.strip()
-    cleaned = re.sub(r"^[#*_=\-|\s]+", "", cleaned)
-    cleaned = re.sub(r"[#*_=\-|:\s]+$", "", cleaned)
-    return cleaned.strip()
-
-
-def _is_generic_non_edu_heading(raw_line: str, normalized: str) -> bool:
-    """Detect standalone markdown, colon-terminated, or ALL-CAPS headings outside education."""
-    if not normalized or len(normalized) > 45:
-        return False
-    if _EDUCATION_REGEX_CI.search(normalized) or _EDUCATION_REGEX_CS.search(normalized):
-        return False
-    stripped = raw_line.strip()
-    if stripped.startswith("#"):
-        return True
-    if stripped.endswith(":") and ":" not in stripped[:-1]:
-        return True
-    # Standalone ALL-CAPS heading (e.g. "WORK HISTORY", "KEY PROJECTS") without digits
-    return (
-        normalized.isupper()
-        and any(c.isalpha() for c in normalized)
-        and not any(c.isdigit() for c in normalized)
-        and len(normalized.split()) <= 5
-    )
-
-
-def extract_education(text: str) -> list[str]:
-    """Extract degree, institution, and GPA lines scoped to the Education section."""
-    if not text or not text.strip():
-        return []
-
-    results: list[str] = []
-    seen: set[str] = set()
-    current_section: str | None = None
-    saw_education_section = False
-
+def strip_page_markers(text: str) -> str:
+    """Remove '--- Page N ---' markers emitted by extract_text_from_pdf without regex."""
+    if not text:
+        return ""
+    cleaned_lines: list[str] = []
     for raw_line in text.splitlines():
         stripped = raw_line.strip()
-        if not stripped or _PAGE_MARKER_RE.match(stripped):
+        if stripped.startswith("--- Page ") and stripped.endswith("---"):
             continue
-
-        is_bullet = bool(_BULLET_PREFIX_RE.match(raw_line))
-        candidate_text = _BULLET_PREFIX_RE.sub("", raw_line).strip()
-
-        if not is_bullet:
-            inline_edu = _EDUCATION_INLINE_RE.match(stripped)
-            if inline_edu:
-                current_section = "education"
-                saw_education_section = True
-                candidate_text = inline_edu.group(1).strip()
-            else:
-                norm_heading = _normalize_heading_candidate(stripped)
-                if _EDUCATION_HEADING_RE.match(norm_heading):
-                    current_section = "education"
-                    saw_education_section = True
-                    continue
-                if _OTHER_SECTION_HEADING_RE.match(norm_heading) or _OTHER_INLINE_SECTION_RE.match(stripped):
-                    current_section = "other"
-                    continue
-                if current_section == "education" and _is_generic_non_edu_heading(raw_line, norm_heading):
-                    current_section = "other"
-                    continue
-
-        if current_section == "other":
-            continue
-        if saw_education_section and current_section != "education":
-            continue
-
-        line = re.sub(r"^education\s*[:\-–|]\s*", "", candidate_text, flags=re.IGNORECASE).strip()
-        if not line:
-            continue
-        if _EDUCATION_REGEX_CI.search(line) or _EDUCATION_REGEX_CS.search(line):
-            norm_key = line.lower()
-            if norm_key not in seen:
-                seen.add(norm_key)
-                results.append(line)
-    return results
+        cleaned_lines.append(raw_line)
+    return "\n".join(cleaned_lines).strip()
 
 
 class CandidateProfile(BaseModel):
@@ -154,7 +44,7 @@ class CandidateProfile(BaseModel):
     years_of_experience: float | None = None
     experience_level: str = Field(
         default="Mid-Senior level",
-        description="Deduced level: Entry level, Associate, Mid-Senior level, or Director",
+        description="Deduced level: Internship, Entry level, Associate, Mid-Senior level, Director, or Executive",
     )
     education: list[str] = Field(default_factory=list)
     target_roles: list[str] = Field(
@@ -164,13 +54,140 @@ class CandidateProfile(BaseModel):
     raw_text: str = ""
 
 
+class _LLMProfilePayload(BaseModel):
+    """Validated JSON structure returned by Gemini for CV extraction."""
+
+    candidate_name: str | None = None
+    summary: str = ""
+    technical_skills: list[str] = Field(default_factory=list)
+    tools_and_frameworks: list[str] = Field(default_factory=list)
+    years_of_experience: float | None = None
+    experience_level: str = "Entry level"
+    education: list[str] = Field(default_factory=list)
+    target_roles: list[str] = Field(default_factory=list)
+
+    @field_validator(
+        "technical_skills",
+        "tools_and_frameworks",
+        "education",
+        "target_roles",
+        mode="before",
+    )
+    @classmethod
+    def _clean_str_list(cls, value: Any) -> list[str]:
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            return value
+        return [str(item).strip() for item in value if str(item).strip()]
+
+    @field_validator("candidate_name", mode="before")
+    @classmethod
+    def _clean_name(cls, value: Any) -> str | None:
+        if value is None:
+            return None
+        stripped = str(value).strip()
+        return stripped or None
+
+    @field_validator("summary", mode="before")
+    @classmethod
+    def _clean_summary(cls, value: Any) -> str:
+        return "" if value is None else str(value).strip()
+
+
 class CVParser:
-    """Extracts text from candidate CVs via PDF reader, plain text, or multimodal vision models."""
+    """Extracts text and structured candidate profiles from CVs via PDF reader, plain text, or LLM."""
 
     @staticmethod
-    def extract_education(text: str) -> list[str]:
-        """Extract degree, institution, and GPA lines from resume text."""
-        return extract_education(text)
+    def _build_profile_prompt(cv_text: str) -> str:
+        return (
+            "You are a precise technical resume parser. Extract a structured candidate profile "
+            "from the FULL resume below as a single JSON object with these exact keys:\n"
+            "{\n"
+            '  "candidate_name": string | null,\n'
+            '  "summary": string (1-2 concise sentences summarizing the candidate),\n'
+            '  "technical_skills": [string] (programming languages, ML/AI, web frameworks, core engineering skills),\n'
+            '  "tools_and_frameworks": [string] (cloud, DevOps, containers, databases, CI/CD, Git, Linux, vector DBs),\n'
+            '  "years_of_experience": number | null,\n'
+            '  "experience_level": "Internship" | "Entry level" | "Associate" | "Mid-Senior level" | "Director" | "Executive",\n'
+            '  "education": [string] (degrees, institutions, minors, and GPAs from the Education section ONLY),\n'
+            '  "target_roles": [string] (canonical job titles matching the candidate; preserve acronyms like AI, ML, NLP, SRE, QA, UI/UX, DevOps)\n'
+            "}\n\n"
+            "Rules:\n"
+            "- Read the ENTIRE resume including skills, projects, and education near the end.\n"
+            "- Only include skills, degrees, and roles explicitly supported by the resume text.\n"
+            "- Do NOT treat job/project descriptions that mention universities or students as Education entries.\n"
+            "- Use canonical skill names where obvious (e.g., 'Kubernetes', 'PostgreSQL', 'Scikit-Learn', 'FastAPI', 'PyTorch', 'Next.js', 'Node.js').\n"
+            "- Ignore everyday English words like 'go ahead' or 'go-to-market' — only include 'Go' if it refers to the Go/Golang language.\n"
+            "- Return JSON ONLY.\n\n"
+            f"--- FULL RESUME ---\n{cv_text}\n--- END RESUME ---"
+        )
+
+    @classmethod
+    def extract_profile_with_llm(
+        cls,
+        text: str,
+        synthesizer: GeminiSynthesizer | None = None,
+        filename: str | None = None,
+    ) -> CandidateProfile | None:
+        """Extract a full CandidateProfile using Gemini structured JSON output (no text truncation)."""
+        if not text or not text.strip():
+            return None
+
+        if synthesizer is None:
+            from careerpilot.gemini_synthesizer import GeminiSynthesizer
+
+            synth = GeminiSynthesizer()
+        else:
+            synth = synthesizer
+
+        if not synth.is_configured:
+            return None
+
+        cleaned_text = strip_page_markers(text)
+        raw_json = synth.generate_json(
+            cls._build_profile_prompt(cleaned_text),
+            temperature=0.0,
+            max_output_tokens=4096,
+        )
+        if not isinstance(raw_json, str) or not raw_json.strip():
+            return None
+
+        try:
+            parsed = _LLMProfilePayload.model_validate_json(raw_json)
+        except (ValidationError, ValueError, TypeError) as exc:
+            logger.warning("Invalid CandidateProfile JSON from Gemini (%s); skipping LLM profile.", exc)
+            return None
+
+        candidate_name = parsed.candidate_name
+        if not candidate_name and filename:
+            stem = Path(filename).stem.replace("_", " ").replace("-", " ")
+            parts = [p for p in stem.split() if p.lower() not in {"resume", "cv"}]
+            if parts:
+                candidate_name = " ".join(parts).title()
+
+        summary = parsed.summary or (" ".join(cleaned_text.split())[:300].strip())
+        return CandidateProfile(
+            candidate_name=candidate_name,
+            summary=summary,
+            technical_skills=sorted(dict.fromkeys(parsed.technical_skills)),
+            tools_and_frameworks=sorted(dict.fromkeys(parsed.tools_and_frameworks)),
+            years_of_experience=parsed.years_of_experience,
+            experience_level=parsed.experience_level,
+            education=parsed.education,
+            target_roles=parsed.target_roles,
+            raw_text=text,
+        )
+
+    @classmethod
+    def extract_education(
+        cls,
+        text: str,
+        synthesizer: GeminiSynthesizer | None = None,
+    ) -> list[str]:
+        """Extract education lines via LLM structured output, or [] when offline/unavailable."""
+        profile = cls.extract_profile_with_llm(text, synthesizer=synthesizer)
+        return profile.education if profile is not None else []
 
     @staticmethod
     def extract_text_from_pdf(pdf_source: str | Path | bytes | BinaryIO) -> str:
@@ -186,7 +203,6 @@ class CVParser:
 
         try:
             if isinstance(pdf_source, (str, Path)):
-                # If pdf_source is already extracted text containing newlines, return directly
                 if isinstance(pdf_source, str) and ("\n" in pdf_source or "\r" in pdf_source):
                     return pdf_source.strip()
                 reader = pypdf.PdfReader(str(pdf_source))
@@ -195,7 +211,6 @@ class CVParser:
             else:
                 reader = pypdf.PdfReader(pdf_source)
 
-            # Check if encrypted / password-protected
             if getattr(reader, "is_encrypted", False):
                 try:
                     reader.decrypt("")
@@ -231,7 +246,6 @@ class CVParser:
         filename: str | None = None,
     ) -> str:
         """Extract text from PDF, TXT, Markdown document or raw CV text string."""
-        # If source is already a text string containing newlines or raw CV content, return directly
         if isinstance(source, str) and ("\n" in source or "\r" in source):
             return source.strip()
 
@@ -262,7 +276,6 @@ class CVParser:
             return source.read_text(encoding="utf-8", errors="replace").strip()
 
         if isinstance(source, str):
-            # If string contains newlines or is raw CV content, return directly
             if "\n" in source or "\r" in source:
                 return source.strip()
             try:
@@ -290,11 +303,7 @@ class CVParser:
         prompt: str | None = None,
         llm_client: Any = None,
     ) -> str:
-        """Multimodal extraction fallback for scanned CVs, complex multi-column layouts, or image files.
-
-        Accepts document bytes and dispatches to a multimodal vision LLM to transcribe
-        and reconstruct the candidate resume layout.
-        """
+        """Multimodal extraction fallback for scanned CVs, complex multi-column layouts, or image files."""
         default_prompt = (
             "You are an expert technical resume parser. Transcribe this candidate CV into clean, "
             "structured markdown text preserving all sections: Summary, Experience, Technical Skills, "
@@ -303,7 +312,6 @@ class CVParser:
         query_prompt = prompt or default_prompt
 
         if llm_client is not None:
-            # Dispatch to provided multimodal LLM client (e.g., Google genai / OpenAI vision)
             logger.info("Calling multimodal LLM for CV vision transcription (mime: %s)...", mime_type)
             try:
                 response = llm_client.generate_content(
@@ -317,5 +325,4 @@ class CVParser:
                 logger.error("Multimodal model call failed: %s", e)
                 raise
 
-        # When running in mock or client-free mode, return notice
         return f"[Multimodal Vision Mode Ready]: Attach multimodal LLM client to parse {mime_type} ({len(image_or_pdf_bytes)} bytes)."

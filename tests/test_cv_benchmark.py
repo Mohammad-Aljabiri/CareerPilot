@@ -332,13 +332,52 @@ def test_evaluate_cv_benchmark_mocked_production_parity_and_ablation() -> None:
     mock_retriever.embedder = mock_embedder
     mock_retriever.reranker = mock_reranker
 
-    res_with_rerank = evaluate_cv_benchmark(
-        cvs=cvs,
-        retriever=mock_retriever,
-        use_reranker=True,
-        top_k=5,
-        warmup=True,
-    )
+    import json
+    from unittest.mock import patch
+
+    mock_synth = MagicMock()
+    mock_synth.is_configured = True
+    mock_synth.generate_json.side_effect = [
+        # Warmup (cv_1)
+        json.dumps(
+            {
+                "candidate_name": "Jordan Dev",
+                "technical_skills": ["Python", "FastAPI"],
+                "tools_and_frameworks": ["Docker"],
+                "experience_level": "Mid-Senior level",
+                "target_roles": ["Backend Engineer"],
+            }
+        ),
+        # cv_1
+        json.dumps(
+            {
+                "candidate_name": "Jordan Dev",
+                "technical_skills": ["Python", "FastAPI"],
+                "tools_and_frameworks": ["Docker"],
+                "experience_level": "Mid-Senior level",
+                "target_roles": ["Backend Engineer"],
+            }
+        ),
+        # cv_2
+        json.dumps(
+            {
+                "candidate_name": "Sam UI",
+                "technical_skills": ["JavaScript", "Next.js", "React", "TypeScript"],
+                "tools_and_frameworks": [],
+                "experience_level": "Mid-Senior level",
+                "target_roles": ["Frontend Developer"],
+            }
+        ),
+    ]
+
+    with patch("careerpilot.gemini_synthesizer.GeminiSynthesizer", return_value=mock_synth):
+        res_with_rerank = evaluate_cv_benchmark(
+            cvs=cvs,
+            retriever=mock_retriever,
+            use_reranker=True,
+            top_k=5,
+            warmup=True,
+        )
     assert res_with_rerank["evaluated"] is True
     assert res_with_rerank["num_cvs"] == 2
     assert res_with_rerank["role_hit_at_5"] == 1.0
@@ -350,7 +389,35 @@ def test_evaluate_cv_benchmark_mocked_production_parity_and_ablation() -> None:
     assert mock_reranker.rerank.call_count == 3  # 1 warmup + 2 evaluated CVs
 
     # Also verify optional no-reranker ablation mode
-    matcher_no_rerank = CVMatcher(vector_store=mock_store, embedder=mock_embedder, reranker=None)
+    mock_synth_no_rerank = MagicMock()
+    mock_synth_no_rerank.is_configured = True
+    mock_synth_no_rerank.generate_json.side_effect = [
+        json.dumps(
+            {
+                "candidate_name": "Jordan Dev",
+                "technical_skills": ["Python", "FastAPI"],
+                "tools_and_frameworks": ["Docker"],
+                "experience_level": "Mid-Senior level",
+                "target_roles": ["Backend Engineer"],
+            }
+        ),
+        json.dumps(
+            {
+                "candidate_name": "Sam UI",
+                "technical_skills": ["JavaScript", "Next.js", "React", "TypeScript"],
+                "tools_and_frameworks": [],
+                "experience_level": "Mid-Senior level",
+                "target_roles": ["Frontend Developer"],
+            }
+        ),
+    ]
+    matcher_no_rerank = CVMatcher(
+        vector_store=mock_store,
+        embedder=mock_embedder,
+        reranker=None,
+        synthesizer=mock_synth_no_rerank,
+        offline=False,
+    )
     mock_store.search_hybrid.side_effect = [
         [
             SimpleNamespace(

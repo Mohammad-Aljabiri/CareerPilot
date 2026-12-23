@@ -119,8 +119,31 @@ def test_extract_skills_go_matches_programming_language(text: str):
 
 
 def test_build_candidate_profile_preserves_role_acronyms():
-    """Verify detected target roles preserve standard uppercase/mixed-case acronyms."""
-    matcher = CVMatcher(vector_store=MagicMock(), embedder=MagicMock())
+    """Verify online LLM profile extraction preserves acronyms and offline skips regex parsing."""
+    import json
+
+    mock_synth = MagicMock()
+    mock_synth.is_configured = True
+    mock_synth.generate_json.return_value = json.dumps(
+        {
+            "candidate_name": "Samira Patel",
+            "summary": "Multi-disciplinary engineer.",
+            "technical_skills": ["Python"],
+            "tools_and_frameworks": ["Docker"],
+            "experience_level": "Mid-Senior level",
+            "target_roles": [
+                "AI Engineer",
+                "ML Engineer",
+                "NLP Engineer",
+                "DevOps Engineer",
+                "QA Engineer",
+                "SRE",
+                "UI/UX Designer",
+                "Full-Stack Engineer",
+            ],
+        }
+    )
+    matcher = CVMatcher(vector_store=MagicMock(), embedder=MagicMock(), synthesizer=mock_synth)
     cv_text = (
         "Samira Patel\n"
         "Target Roles: AI Engineer, ML Engineer, NLP Engineer, DevOps Engineer, "
@@ -139,6 +162,153 @@ def test_build_candidate_profile_preserves_role_acronyms():
         "Full-Stack Engineer",
     ]:
         assert expected in profile.target_roles
+
+    # Offline mode skips regex extraction entirely
+    offline_matcher = CVMatcher(vector_store=MagicMock(), embedder=MagicMock(), offline=True)
+    offline_profile = offline_matcher.build_candidate_profile(cv_text, filename="samira_resume.txt")
+    assert offline_profile.candidate_name == "Samira"
+    assert offline_profile.technical_skills == []
+    assert offline_profile.tools_and_frameworks == []
+    assert offline_profile.target_roles == []
+
+
+def test_normalize_candidate_skills_maps_verbose_llm_names():
+    """Verbose LLM skill strings normalize to canonical taxonomy names; unmatched originals stay."""
+    from careerpilot.cv_matcher import normalize_candidate_skills
+
+    raw = [
+        "Hugging Face Transformers",
+        "Retrieval-Augmented Generation (RAG)",
+        "Scikit-learn",
+        "Pydantic",
+        "Retrieval evaluation",
+        "Python",
+    ]
+    result = normalize_candidate_skills(raw)
+    assert "Hugging Face" in result
+    assert "RAG" in result
+    assert "Scikit-Learn" in result
+    assert "Python" in result
+    # Unmatched strings preserved verbatim
+    assert "Pydantic" in result
+    assert "Retrieval evaluation" in result
+    # Verbose aliases replaced by canonical names
+    assert "Hugging Face Transformers" not in result
+    assert "Retrieval-Augmented Generation (RAG)" not in result
+
+
+def test_full_length_resume_preserves_end_skills_and_uses_cv_embed_max_length():
+    """Full-length resume (>2,500 chars) must not truncate at 600 chars and must use cv_embed_max_length."""
+    import json
+
+    filler = (
+        "Coordinated sprint planning, onboarding documentation, stakeholder alignment, "
+        "code reviews, and quarterly release management across engineering squads. "
+    ) * 20
+    full_cv = (
+        "--- Page 1 ---\n"
+        f"Jordan Blake\n{filler}\n"
+        "--- Page 2 ---\n"
+        "Core Technical Skills: Rust, Kubernetes, Apache Kafka, Terraform\n"
+    )
+    assert len(full_cv) > 2500
+
+    mock_embedder = MagicMock()
+    mock_embedder.embed_query.return_value = ([0.0] * 1024, {})
+
+    mock_point = SimpleNamespace(
+        score=0.88,
+        payload={
+            "job_id": "j1",
+            "chunk_id": "j1_0",
+            "title": "Senior Rust Infrastructure Engineer",
+            "company_name": "InfraCorp",
+            "location": "Austin, TX",
+            "job_posting_url": "https://www.linkedin.com/jobs/view/j1",
+            "remote_allowed": True,
+            "experience_level": "Mid-Senior level",
+            "section_type": "requirements",
+            "content": "Seeking Rust, Kubernetes, Kafka, Terraform, and Go expertise.",
+        },
+    )
+    mock_store = MagicMock()
+    mock_store.search_hybrid.return_value = [mock_point]
+    mock_store.get_chunks_by_job_ids.return_value = {"j1": [mock_point.payload]}
+
+    mock_synth = MagicMock()
+    mock_synth.is_configured = True
+    mock_synth.generate_json.return_value = json.dumps(
+        {
+            "candidate_name": "Jordan Blake",
+            "summary": "Systems engineer specializing in Rust and Kubernetes.",
+            "technical_skills": ["Rust"],
+            "tools_and_frameworks": ["Kubernetes", "Kafka", "Terraform"],
+            "experience_level": "Mid-Senior level",
+            "target_roles": ["Infrastructure Engineer"],
+        }
+    )
+
+    custom_settings = Settings(cv_embed_max_length=2048)
+    # 1. Online mode: full CV query sent with max_length=2048; end skills matched
+    matcher = CVMatcher(
+        vector_store=mock_store,
+        embedder=mock_embedder,
+        settings=custom_settings,
+        synthesizer=mock_synth,
+        offline=False,
+    )
+    report = matcher.match_cv(
+        full_cv,
+        top_k=5,
+        locations=["Austin", "New York"],
+        remote_allowed=True,
+    )
+    assert report.mode == "online"
+    assert report.skills_evaluated is True
+    assert report.filters_applied is True
+    embed_args = mock_embedder.embed_query.call_args
+    assert embed_args.kwargs["max_length"] == 2048
+    assert "Rust, Kubernetes, Apache Kafka, Terraform" in embed_args.args[0]
+    assert "--- Page 2 ---" not in embed_args.args[0]
+    assert set(report.top_matches[0].matched_skills) == {"Kafka", "Kubernetes", "Rust", "Terraform"}
+    assert "Go" in report.top_matches[0].missing_skills
+    # Multi-location match-any Qdrant filter passed through
+    q_filter = mock_store.search_hybrid.call_args.kwargs["filter_conditions"]
+    assert q_filter is not None
+    assert any(getattr(cond, "should", None) for cond in q_filter.must)
+
+    # 2. Offline mode: full raw CV text still sent with max_length=2048, explicit filters kept,
+    #    no skill-gap scores fabricated
+    mock_embedder.embed_query.reset_mock()
+    mock_reranker = MagicMock()
+    mock_reranker.rerank.return_value = [{**mock_point.payload, "rerank_score": 2.5}]
+    offline_matcher = CVMatcher(
+        vector_store=mock_store,
+        embedder=mock_embedder,
+        reranker=mock_reranker,
+        settings=custom_settings,
+        offline=True,
+    )
+    offline_report = offline_matcher.match_cv(
+        full_cv,
+        top_k=5,
+        locations=["Austin", "New York"],
+        remote_allowed=True,
+    )
+    assert offline_report.mode == "offline"
+    assert offline_report.skills_evaluated is False
+    assert offline_report.filters_applied is True
+    assert offline_report.common_missing_skills == []
+    assert offline_report.top_matches[0].matched_skills == []
+    assert offline_report.top_matches[0].missing_skills == []
+    assert offline_report.top_matches[0].fit_percentage == 0.0
+    offline_embed_args = mock_embedder.embed_query.call_args
+    assert offline_embed_args.kwargs["max_length"] == 2048
+    assert "Rust, Kubernetes, Apache Kafka, Terraform" in offline_embed_args.args[0]
+    rerank_query = mock_reranker.rerank.call_args.kwargs["query"]
+    assert rerank_query.startswith("Skills: ")
+    for expected_skill in ("Kafka", "Kubernetes", "Rust", "Terraform"):
+        assert expected_skill in rerank_query
 
 
 @pytest.mark.slow
@@ -688,11 +858,28 @@ def test_cv_matcher_seniority_ordering_and_tiebreak_mocked():
         cv_seniority_penalty_gap2=0.25,
         cv_seniority_penalty_gap3=0.15,
     )
+    import json
+
+    mock_synth = MagicMock()
+    mock_synth.is_configured = True
+    mock_synth.generate_json.return_value = json.dumps(
+        {
+            "candidate_name": "Rami Haddad",
+            "summary": "Junior AI Engineer",
+            "technical_skills": ["Python", "PyTorch", "LLM", "RAG"],
+            "tools_and_frameworks": [],
+            "years_of_experience": 1,
+            "experience_level": "Entry level",
+            "target_roles": ["AI Engineer"],
+        }
+    )
     matcher = CVMatcher(
         vector_store=mock_store,
         embedder=mock_embedder,
         reranker=mock_reranker,
         settings=cfg,
+        synthesizer=mock_synth,
+        offline=False,
     )
     cv_text = (
         "Rami Haddad\nJunior AI Engineer\n"

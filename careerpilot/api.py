@@ -26,6 +26,7 @@ from careerpilot.retriever import (
     RetrievalFilter,
     RetrievalResponse,
     SourceCitation,
+    normalize_locations,
 )
 from careerpilot.router import (
     ANALYTICS_TOOL_NAMES,
@@ -102,6 +103,7 @@ def get_cv_matcher() -> CVMatcher:
                     vector_store=retriever.vector_store,
                     embedder=retriever.embedder,
                     reranker=retriever.reranker,
+                    synthesizer=get_gemini_synthesizer(),
                 )
     return _cv_matcher
 
@@ -259,6 +261,7 @@ class SearchRequest(BaseModel):
     )
     min_score: float | None = Field(default=None, description="Optional minimum cross-encoder score cutoff")
     location: str | None = Field(default=None, description="Location filter")
+    locations: list[str] | None = Field(default=None, description="Match-any location filters")
     remote_allowed: bool | None = Field(default=None, description="Remote work filter")
     experience_level: str | None = Field(default=None, description="Experience level filter")
     work_type: str | None = Field(default=None, description="Employment type filter")
@@ -272,6 +275,7 @@ class UnifiedQueryRequest(BaseModel):
     has_file_attachment: bool = Field(default=False, description="Flag indicating document attachment")
     file_name: str | None = Field(default=None, description="Optional attachment filename")
     location: str | None = Field(default=None, description="Optional location filter")
+    locations: list[str] | None = Field(default=None, description="Optional match-any location filters")
     remote_allowed: bool | None = Field(default=None, description="Optional remote filter")
     experience_level: str | None = Field(default=None, description="Optional experience level filter")
     top_k: int = Field(
@@ -306,6 +310,9 @@ class CVMatchRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=20, description="Max job matches")
     remote_only: bool = Field(default=False, description="Filter for remote roles")
     section_filter: str | None = Field(default=None, description="Optional target section filter")
+    location: str | None = Field(default=None, description="Optional location filter")
+    locations: list[str] | None = Field(default=None, description="Optional match-any location filters")
+    experience_level: str | None = Field(default=None, description="Optional experience level filter")
 
 
 # ---------------------------------------------------------
@@ -356,6 +363,7 @@ def search_jobs(payload: SearchRequest) -> RetrievalResponse:
         retriever = get_retriever()
         filters = RetrievalFilter(
             location=payload.location,
+            locations=payload.locations,
             remote_allowed=payload.remote_allowed,
             experience_level=payload.experience_level,
             work_type=payload.work_type,
@@ -395,11 +403,13 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
         else None
     )
 
+    explicit_locs = normalize_locations(payload.location, payload.locations)
     effective_plan = decision.plan
     if effective_plan is not None:
         effective_plan = effective_plan.model_copy(
             update={
                 "location": payload.location if payload.location is not None else effective_plan.location,
+                "locations": explicit_locs if explicit_locs else effective_plan.locations,
                 "remote_allowed": (
                     payload.remote_allowed
                     if payload.remote_allowed is not None
@@ -419,8 +429,9 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
         merged_calls = []
         for tc in decision.tool_calls:
             merged_args = dict(tc.args)
-            if payload.location is not None:
-                merged_args["location"] = payload.location
+            if explicit_locs:
+                merged_args.pop("location", None)
+                merged_args["locations"] = explicit_locs
             if payload.remote_allowed is not None:
                 merged_args["remote_allowed"] = payload.remote_allowed
             if payload.experience_level is not None:
@@ -450,16 +461,19 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
 
         if search_calls:
             search_args = search_calls[0].args
-            s_inferred_loc = search_args.get("location")
+            s_inferred_locs = normalize_locations(
+                search_args.get("location"), search_args.get("locations")
+            )
             s_inferred_rem = search_args.get("remote_allowed")
             s_inferred_exp = normalize_qdrant_experience_level(search_args.get("experience_level"))
-            s_loc = payload.location if payload.location is not None else s_inferred_loc
+            s_locs = explicit_locs if explicit_locs else s_inferred_locs
             s_rem = payload.remote_allowed if payload.remote_allowed is not None else s_inferred_rem
             s_exp = explicit_exp if payload.experience_level is not None else s_inferred_exp
 
             retriever = get_retriever()
             search_filters = RetrievalFilter(
-                location=s_loc,
+                location=s_locs[0] if len(s_locs) == 1 else None,
+                locations=s_locs if len(s_locs) > 1 else None,
                 remote_allowed=s_rem,
                 experience_level=s_exp,
             )
@@ -469,14 +483,15 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
                 filters=search_filters,
             )
             s_used_inferred = (
-                (payload.location is None and s_inferred_loc is not None)
+                (not explicit_locs and bool(s_inferred_locs))
                 or (payload.remote_allowed is None and s_inferred_rem is not None)
                 or (payload.experience_level is None and s_inferred_exp is not None)
             )
-            s_filters_applied = any(v is not None for v in (s_loc, s_rem, s_exp))
+            s_filters_applied = any(v is not None for v in (s_locs or None, s_rem, s_exp))
             if not retrieval_res.citations and s_used_inferred:
                 explicit_only_filters = RetrievalFilter(
-                    location=payload.location,
+                    location=explicit_locs[0] if len(explicit_locs) == 1 else None,
+                    locations=explicit_locs if len(explicit_locs) > 1 else None,
                     remote_allowed=payload.remote_allowed,
                     experience_level=explicit_exp,
                 )
@@ -486,7 +501,7 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
                     filters=explicit_only_filters,
                 )
                 s_filters_applied = any(
-                    v is not None for v in (payload.location, payload.remote_allowed, explicit_exp)
+                    v is not None for v in (explicit_locs or None, payload.remote_allowed, explicit_exp)
                 )
 
             citations = retrieval_res.citations
@@ -526,12 +541,13 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
 
     # 2. CV matching intent -> CV Matcher Pipeline
     if decision.intent == QueryIntent.CV_MATCHING:
-        matcher = get_cv_matcher()
-        resolved_loc = (
-            payload.location
-            if payload.location is not None
-            else (None if is_offline else (effective_plan.location if effective_plan else None))
+        inferred_cv_locs = (
+            []
+            if is_offline
+            else (normalize_locations(effective_plan.location, effective_plan.locations) if effective_plan else [])
         )
+        resolved_locs = explicit_locs if explicit_locs else inferred_cv_locs
+        resolved_loc = resolved_locs[0] if len(resolved_locs) == 1 else None
         resolved_rem = (
             payload.remote_allowed
             if payload.remote_allowed is not None
@@ -542,55 +558,57 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
             if payload.experience_level is not None
             else (None if is_offline else (effective_plan.experience_level if effective_plan else None))
         )
-        report = matcher.match_cv(
-            cv_source=payload.query,
-            top_k=payload.top_k,
-            location=resolved_loc,
-            remote_allowed=resolved_rem,
-            experience_level=resolved_exp,
-        )
 
-        # Bare request without attachment or resume content (e.g., "Match my skills to remote AI jobs")
-        profile_has_skills = False
-        if isinstance(report, BaseModel) and hasattr(report, "candidate_profile"):
-            prof = report.candidate_profile
-            profile_has_skills = bool(
-                (getattr(prof, "technical_skills", None) or [])
-                or (getattr(prof, "tools_and_frameworks", None) or [])
+        # Trust validated match_cv.has_resume_text when no document attachment is provided
+        match_cv_call = next((tc for tc in decision.tool_calls if tc.name == "match_cv"), None)
+        has_resume_text = (
+            bool(match_cv_call.args.get("has_resume_text")) if match_cv_call is not None else False
+        )
+        if not payload.has_file_attachment and not payload.file_name and not has_resume_text:
+            return UnifiedQueryResponse(
+                query=payload.query,
+                intent=decision.intent,
+                confidence=decision.confidence,
+                reasoning=decision.reasoning,
+                target_engine=decision.target_engine,
+                summary=(
+                    "To match jobs against your background, please paste your resume text "
+                    "(including your skills and experience) or upload a PDF, TXT, or MD file "
+                    "in the **Resume Gap Analysis** tab."
+                ),
+                citations=[],
+                data={"requires_cv_input": True, "matches": []},
+                mode=decision.mode,
+                offline_reason=decision.offline_reason,
+                filters_applied=any(
+                    v is not None for v in (resolved_locs or None, resolved_rem, resolved_exp)
+                ),
+                tool_calls=raw_tool_calls,
             )
-            if (
-                not payload.has_file_attachment
-                and not payload.file_name
-                and not profile_has_skills
-                and len(payload.query.split()) < 15
-            ):
-                return UnifiedQueryResponse(
-                    query=payload.query,
-                    intent=decision.intent,
-                    confidence=decision.confidence,
-                    reasoning=decision.reasoning,
-                    target_engine=decision.target_engine,
-                    summary=(
-                        "To match jobs against your background, please paste your resume text "
-                        "(including your skills and experience) or upload a PDF, TXT, or MD file "
-                        "in the **Resume Gap Analysis** tab."
-                    ),
-                    citations=[],
-                    data={"requires_cv_input": True, "matches": []},
-                    mode=decision.mode,
-                    offline_reason=decision.offline_reason,
-                    filters_applied=any(
-                        v is not None for v in (resolved_loc, resolved_rem, resolved_exp)
-                    ),
-                    tool_calls=raw_tool_calls,
-                )
+
+        matcher = get_cv_matcher()
+        cv_kwargs: dict[str, Any] = {
+            "cv_source": payload.query,
+            "top_k": payload.top_k,
+            "location": resolved_loc,
+            "remote_allowed": resolved_rem,
+            "experience_level": resolved_exp,
+        }
+        if len(resolved_locs) > 1:
+            cv_kwargs["locations"] = resolved_locs
+        report = matcher.match_cv(**cv_kwargs)
 
         analyses = report.top_matches
-        summary = (
-            f"Evaluated CV against tech postings: identified {len(analyses)} matching roles."
-            if analyses
-            else "CV received. Please provide technical background or upload a PDF/TXT resume file."
-        )
+        report_mode = getattr(report, "mode", decision.mode)
+        if not analyses:
+            summary = "CV received. Please provide technical background or upload a PDF/TXT resume file."
+        elif report_mode == "offline":
+            summary = (
+                f"Offline CV match: retrieved {len(analyses)} similar roles via hybrid search + reranker "
+                "(LLM skill-gap analysis unavailable)."
+            )
+        else:
+            summary = f"Evaluated CV against tech postings: identified {len(analyses)} matching roles."
         if isinstance(report, BaseModel):
             cv_data = report.model_dump()
             cv_data["matches"] = [a.model_dump() for a in analyses]
@@ -605,15 +623,21 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
             summary=summary,
             citations=[],
             data=cv_data,
-            mode=decision.mode,
-            offline_reason=decision.offline_reason,
-            filters_applied=any(v is not None for v in (resolved_loc, resolved_rem, resolved_exp)),
+            mode=report_mode,
+            offline_reason=getattr(report, "offline_reason", decision.offline_reason),
+            filters_applied=any(
+                v is not None for v in (resolved_locs or None, resolved_rem, resolved_exp)
+            ),
             tool_calls=raw_tool_calls,
         )
 
     # 3. Qualitative / Semantic intent (and Offline Mode) -> Hybrid Retrieval + Cross-Encoder Reranker
     retriever = get_retriever()
-    inferred_location = None if is_offline else (effective_plan.location if effective_plan else None)
+    inferred_locs = (
+        []
+        if is_offline
+        else (normalize_locations(effective_plan.location, effective_plan.locations) if effective_plan else [])
+    )
     inferred_remote = None if is_offline else (effective_plan.remote_allowed if effective_plan else None)
     inferred_exp = (
         None
@@ -625,14 +649,15 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
         )
     )
 
-    resolved_location = payload.location if payload.location is not None else inferred_location
+    resolved_locs = explicit_locs if explicit_locs else inferred_locs
     resolved_remote = (
         payload.remote_allowed if payload.remote_allowed is not None else inferred_remote
     )
     resolved_exp = explicit_exp if payload.experience_level is not None else inferred_exp
 
     filters = RetrievalFilter(
-        location=resolved_location,
+        location=resolved_locs[0] if len(resolved_locs) == 1 else None,
+        locations=resolved_locs if len(resolved_locs) > 1 else None,
         remote_allowed=resolved_remote,
         experience_level=resolved_exp,
     )
@@ -643,15 +668,18 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
     )
 
     used_inferred_filter = (not is_offline) and (
-        (payload.location is None and inferred_location is not None)
+        (not explicit_locs and bool(inferred_locs))
         or (payload.remote_allowed is None and inferred_remote is not None)
         or (payload.experience_level is None and inferred_exp is not None)
     )
-    filters_applied = any(v is not None for v in (resolved_location, resolved_remote, resolved_exp))
+    filters_applied = any(
+        v is not None for v in (resolved_locs or None, resolved_remote, resolved_exp)
+    )
     if not retrieval_res.citations and used_inferred_filter:
         # Relax inferred tool-call filters when casual phrasing yields zero Qdrant matches
         explicit_only_filters = RetrievalFilter(
-            location=payload.location,
+            location=explicit_locs[0] if len(explicit_locs) == 1 else None,
+            locations=explicit_locs if len(explicit_locs) > 1 else None,
             remote_allowed=payload.remote_allowed,
             experience_level=explicit_exp,
         )
@@ -661,7 +689,7 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
             filters=explicit_only_filters,
         )
         filters_applied = any(
-            v is not None for v in (payload.location, payload.remote_allowed, explicit_exp)
+            v is not None for v in (explicit_locs or None, payload.remote_allowed, explicit_exp)
         )
 
     if not retrieval_res.citations:
@@ -725,12 +753,19 @@ def match_cv_endpoint(payload: CVMatchRequest) -> CVMatchReport:
     """Execute CV matching and skills gap analysis from raw text or pasted resume."""
     try:
         matcher = get_cv_matcher()
-        return matcher.match_cv(
-            cv_source=payload.text,
-            top_k=payload.top_k,
-            remote_only=payload.remote_only,
-            section_filter=payload.section_filter,
-        )
+        cv_kwargs: dict[str, Any] = {
+            "cv_source": payload.text,
+            "top_k": payload.top_k,
+            "remote_only": payload.remote_only,
+            "section_filter": payload.section_filter,
+        }
+        if payload.location is not None:
+            cv_kwargs["location"] = payload.location
+        if payload.locations is not None:
+            cv_kwargs["locations"] = payload.locations
+        if payload.experience_level is not None:
+            cv_kwargs["experience_level"] = payload.experience_level
+        return matcher.match_cv(**cv_kwargs)
     except Exception as e:
         logger.exception("Error executing CV match from text")
         raise HTTPException(status_code=500, detail=str(e)) from e

@@ -135,7 +135,22 @@ def test_build_qdrant_filter():
     )
     q_filter = build_qdrant_filter(filters)
     assert isinstance(q_filter, models.Filter)
-    assert len(q_filter.must) == 3
+
+
+def test_build_qdrant_filter_multiple_locations_match_any():
+    """Multiple locations compile to a match-any should clause inside must."""
+    from careerpilot.retriever import RetrievalFilter, build_qdrant_filter
+
+    q_filter = build_qdrant_filter(
+        RetrievalFilter(locations=["Austin", "New York"], remote_allowed=True)
+    )
+    assert q_filter is not None
+    assert q_filter.must is not None
+    nested = [c for c in q_filter.must if isinstance(c, models.Filter) and c.should]
+    assert len(nested) == 1
+    texts = [cond.match.text for cond in nested[0].should]
+    assert texts == ["Austin", "New York"]
+    assert len(q_filter.must) == 2
 
     # Empty filters return None
     assert build_qdrant_filter(None) is None

@@ -145,6 +145,9 @@ class Settings(BaseModel):
     )
 
     # CV Matcher Settings
+    cv_embed_max_length: int = Field(
+        default_factory=lambda: int(os.getenv("CV_EMBED_MAX_LENGTH", "2048"))
+    )
     cv_candidate_pool_size: int = Field(
         default_factory=lambda: int(os.getenv("CV_CANDIDATE_POOL_SIZE", "25"))
     )

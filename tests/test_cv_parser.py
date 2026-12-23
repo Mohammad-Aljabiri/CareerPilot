@@ -91,56 +91,77 @@ def test_cv_parser_extract_text_from_valid_pdf():
     assert isinstance(text, str)
 
 
-def test_cv_parser_extract_education_patterns():
-    """Verify education extraction detects degrees, institutions, and GPA lines cleanly."""
+def test_cv_parser_extract_profile_with_llm_sends_full_text():
+    """Verify extract_profile_with_llm sends full resume text (no truncation) and validates JSON."""
+    import json
+    from unittest.mock import MagicMock
+
+    filler = "Experienced engineer coordinating cross-functional product deliveries. " * 40
     resume_text = (
-        "Alex Rivera\n"
-        "Summary: Experienced Scrum Master with 500 ms latency optimization experience.\n"
+        "--- Page 1 ---\n"
+        f"Rami Haddad\n{filler}\n"
+        "--- Page 2 ---\n"
+        "Technical Skills: Rust, Kubernetes, Kafka\n"
         "Education:\n"
-        "- B.S. in Computer Science, University of California, Berkeley\n"
-        "- M.Sc. in Machine Learning, Stanford University, GPA: 3.92/4.0\n"
-        "- Ph.D. in Artificial Intelligence\n"
-        "Bachelor of Arts in Economics, Boston College\n"
-        "Master of Business Administration (MBA)\n"
-    )
-    education = CVParser.extract_education(resume_text)
-    assert len(education) == 5
-    assert "B.S. in Computer Science, University of California, Berkeley" in education
-    assert "M.Sc. in Machine Learning, Stanford University, GPA: 3.92/4.0" in education
-    assert "Ph.D. in Artificial Intelligence" in education
-    assert "Bachelor of Arts in Economics, Boston College" in education
-    assert "Master of Business Administration (MBA)" in education
-    assert not any("Scrum Master" in item or "500 ms" in item for item in education)
-
-
-def test_cv_parser_extract_education_empty():
-    """Verify education extraction returns empty list when no education patterns exist."""
-    resume_text = (
-        "Jane Doe - Senior DevOps Engineer\n"
-        "Skills: Docker, Kubernetes, AWS, Terraform\n"
-        "5 years of experience running production clusters.\n"
-    )
-    assert CVParser.extract_education(resume_text) == []
-
-
-def test_cv_parser_extract_education_stops_at_next_section():
-    """Regression test: Education extraction must stop at Experience/Projects headings."""
-    synthetic_cv = (
-        "Rami Haddad\n"
-        "Junior AI Engineer\n\n"
-        "Education\n"
         "- B.S. in Computer Science, State University (GPA: 3.85/4.0)\n"
-        "- Minor in Mathematics, College of Science\n\n"
-        "Experience\n"
-        "AI Engineer Intern, SynthCorp\n"
-        "- Built a RAG Q&A assistant over university handbook and college lab policies.\n"
-        "- Negotiated partnerships with university clubs and BA program coordinators.\n"
-        "- Collaborated with Master data architects on Python pipelines.\n\n"
-        "Projects\n"
-        "- Open-source LLM evaluator for M.S. student capstone benchmarks.\n"
+        "- Minor in Mathematics, College of Science\n"
     )
-    education = CVParser.extract_education(synthetic_cv)
-    assert education == [
+    assert len(resume_text) > 2500
+
+    mock_synth = MagicMock()
+    mock_synth.is_configured = True
+    mock_synth.generate_json.return_value = json.dumps(
+        {
+            "candidate_name": "Rami Haddad",
+            "summary": "Backend engineer specializing in distributed systems.",
+            "technical_skills": ["Rust"],
+            "tools_and_frameworks": ["Kubernetes", "Kafka"],
+            "years_of_experience": 5,
+            "experience_level": "Mid-Senior level",
+            "education": [
+                "B.S. in Computer Science, State University (GPA: 3.85/4.0)",
+                "Minor in Mathematics, College of Science",
+            ],
+            "target_roles": ["Backend Engineer"],
+        }
+    )
+
+    profile = CVParser.extract_profile_with_llm(resume_text, synthesizer=mock_synth)
+    assert profile is not None
+    assert profile.candidate_name == "Rami Haddad"
+    assert profile.technical_skills == ["Rust"]
+    assert profile.tools_and_frameworks == ["Kafka", "Kubernetes"]
+    assert profile.education == [
         "B.S. in Computer Science, State University (GPA: 3.85/4.0)",
         "Minor in Mathematics, College of Science",
+    ]
+    assert profile.raw_text == resume_text
+    # Prompt must contain the tail of the resume and strip page markers
+    sent_prompt = mock_synth.generate_json.call_args.args[0]
+    assert "Rust, Kubernetes, Kafka" in sent_prompt
+    assert "Minor in Mathematics, College of Science" in sent_prompt
+    assert "--- Page 2 ---" not in sent_prompt
+
+
+def test_cv_parser_extract_education_delegates_to_llm_and_handles_offline():
+    """Verify extract_education uses LLM when online and returns [] when offline or invalid."""
+    import json
+    from unittest.mock import MagicMock
+
+    mock_offline = MagicMock()
+    mock_offline.is_configured = False
+    assert CVParser.extract_education("B.S. Computer Science", synthesizer=mock_offline) == []
+
+    mock_bad = MagicMock()
+    mock_bad.is_configured = True
+    mock_bad.generate_json.return_value = "{bad json"
+    assert CVParser.extract_profile_with_llm("B.S. Computer Science", synthesizer=mock_bad) is None
+
+    mock_ok = MagicMock()
+    mock_ok.is_configured = True
+    mock_ok.generate_json.return_value = json.dumps(
+        {"education": ["M.Sc. in Machine Learning, Stanford University"]}
+    )
+    assert CVParser.extract_education("resume text", synthesizer=mock_ok) == [
+        "M.Sc. in Machine Learning, Stanford University"
     ]

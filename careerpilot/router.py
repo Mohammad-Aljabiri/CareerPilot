@@ -148,6 +148,7 @@ class _BaseFilterArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     location: str | None = None
+    locations: list[str] = Field(default_factory=list)
     remote_allowed: bool | None = None
     experience_level: ExperienceLevelEnum | None = None
 
@@ -155,6 +156,11 @@ class _BaseFilterArgs(BaseModel):
     @classmethod
     def _clean_location(cls, value: Any) -> str | None:
         return _normalize_optional_str(value)
+
+    @field_validator("locations", mode="before")
+    @classmethod
+    def _clean_locations(cls, value: Any) -> list[str]:
+        return _normalize_str_list(value)
 
     @field_validator("experience_level", mode="before")
     @classmethod
@@ -217,6 +223,15 @@ class SearchJobsArgs(_BaseFilterArgs):
 class MatchCVArgs(_BaseFilterArgs):
     """Arguments for matching pasted CV/resume text against job postings."""
 
+    has_resume_text: bool = Field(
+        ...,
+        description=(
+            "True ONLY when the user's message contains actual resume/CV content "
+            "(skills, experience, projects, or education). False when the user asks "
+            "to match their profile/skills without pasting resume text."
+        ),
+    )
+
 
 TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "count_jobs": CountJobsArgs,
@@ -241,9 +256,13 @@ _EXPERIENCE_SCHEMA: dict[str, Any] = {
 }
 
 _COMMON_FILTER_PROPERTIES: dict[str, Any] = {
-    "location": {
-        "type": "STRING",
-        "description": "City, state, or region filter (omit if not requested).",
+    "locations": {
+        "type": "ARRAY",
+        "items": {"type": "STRING"},
+        "description": (
+            "One or more cities, states, or regions to match ANY of "
+            "(e.g. ['Austin', 'New York'] for 'Austin or New York'). Omit if not requested."
+        ),
     },
     "remote_allowed": {
         "type": "BOOLEAN",
@@ -368,11 +387,23 @@ TOOL_DECLARATIONS: list[dict[str, Any]] = [
         "name": "match_cv",
         "description": (
             "Match a candidate's pasted resume, CV, or personal skills/experience profile against "
-            "open job postings and compute skill gaps."
+            "open job postings and compute skill gaps. Set has_resume_text=true ONLY if the message "
+            "itself includes actual resume/CV content; set has_resume_text=false if the user only asks "
+            "to match their skills/resume without providing it (even for long requests)."
         ),
         "parameters": {
             "type": "OBJECT",
-            "properties": {**_COMMON_FILTER_PROPERTIES},
+            "properties": {
+                "has_resume_text": {
+                    "type": "BOOLEAN",
+                    "description": (
+                        "True ONLY if the message contains actual resume/CV content "
+                        "(skills, work history, projects, or education). False otherwise."
+                    ),
+                },
+                **_COMMON_FILTER_PROPERTIES,
+            },
+            "required": ["has_resume_text"],
         },
     },
 ]
@@ -400,10 +431,11 @@ class QueryPlan(BaseModel):
     roles: list[str] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
     location: str | None = None
+    locations: list[str] = Field(default_factory=list)
     remote_allowed: bool | None = None
     experience_level: str | None = None
 
-    @field_validator("roles", "skills", mode="before")
+    @field_validator("roles", "skills", "locations", mode="before")
     @classmethod
     def _clean_lists(cls, value: Any) -> list[str]:
         return _normalize_str_list(value)
@@ -433,7 +465,13 @@ def tool_call_to_query_plan(tool_call: ToolCallSpec) -> QueryPlan:
     args = tool_call.args
     roles = list(args.get("roles") or [])
     skills = list(args.get("skills") or [])
-    location = args.get("location")
+    raw_locs: list[str] = []
+    if args.get("location"):
+        raw_locs.append(str(args["location"]).strip())
+    if args.get("locations"):
+        raw_locs.extend(str(item).strip() for item in args["locations"] if str(item).strip())
+    deduped_locs = list(dict.fromkeys(loc for loc in raw_locs if loc))
+    location = deduped_locs[0] if len(deduped_locs) == 1 else None
     remote_allowed = args.get("remote_allowed")
     experience_level = args.get("experience_level")
 
@@ -441,6 +479,7 @@ def tool_call_to_query_plan(tool_call: ToolCallSpec) -> QueryPlan:
         return QueryPlan(
             intent="CV_MATCHING",
             location=location,
+            locations=deduped_locs,
             remote_allowed=remote_allowed,
             experience_level=experience_level,
         )
@@ -448,6 +487,7 @@ def tool_call_to_query_plan(tool_call: ToolCallSpec) -> QueryPlan:
         return QueryPlan(
             intent="SEMANTIC_RETRIEVAL",
             location=location,
+            locations=deduped_locs,
             remote_allowed=remote_allowed,
             experience_level=experience_level,
         )
@@ -458,7 +498,7 @@ def tool_call_to_query_plan(tool_call: ToolCallSpec) -> QueryPlan:
         and remote_allowed is True
         and not roles
         and not skills
-        and not location
+        and not deduped_locs
         and not experience_level
     ):
         op = "remote_count"
@@ -469,6 +509,7 @@ def tool_call_to_query_plan(tool_call: ToolCallSpec) -> QueryPlan:
         roles=roles,
         skills=skills,
         location=location,
+        locations=deduped_locs,
         remote_allowed=remote_allowed,
         experience_level=experience_level,
     )
@@ -482,6 +523,7 @@ def _extract_keywords_from_calls(tool_calls: list[ToolCallSpec]) -> list[str]:
         loc = tc.args.get("location")
         if loc:
             keywords.append(str(loc))
+        keywords.extend(str(item) for item in (tc.args.get("locations") or []) if item)
     return list(dict.fromkeys(keywords))
 
 
@@ -540,7 +582,10 @@ class TriModalRouter:
             "You are the query router for CareerPilot, a tech job market intelligence assistant.\n"
             "Select the appropriate tool call(s) to answer the user's request.\n\n"
             "Tool selection rules:\n"
-            "- Call `match_cv` ONLY when the user pastes a resume/CV or asks to match their own skills/profile.\n"
+            "- Call `match_cv` ONLY when the user pastes a resume/CV or asks to match their own skills/profile. "
+            "Set `has_resume_text: true` ONLY when the message actually contains resume/CV details (skills, "
+            "experience, projects, or education); set `has_resume_text: false` when they only request matching "
+            "without providing resume text (even if the request is long).\n"
             "- Call `count_jobs` ONLY when the user explicitly asks for a number, count, total, or percentage "
             "(e.g. 'how many', 'count', 'percentage of postings', 'what share'). "
             "If asked what percentage/share of postings are remote, MUST pass `remote_allowed: true`.\n"
@@ -605,7 +650,7 @@ class TriModalRouter:
                 plan=QueryPlan(intent="CV_MATCHING"),
                 mode=runtime_mode,
                 offline_reason=offline_reason,
-                tool_calls=[ToolCallSpec(name="match_cv", args={})],
+                tool_calls=[ToolCallSpec(name="match_cv", args={"has_resume_text": True})],
             )
 
         # Rule 2: Offline mode / LLM disabled -> skip inferred filters & run raw hybrid+reranker

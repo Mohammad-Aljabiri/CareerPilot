@@ -45,10 +45,34 @@ class SourceCitation(BaseModel):
     rerank_score: float | None = Field(default=None, description="Cross-encoder relevance logit score")
 
 
+def normalize_locations(
+    location: str | None = None,
+    locations: list[str] | None = None,
+) -> list[str]:
+    """Combine single location and locations list into a deduplicated ordered list."""
+    seen: set[str] = set()
+    result: list[str] = []
+    candidates: list[str] = []
+    if location is not None:
+        candidates.append(str(location))
+    if locations:
+        candidates.extend(str(item) for item in locations)
+    for item in candidates:
+        cleaned = item.strip()
+        if not cleaned:
+            continue
+        key = cleaned.lower()
+        if key not in seen:
+            seen.add(key)
+            result.append(cleaned)
+    return result
+
+
 class RetrievalFilter(BaseModel):
     """Search filter criteria for targeted job retrieval."""
 
     location: str | None = None
+    locations: list[str] | None = None
     remote_allowed: bool | None = None
     experience_level: str | None = None
     work_type: str | None = None
@@ -95,12 +119,27 @@ def build_qdrant_filter(filters: RetrievalFilter | dict[str, Any] | models.Filte
                 )
             )
 
-    loc = filter_dict.get("location")
-    if loc:
+    loc_list = normalize_locations(
+        location=filter_dict.get("location"),
+        locations=filter_dict.get("locations"),
+    )
+    if len(loc_list) == 1:
         must_conditions.append(
             models.FieldCondition(
                 key="location",
-                match=models.MatchText(text=str(loc)),
+                match=models.MatchText(text=loc_list[0]),
+            )
+        )
+    elif len(loc_list) > 1:
+        must_conditions.append(
+            models.Filter(
+                should=[
+                    models.FieldCondition(
+                        key="location",
+                        match=models.MatchText(text=loc),
+                    )
+                    for loc in loc_list
+                ]
             )
         )
 

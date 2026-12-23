@@ -95,7 +95,9 @@ def test_api_query_counting_route():
         assert res.intent == QueryIntent.COUNTING_ANALYTICS
         assert res.target_engine == "PandasAnalyticsEngine"
         assert res.filters_applied is True
-        assert res.tool_calls == [{"name": "count_jobs", "args": {"roles": [], "skills": ["Python"]}}]
+        assert res.tool_calls == [
+            {"name": "count_jobs", "args": {"locations": [], "roles": [], "skills": ["Python"]}}
+        ]
         assert "Python" in res.summary
 
 
@@ -104,7 +106,7 @@ def test_api_query_cv_route():
     mock_synth = MagicMock()
     mock_synth.is_configured = True
     mock_synth.call_with_tools.return_value = {
-        "function_calls": [{"name": "match_cv", "args": {}}],
+        "function_calls": [{"name": "match_cv", "args": {"has_resume_text": True}}],
         "raw_text": None,
     }
     req = UnifiedQueryRequest(query="here is my resume: Senior Python engineer with FastAPI and Docker")
@@ -113,7 +115,7 @@ def test_api_query_cv_route():
         patch("careerpilot.api.get_cv_matcher") as mock_get_matcher,
     ):
         mock_matcher = MagicMock()
-        mock_matcher.match_cv.return_value = MagicMock(top_matches=[])
+        mock_matcher.match_cv.return_value = MagicMock(top_matches=[], mode="online", offline_reason=None)
         mock_get_matcher.return_value = mock_matcher
 
         res = route_and_execute_query(req)
@@ -404,7 +406,7 @@ def test_api_query_cv_route_returns_full_report_payload():
     mock_synth = MagicMock()
     mock_synth.is_configured = True
     mock_synth.call_with_tools.return_value = {
-        "function_calls": [{"name": "match_cv", "args": {}}],
+        "function_calls": [{"name": "match_cv", "args": {"has_resume_text": True}}],
         "raw_text": None,
     }
     with (
@@ -492,7 +494,7 @@ def test_api_query_cv_route_forwards_filters():
     mock_synth = MagicMock()
     mock_synth.is_configured = True
     mock_synth.call_with_tools.return_value = {
-        "function_calls": [{"name": "match_cv", "args": {}}],
+        "function_calls": [{"name": "match_cv", "args": {"has_resume_text": True}}],
         "raw_text": None,
     }
     with (
@@ -500,7 +502,7 @@ def test_api_query_cv_route_forwards_filters():
         patch("careerpilot.api.get_cv_matcher") as mock_get_matcher,
     ):
         mock_matcher = MagicMock()
-        mock_matcher.match_cv.return_value = MagicMock(top_matches=[])
+        mock_matcher.match_cv.return_value = MagicMock(top_matches=[], mode="online", offline_reason=None)
         mock_get_matcher.return_value = mock_matcher
 
         res = route_and_execute_query(req)
@@ -526,11 +528,13 @@ def test_cv_match_request_defaults_and_reranker_wiring():
     with (
         patch.object(api_mod, "_cv_matcher", None),
         patch("careerpilot.api.get_retriever", return_value=mock_retriever),
+        patch("careerpilot.api.get_gemini_synthesizer", return_value=MagicMock()),
     ):
         matcher = api_mod.get_cv_matcher()
         assert matcher.vector_store is mock_retriever.vector_store
         assert matcher.embedder is mock_retriever.embedder
         assert matcher.reranker is mock_retriever.reranker
+        assert matcher._synthesizer is not None
 
 
 def test_api_query_compound_analytics_and_qualitative_comparison():
@@ -795,34 +799,21 @@ def test_api_mixed_analytics_and_search_runs_both():
     assert passed_filters.remote_allowed is True
 
 
-def test_api_match_cv_without_attachment_handles_empty_prompt():
-    """Bare match_cv prompt with no attachment or skills asks user to provide resume input."""
-    empty_report = CVMatchReport(
-        candidate_profile=CandidateProfile(
-            summary="Match my skills against remote AI roles...",
-            technical_skills=[],
-            tools_and_frameworks=[],
-        ),
-        total_jobs_evaluated=1,
-        top_matches=[
-            SkillGapAnalysis(
-                job_id="1",
-                title="AI Engineer",
-                company_name="Acme",
-                location="Remote",
-                job_posting_url="https://www.linkedin.com/jobs/view/1",
-                match_score=0.5,
-                fit_percentage=0.0,
-                matched_skills=[],
-                missing_skills=["Python"],
-                required_skills=["Python"],
-            )
-        ],
+def test_api_match_cv_without_attachment_handles_long_question_without_resume():
+    """Long match_cv request with no attachment and has_resume_text=False must ask for resume input."""
+    long_query = (
+        "Could you please carefully evaluate my background and match my resume against open "
+        "remote machine learning and backend engineering roles in Austin or New York that "
+        "offer strong career growth, collaborative teams, and mentorship opportunities?"
     )
+    assert len(long_query.split()) > 25
+
     mock_synth = MagicMock()
     mock_synth.is_configured = True
     mock_synth.call_with_tools.return_value = {
-        "function_calls": [{"name": "match_cv", "args": {"remote_allowed": True}}],
+        "function_calls": [
+            {"name": "match_cv", "args": {"remote_allowed": True, "has_resume_text": False}}
+        ],
         "raw_text": None,
     }
     with (
@@ -830,14 +821,39 @@ def test_api_match_cv_without_attachment_handles_empty_prompt():
         patch("careerpilot.api.get_cv_matcher") as mock_get_matcher,
     ):
         mock_matcher = MagicMock()
-        mock_matcher.match_cv.return_value = empty_report
         mock_get_matcher.return_value = mock_matcher
 
-        res = route_and_execute_query(
-            UnifiedQueryRequest(query="Match my skills against remote AI roles")
-        )
+        res = route_and_execute_query(UnifiedQueryRequest(query=long_query))
 
+    mock_matcher.match_cv.assert_not_called()
     assert res.intent == QueryIntent.CV_MATCHING
     assert res.data["requires_cv_input"] is True
     assert res.data["matches"] == []
     assert "paste your resume" in res.summary.lower()
+
+
+def test_api_query_forwards_multiple_locations_offline_and_analytics(monkeypatch):
+    """Explicit locations list is preserved offline (match any) and forwarded to analytics tools."""
+    monkeypatch.setenv("CAREERPILOT_OFFLINE", "1")
+    mock_retrieval = RetrievalResponse(
+        query="Python engineer roles",
+        total_candidates=0,
+        citations=[],
+        grounded_context="",
+    )
+    with patch("careerpilot.api.get_retriever") as mock_get_retriever:
+        mock_retriever = MagicMock()
+        mock_retriever.retrieve.return_value = mock_retrieval
+        mock_get_retriever.return_value = mock_retriever
+
+        res = route_and_execute_query(
+            UnifiedQueryRequest(
+                query="Python engineer roles",
+                locations=["Austin", "New York"],
+            )
+        )
+    assert res.mode == "offline"
+    assert res.filters_applied is True
+    passed = mock_retriever.retrieve.call_args.kwargs["filters"]
+    assert passed.locations == ["Austin", "New York"]
+    assert passed.location is None

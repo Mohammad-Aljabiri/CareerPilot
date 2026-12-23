@@ -88,6 +88,8 @@ def test_analytics_tool_selection_cases_execute_in_pandas():
         [{"name": "top_skills", "args": {"limit": 999}}],
         [{"name": "search_jobs", "args": {"unexpected_field": "abc"}}],
         [{"name": "count_jobs", "args": "not-a-dict"}],
+        [{"name": "match_cv", "args": {}}],
+        [{"name": "match_cv", "args": {"has_resume_text": []}}],
     ],
 )
 def test_validate_tool_calls_rejects_invalid_payloads(bad_calls: list[Any]):
