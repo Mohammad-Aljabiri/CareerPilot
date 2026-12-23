@@ -357,6 +357,8 @@ def render_results_markdown(results: dict[str, Any]) -> str:
         lines.append(
             f"- **Status**: `evaluated` ({cv['num_cvs']} synthetic candidate profiles, {rerank_mode})"
         )
+        if cv.get("evaluated_at_utc"):
+            lines.append(f"- **Evaluated At**: {cv['evaluated_at_utc']}")
         if cv.get("device") or cv.get("reranker_max_length"):
             lines.append(
                 f"- **Runtime Config**: `device={cv.get('device')}`, "

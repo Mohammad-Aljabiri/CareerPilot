@@ -9,6 +9,8 @@ Reproducible benchmark suite evaluating dense, sparse, hybrid RRF, and cross-enc
   - `labels_extended.jsonl` (9,050 LLM-judged labels from `gemini-3.1-flash-lite`; not human-validated)
   - `pooled_candidates.json` (historical pooled candidates)
   - `judge_agreement_300.json` (300-pair inter-judge consistency audit)
+  - `synthetic_cvs.jsonl` (25 synthetic CV profiles across 9 role tracks for Phase 2 CV matching regression checks)
+- `eval/cv_benchmark.py` — Phase 2 CV matching regression benchmark writing `eval/cache/cv_benchmark.json`.
 - `eval/metrics.py` — Single canonical metrics module applying the zero-strict query exclusion rule (`N = 86 / 57 / 29`) across all strict metrics, CIs, and paired bootstrap tests.
 - `eval/pipeline.py` — Staged pipeline (`collect`, `latency`, `metrics`) writing `eval/cache/candidates.json`, `eval/cache/latencies.json`, and `eval/results.json`.
 - `eval/report.py` — Renders `eval/results.md` exclusively from `eval/results.json` with zero hardcoded numbers.

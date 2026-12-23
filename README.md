@@ -4,8 +4,6 @@
 
 **CareerPilot** is a tri-modal tech job intelligence and career assistant built with FastAPI, React/TypeScript, Qdrant, `BAAI/bge-m3`, `BAAI/bge-reranker-v2-m3`, and Gemini.
 
-<!-- TODO: add docs/demo.gif -->
-
 ---
 
 ## Architecture & Dataset
@@ -64,31 +62,31 @@ Evaluated via `eval/run.py` against the full Qdrant server (`35,963` chunks, `6,
 
 ### 3. Phase 2 CV Matching Benchmark (25 Synthetic Profiles, Production Parity)
 
-Evaluated end-to-end with `BGEReranker` (`cuda`, `torch.float32`, `reranker_max_length=192`) against the 35,963-chunk server index. The 25-CV suite (`eval/data/synthetic_cvs.jsonl`) is a **synthetic regression benchmark** across 9 role tracks (including 5 entry-level profiles); `Skill Extraction (P / R / F1)` measures canonical 64-skill taxonomy extraction as a sanity check and is distinct from real-world candidate generalization.
+Evaluated end-to-end with `BGEReranker` (`cuda`, `torch.float32`, `reranker_max_length=192`) against the 35,963-chunk server index (`2026-12-23 18:53:56 UTC`). The 25-CV suite (`eval/data/synthetic_cvs.jsonl`) is a **synthetic regression benchmark** across 9 role tracks (including 5 entry-level profiles); `Skill Extraction (P / R / F1)` measures canonical 64-skill taxonomy extraction as a sanity check and is distinct from real-world candidate generalization.
 
 | Metric | Value | Details |
 | :--- | :---: | :--- |
 | **Role Hit@5** | **100.0%** | 25 / 25 synthetic CVs |
-| **Skill Extraction (P / R / F1)** | **100.0%** | `P=100.0%`, `R=100.0%` (canonical taxonomy sanity check) |
+| **Skill Extraction (P / R / F1)** | **95.0%** | `P=95.4%`, `R=94.6%` (canonical taxonomy sanity check) |
 | **Zero-Skill Leak Rate** | **0.0%** | `0/1` zero-skill top-5 matches > 0% fit |
 | **Forbidden Role Bias Rate** | **0.0%** | `0/18` non-AI CVs triggered AI-role bias |
 | **Seniority Mismatch@5** | **0.0%** | `0/25` senior top-5 roles for 5 entry-level CVs |
-| **Mean Match Latency** | **1,840.5 ms** | `p50=1,846.1 ms`, `p95=1,921.2 ms` |
+| **Mean Match Latency** | **4,571.6 ms** | `p50=3,385.4 ms`, `p95=12,862.4 ms` |
 
 <details>
 <summary>Track-by-track CV benchmark breakdown (9 tracks, 25 synthetic CVs)</summary>
 
 | Track | CVs | Role Hit@5 | Mean Skill F1 | Forbidden Bias Rate |
 | :--- | :---: | :---: | :---: | :---: |
-| AI/ML Engineer | 4 | 100.0% | 100.0% | 0.0% |
+| AI/ML Engineer | 4 | 100.0% | 97.4% | 0.0% |
 | Data Scientist | 3 | 100.0% | 100.0% | 0.0% |
 | Backend Python | 4 | 100.0% | 100.0% | 0.0% |
-| Frontend React | 3 | 100.0% | 100.0% | 0.0% |
+| Frontend React | 3 | 100.0% | 95.2% | 0.0% |
 | DevOps/Cloud | 2 | 100.0% | 100.0% | 0.0% |
 | Data Engineer | 3 | 100.0% | 100.0% | 0.0% |
 | QA | 2 | 100.0% | 100.0% | 0.0% |
 | Security | 2 | 100.0% | 100.0% | 0.0% |
-| Product/Non-tech | 2 | 100.0% | 100.0% | 0.0% |
+| Product/Non-tech | 2 | 100.0% | 50.0% | 0.0% |
 
 </details>
 
@@ -96,8 +94,8 @@ Evaluated end-to-end with `BGEReranker` (`cuda`, `torch.float32`, `reranker_max_
 
 ## Engineering Trade-offs
 
-- **Weighted 3:1 Sparse:Dense RRF vs. 1:1 Baseline**: Shifting Qdrant RRF weights from `1:1` to `3:1` Sparse:Dense lifted live Job nDCG@10 from `0.5986` to `0.6049` and Depth-15 Chunk nDCG@10 from `0.5659` (`1:1 -> Rerank`) to `0.5799` (and unreranked Hybrid RRF Chunk nDCG@10 from `0.4884` to `0.5103`) because keyword-dense tech job postings reward exact lexical precision on frameworks, languages, and titles.
-- **Reranker `max_length=192` vs. `384` Ablation**: Increasing cross-encoder `max_length` from `192` to `384` more than doubled retrieval p50 latency from `753.52 ms` (`753.5 ms`) to `1,610.76 ms` (`1,610.8 ms`) and CV matching mean latency from `1,569.1 ms` to `2,720.3 ms`, while *lowering* Job nDCG@10 from `0.6049` to `0.5919` and CV Role Hit@5 from `100.0%` to `95.0%` because longer windows pull in trailing company/EEO boilerplate.
+- **Weighted 3:1 Sparse:Dense RRF vs. 1:1 Baseline**: Shifting Qdrant RRF weights from `1:1` to `3:1` Sparse:Dense lifted live Job nDCG@10 from `0.5986` (prior `1:1 → Rerank` run) to `0.6049` and Depth-15 Chunk nDCG@10 from `0.5659` (`1:1 -> Rerank`) to `0.5799` (and unreranked Hybrid RRF Chunk nDCG@10 from `0.4884` to `0.5103`) because keyword-dense tech job postings reward exact lexical precision on frameworks, languages, and titles.
+- **Reranker `max_length=192` vs. `384` Ablation**: From a separate prior ablation run (not included in the latest `eval/results.md`), increasing cross-encoder `max_length` from `192` to `384` more than doubled retrieval p50 latency from `753.52 ms` to `1,610.76 ms` (and pre-LLM-extraction CV matching mean latency from `1,569.1 ms` to `2,720.3 ms`; the current LLM-extracted `max_length=192` CV mean latency is `4,571.6 ms`), while *lowering* Job nDCG@10 from `0.6049` to `0.5919` and CV Role Hit@5 from `100.0%` to `95.0%` because longer windows pull in trailing company/EEO boilerplate.
 - **Auto-FP16 Gated on CUDA Compute Capability >= 8.0**: `BGEReranker` (`careerpilot/reranker.py`) enables FP16 automatically only on Ampere+ GPUs (`SM >= 8.0`) and stays in `torch.float32` on older CUDA architectures or CPU, avoiding a measured **5.33x FP16 slowdown** on the GTX 1660 SUPER (Turing / SM 7.5) caused by the absence of FP16 Tensor Cores.
 - **Gemini Tool Calling, Explicit-Only Offline Fallback & Filter Relaxation**: `TriModalRouter` (`careerpilot/router.py`) uses Gemini native function calling to dispatch single or multiple analytics tools (`PandasAnalyticsEngine`), `match_cv`, and `search_jobs` (including mixed analytics + search and match-any `locations`). When offline or if Gemini fails/returns invalid args, inferred filters are skipped and plain hybrid search + reranker runs with explicit user filters preserved; online, `careerpilot/api.py` relaxes inferred filters if overly strict phrasing yields zero Qdrant matches.
 

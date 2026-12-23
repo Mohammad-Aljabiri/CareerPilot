@@ -126,6 +126,7 @@ Measured on `cuda` (`torch.float32`, `max_length=192`, 3 warmup queries, 90 time
 ## 5. CV Matching Benchmark (Phase 2)
 
 - **Status**: `evaluated` (25 synthetic candidate profiles, With BGEReranker (Production Parity))
+- **Evaluated At**: 2026-12-23 18:53:56 UTC
 - **Runtime Config**: `device=cuda`, `reranker_dtype=torch.float32`, `reranker_max_length=192`
 - **Benchmark Scope**: The 25-CV suite is a synthetic regression benchmark; `mean_skill_precision`/`recall`/`f1` serve as a canonical taxonomy extraction sanity check, distinct from real-world candidate generalization.
 
