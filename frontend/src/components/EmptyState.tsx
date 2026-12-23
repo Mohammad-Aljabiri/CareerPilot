@@ -5,6 +5,7 @@ interface EmptyStateProps {
   onSelectPrompt: (prompt: string) => void;
   onOpenCVMode: () => void;
   indexedJobs?: number;
+  isOfflineMode?: boolean;
 }
 
 const EXAMPLE_QUESTIONS = [
@@ -25,7 +26,7 @@ const EXAMPLE_QUESTIONS = [
   {
     index: '03',
     title: 'Skills gap for my resume',
-    description: 'Upload your resume or paste experience to compare 64 skills against open roles.',
+    description: 'Upload your resume or paste experience to compare your skills against open roles.',
     actionType: 'tab',
     query: '',
   },
@@ -42,6 +43,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   onSelectPrompt,
   onOpenCVMode,
   indexedJobs = 6804,
+  isOfflineMode = false,
 }) => {
   const handleItemClick = (item: (typeof EXAMPLE_QUESTIONS)[0]) => {
     if (item.actionType === 'tab') {
@@ -68,27 +70,31 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         </h2>
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          {EXAMPLE_QUESTIONS.map((item) => (
-            <button
-              key={item.index}
-              type="button"
-              onClick={() => handleItemClick(item)}
-              className="group flex h-full flex-col justify-start rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-left shadow-[0_1px_2px_rgba(28,25,23,0.03)] transition-colors duration-150 hover:border-[var(--accent-border)] dark:shadow-none"
-            >
-              <div className="flex w-full items-center justify-between">
-                <span className="font-mono text-[11px] font-medium tabular-nums text-[var(--accent)] opacity-85">
-                  {item.index}
+          {EXAMPLE_QUESTIONS.map((item) => {
+            const requiresOnline = isOfflineMode && item.index === '04';
+            return (
+              <button
+                key={item.index}
+                type="button"
+                disabled={requiresOnline}
+                onClick={() => handleItemClick(item)}
+                className="group flex h-full flex-col justify-start rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-left shadow-[0_1px_2px_rgba(28,25,23,0.03)] transition-colors duration-150 hover:border-[var(--accent-border)] disabled:cursor-not-allowed disabled:opacity-55 dark:shadow-none"
+              >
+                <div className="flex w-full items-center justify-between">
+                  <span className="font-mono text-[11px] font-medium tabular-nums text-[var(--accent)] opacity-85">
+                    {item.index}
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]" />
+                </div>
+                <span className="mt-2 text-sm font-medium text-[var(--text-primary)]">
+                  {item.title}
                 </span>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent)]" />
-              </div>
-              <span className="mt-2 text-sm font-medium text-[var(--text-primary)]">
-                {item.title}
-              </span>
-              <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
-                {item.description}
-              </p>
-            </button>
-          ))}
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
+                  {requiresOnline ? 'Requires online mode (LLM tool calling).' : item.description}
+                </p>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

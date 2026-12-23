@@ -6,6 +6,7 @@ interface ChatInputProps {
   setInput: (value: string) => void;
   onSubmit: () => void;
   isLoading: boolean;
+  isOfflineMode?: boolean;
   loadingStatus?: string;
   placeholder?: string;
 }
@@ -15,9 +16,20 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   setInput,
   onSubmit,
   isLoading,
-  loadingStatus = 'Searching postings & analyzing requirements...',
-  placeholder = 'Ask about roles, skills, or salaries (e.g. "What do AI internships ask for?")...',
+  isOfflineMode = false,
+  loadingStatus,
+  placeholder,
 }) => {
+  const effectiveLoadingStatus =
+    loadingStatus ??
+    (isOfflineMode
+      ? 'Running hybrid search & reranking...'
+      : 'Searching postings & analyzing requirements...');
+  const effectivePlaceholder =
+    placeholder ??
+    (isOfflineMode
+      ? 'Search roles by meaning (offline: no inferred filters or analytics)...'
+      : 'Ask about roles, skills, or salaries (e.g. "What do AI internships ask for?")...');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -43,7 +55,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         {isLoading && (
           <div className="mb-2 flex items-center gap-2 px-0.5 text-xs text-[var(--text-muted)]">
             <Loader2 className="h-3 w-3 animate-spin" />
-            <span>{loadingStatus}</span>
+            <span>{effectiveLoadingStatus}</span>
           </div>
         )}
 
@@ -54,7 +66,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={placeholder}
+            placeholder={effectivePlaceholder}
             disabled={isLoading}
             className="max-h-40 w-full resize-none bg-transparent px-2.5 py-1.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none focus:ring-0"
           />

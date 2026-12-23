@@ -4,6 +4,10 @@ export interface HealthResponse {
   version: string;
   indexed_jobs?: number | null;
   indexed_chunks?: number | null;
+  mode?: 'online' | 'offline';
+  llm_configured?: boolean;
+  offline_mode?: boolean;
+  offline_reason?: string | null;
   error?: string;
 }
 
@@ -89,6 +93,10 @@ export interface CVMatchReport {
   total_jobs_evaluated: number;
   top_matches: SkillGapAnalysis[];
   common_missing_skills: [string, number][];
+  mode?: 'online' | 'offline';
+  offline_reason?: string | null;
+  filters_applied?: boolean;
+  skills_evaluated?: boolean;
 }
 
 export interface StageLatency {

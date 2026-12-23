@@ -5,12 +5,14 @@ interface CVDropzoneProps {
   onAnalyzeFile: (file: File, topK: number, remoteOnly: boolean) => void;
   onAnalyzeText: (text: string, topK: number, remoteOnly: boolean) => void;
   isLoading: boolean;
+  isOfflineMode?: boolean;
 }
 
 export const CVDropzone: React.FC<CVDropzoneProps> = ({
   onAnalyzeFile,
   onAnalyzeText,
   isLoading,
+  isOfflineMode = false,
 }) => {
   const [dragActive, setDragActive] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -67,7 +69,7 @@ export const CVDropzone: React.FC<CVDropzoneProps> = ({
               Resume gap analysis
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
-              Compare your resume against 64 tracked technical skills to find matching roles and missing requirements.
+              Compare your resume against open tech roles to find matching positions and missing requirements.
             </p>
           </div>
 
@@ -144,7 +146,9 @@ export const CVDropzone: React.FC<CVDropzoneProps> = ({
                     <span className="underline underline-offset-2">browse file</span>
                   </p>
                   <p className="mt-1 text-xs text-[var(--text-muted)]">
-                    PDF, TXT, or MD · OCR supported
+                    {isOfflineMode
+                      ? 'PDF, TXT, or MD · text-based PDFs only (OCR requires online mode)'
+                      : 'PDF, TXT, or MD · OCR supported'}
                   </p>
                 </div>
               ) : (
@@ -222,11 +226,11 @@ export const CVDropzone: React.FC<CVDropzoneProps> = ({
               {isLoading ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>Analyzing resume...</span>
+                  <span>{isOfflineMode ? 'Searching roles...' : 'Analyzing resume...'}</span>
                 </>
               ) : (
                 <>
-                  <span>Analyze resume</span>
+                  <span>{isOfflineMode ? 'Find similar roles (offline)' : 'Analyze resume'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </>
               )}

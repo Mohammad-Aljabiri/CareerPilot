@@ -32,6 +32,7 @@ function getInitials(name?: string): string {
 
 export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report }) => {
   const profile = report.candidate_profile;
+  const isOffline = report.mode === 'offline' || report.skills_evaluated === false;
   const technicalSkills = profile.technical_skills || [];
   const toolsAndFrameworks = profile.tools_and_frameworks || [];
   const allSkills = [...technicalSkills, ...toolsAndFrameworks];
@@ -40,8 +41,17 @@ export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Top Summary Row */}
-      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+      {isOffline ? (
+        <div
+          role="status"
+          className="rounded-xl border border-[var(--amber-border)] bg-[var(--amber-bg)] px-4 py-3 text-xs leading-relaxed text-[var(--amber-text)]"
+        >
+          Offline CV match — showing top{' '}
+          <span className="font-mono tabular-nums">{report.top_matches.length}</span> similar roles via hybrid search + reranker. Profile extraction, skill-gap percentages, and seniority stretch tags require online mode.
+        </div>
+      ) : (
+        /* Top Summary Row */
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
         {/* Left: Combined Profile & Skills Card */}
         <section className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 lg:col-span-7">
           <div>
@@ -152,6 +162,7 @@ export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report
           )}
         </section>
       </div>
+      )}
 
       {/* Full-Width Matching Roles Section (2-Column Grid) */}
       <section className="flex flex-col gap-3">
@@ -187,7 +198,7 @@ export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report
                             Remote
                           </span>
                         )}
-                        {match.seniority_match === 'stretch' && (
+                        {!isOffline && match.seniority_match === 'stretch' && (
                           <span className="rounded bg-[var(--amber-bg)] px-1.5 py-0.5 text-[10px] font-medium leading-none text-[var(--amber-text)]">
                             Stretch
                           </span>
@@ -204,12 +215,14 @@ export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]">
-                        {fit.toFixed(0)}%{' '}
-                        <span className="font-normal text-[var(--text-muted)]">
-                          ({match.matched_skills.length}/{totalRequired})
+                      {!isOffline && (
+                        <span className="font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+                          {fit.toFixed(0)}%{' '}
+                          <span className="font-normal text-[var(--text-muted)]">
+                            ({match.matched_skills.length}/{totalRequired})
+                          </span>
                         </span>
-                      </span>
+                      )}
 
                       {match.job_posting_url && (
                         <a
@@ -225,61 +238,70 @@ export const SkillsGapVisualizer: React.FC<SkillsGapVisualizerProps> = ({ report
                     </div>
                   </div>
 
-                  {/* Compact inline Matched & Missing sections */}
-                  <div className="mt-2.5 grid grid-cols-1 gap-2.5 border-t border-[var(--border-hairline)] pt-2.5 sm:grid-cols-2">
-                    <div>
-                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                        <span>
-                          Matched (<span className="font-mono tabular-nums">{match.matched_skills.length}</span>)
-                        </span>
+                  {isOffline ? (
+                    match.section_snippet && (
+                      <p className="mt-2.5 border-t border-[var(--border-hairline)] pt-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
+                        {match.section_snippet}
+                        {match.section_snippet.length >= 200 ? '…' : ''}
+                      </p>
+                    )
+                  ) : (
+                    /* Compact inline Matched & Missing sections */
+                    <div className="mt-2.5 grid grid-cols-1 gap-2.5 border-t border-[var(--border-hairline)] pt-2.5 sm:grid-cols-2">
+                      <div>
+                        <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                          <span>
+                            Matched (<span className="font-mono tabular-nums">{match.matched_skills.length}</span>)
+                          </span>
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {match.matched_skills.length > 0 ? (
+                            match.matched_skills.map((s, idx) => (
+                              <span
+                                key={idx}
+                                className="rounded-md bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] text-[var(--text-primary)]"
+                              >
+                                {s}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-[11px] text-[var(--text-muted)]">None detected</span>
+                          )}
+                        </div>
                       </div>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {match.matched_skills.length > 0 ? (
-                          match.matched_skills.map((s, idx) => (
-                            <span
-                              key={idx}
-                              className="rounded-md bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] text-[var(--text-primary)]"
-                            >
-                              {s}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="text-[11px] text-[var(--text-muted)]">None detected</span>
-                        )}
-                      </div>
-                    </div>
 
-                    <div>
-                      <div className="text-[11px] font-medium text-[var(--text-muted)]">
-                        Missing (<span className="font-mono tabular-nums">{match.missing_skills.length}</span>)
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {match.missing_skills.length > 0 ? (
-                          match.missing_skills.map((s, idx) => (
-                            <span
-                              key={idx}
-                              className="rounded-md bg-[var(--amber-bg)] px-2 py-0.5 text-[11px] text-[var(--amber-text)]"
-                            >
-                              {s}
+                      <div>
+                        <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                          Missing (<span className="font-mono tabular-nums">{match.missing_skills.length}</span>)
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {match.missing_skills.length > 0 ? (
+                            match.missing_skills.map((s, idx) => (
+                              <span
+                                key={idx}
+                                className="rounded-md bg-[var(--amber-bg)] px-2 py-0.5 text-[11px] text-[var(--amber-text)]"
+                              >
+                                {s}
+                              </span>
+                            ))
+                          ) : match.matched_skills.length > 0 ? (
+                            <span className="text-[11px] text-[var(--emerald-text)]">
+                              All listed skills matched
                             </span>
-                          ))
-                        ) : match.matched_skills.length > 0 ? (
-                          <span className="text-[11px] text-[var(--emerald-text)]">
-                            All listed skills matched
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-[var(--text-muted)]">
-                            No technical skills listed
-                          </span>
-                        )}
+                          ) : (
+                            <span className="text-[11px] text-[var(--text-muted)]">
+                              No technical skills listed
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Compact gap advice line */}
-                {match.recommendations && match.recommendations.length > 0 && (
+                {!isOffline && match.recommendations && match.recommendations.length > 0 && (
                   <div className="mt-2 border-t border-[var(--border-hairline)] pt-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
                     {match.recommendations.map((rec, idx) => (
                       <p key={idx}>{rec}</p>

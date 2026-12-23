@@ -15,6 +15,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  health,
   theme,
   onToggleTheme,
   onClearHistory,
@@ -22,14 +23,38 @@ export const Header: React.FC<HeaderProps> = ({
   activeTab,
   onSelectTab,
 }) => {
+  const isOffline = health?.mode === 'offline' || health?.offline_mode === true;
+  const showModePill = health?.mode === 'online' || health?.mode === 'offline';
+
   return (
     <header className="sticky top-0 z-30 w-full border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/90 backdrop-blur-md transition-colors">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        {/* Left: Editorial Wordmark */}
-        <div className="flex items-center shrink-0">
+        {/* Left: Editorial Wordmark + subtle runtime mode indicator */}
+        <div className="flex items-center gap-2.5 shrink-0">
           <span className="font-editorial text-xl font-medium tracking-tight text-[var(--text-primary)]">
             CareerPilot
           </span>
+          {showModePill && (
+            <span
+              title={
+                isOffline
+                  ? 'Offline mode: hybrid search + reranker only (explicit user filters still apply)'
+                  : 'Online mode: LLM tool calling & synthesis active'
+              }
+              className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none ${
+                isOffline
+                  ? 'border-[var(--amber-border)] bg-[var(--amber-bg)] text-[var(--amber-text)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isOffline ? 'bg-amber-500' : 'bg-[#10B981]'
+                }`}
+              />
+              {isOffline ? 'Offline' : 'Online'}
+            </span>
+          )}
         </div>
 
         {/* Center: Segmented Tabs with Crisp Terracotta Indicator */}

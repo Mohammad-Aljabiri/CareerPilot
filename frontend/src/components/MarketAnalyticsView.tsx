@@ -5,6 +5,7 @@ interface MarketAnalyticsViewProps {
   onSelectQuery: (query: string) => void;
   isLoading: boolean;
   indexedJobs?: number;
+  isOfflineMode?: boolean;
 }
 
 const STATISTICAL_QUERIES = [
@@ -50,6 +51,7 @@ export const MarketAnalyticsView: React.FC<MarketAnalyticsViewProps> = ({
   onSelectQuery,
   isLoading,
   indexedJobs = 6804,
+  isOfflineMode = false,
 }) => {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col px-4 py-8 sm:px-6">
@@ -64,6 +66,17 @@ export const MarketAnalyticsView: React.FC<MarketAnalyticsViewProps> = ({
         </p>
       </div>
 
+      {isOfflineMode && (
+        <div
+          role="status"
+          className="mt-5 rounded-xl border border-[var(--amber-border)] bg-[var(--amber-bg)] px-4 py-3 text-xs leading-relaxed text-[var(--amber-text)]"
+        >
+          Offline mode is active. Exact counts, distributions, and salary aggregations require online LLM tool calling (configure{' '}
+          <code className="font-mono">GEMINI_API_KEY</code> and disable{' '}
+          <code className="font-mono">CAREERPILOT_OFFLINE</code> to enable these queries).
+        </div>
+      )}
+
       {/* Example Queries Grid */}
       <div className="mt-6 flex flex-col gap-3">
         <h3 className="text-xs font-medium text-[var(--text-muted)]">
@@ -75,7 +88,7 @@ export const MarketAnalyticsView: React.FC<MarketAnalyticsViewProps> = ({
             <button
               key={idx}
               type="button"
-              disabled={isLoading}
+              disabled={isLoading || isOfflineMode}
               onClick={() => onSelectQuery(item.query)}
               className="group flex h-full flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent-border)] disabled:cursor-not-allowed disabled:opacity-50"
             >

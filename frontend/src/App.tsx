@@ -171,12 +171,16 @@ export default function App() {
       const botMessage: ChatMessage = {
         id: crypto.randomUUID(),
         role: 'assistant',
-        content: `Analyzed resume for ${report.candidate_profile.candidate_name || 'Candidate'}. Identified ${
-          report.top_matches.length
-        } matching positions across technical postings.`,
+        content:
+          report.mode === 'offline' || report.skills_evaluated === false
+            ? `Offline CV match: retrieved ${report.top_matches.length} similar roles via hybrid search + reranker (LLM skill-gap analysis unavailable).`
+            : `Analyzed resume for ${report.candidate_profile.candidate_name || 'Candidate'}. Identified ${report.top_matches.length} matching positions across technical postings.`,
         timestamp: Date.now(),
         intent: 'cv_matching',
         cvReport: report,
+        mode: report.mode,
+        offlineReason: report.offline_reason,
+        filtersApplied: report.filters_applied,
       };
 
       setMessages((prev) => [...prev, botMessage]);
@@ -216,10 +220,16 @@ export default function App() {
       const botMessage: ChatMessage = {
         id: crypto.randomUUID(),
         role: 'assistant',
-        content: `Analyzed resume text. Identified ${report.top_matches.length} matching positions across technical postings.`,
+        content:
+          report.mode === 'offline' || report.skills_evaluated === false
+            ? `Offline CV match: retrieved ${report.top_matches.length} similar roles via hybrid search + reranker (LLM skill-gap analysis unavailable).`
+            : `Analyzed resume text. Identified ${report.top_matches.length} matching positions across technical postings.`,
         timestamp: Date.now(),
         intent: 'cv_matching',
         cvReport: report,
+        mode: report.mode,
+        offlineReason: report.offline_reason,
+        filtersApplied: report.filters_applied,
       };
 
       setMessages((prev) => [...prev, botMessage]);
@@ -244,6 +254,7 @@ export default function App() {
 
   const indexedJobs = health?.indexed_jobs ?? 6804;
   const indexedChunks = health?.indexed_chunks ?? 35963;
+  const isOfflineMode = health?.mode === 'offline' || health?.offline_mode === true;
 
   return (
     <div className="flex h-screen flex-col bg-[var(--bg-canvas)] font-sans text-[var(--text-primary)] transition-colors duration-150">
@@ -269,6 +280,7 @@ export default function App() {
                   onSelectPrompt={(p) => handleSendMessage(p)}
                   onOpenCVMode={() => setActiveTab('resume')}
                   indexedJobs={indexedJobs}
+                  isOfflineMode={isOfflineMode}
                 />
               ) : (
                 <div className="pt-2 sm:pt-4 pb-8">
@@ -287,6 +299,7 @@ export default function App() {
                 onAnalyzeFile={handleAnalyzeCVFile}
                 onAnalyzeText={handleAnalyzeCVText}
                 isLoading={isLoading}
+                isOfflineMode={isOfflineMode}
               />
             </div>
           )}
@@ -296,6 +309,7 @@ export default function App() {
               onSelectQuery={(q) => handleSendMessage(q)}
               isLoading={isLoading}
               indexedJobs={indexedJobs}
+              isOfflineMode={isOfflineMode}
             />
           )}
         </div>
@@ -317,6 +331,7 @@ export default function App() {
           setInput={setInput}
           onSubmit={() => handleSendMessage()}
           isLoading={isLoading}
+          isOfflineMode={isOfflineMode}
         />
       )}
 
