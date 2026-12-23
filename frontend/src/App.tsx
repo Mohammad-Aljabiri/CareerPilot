@@ -128,6 +128,10 @@ export default function App() {
         citations: res.citations,
         cvReport,
         analyticsData: res.data,
+        mode: res.mode,
+        offlineReason: res.offline_reason,
+        filtersApplied: res.filters_applied,
+        toolCalls: res.tool_calls,
       };
 
       setMessages((prev) => [...prev, botMessage]);

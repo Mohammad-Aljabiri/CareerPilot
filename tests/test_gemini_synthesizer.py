@@ -148,5 +148,51 @@ def test_gemini_synthesizer_generate_json_uses_short_timeout():
         out = synth.generate_json("Return JSON")
 
     assert out == '{"intent": "SEMANTIC_RETRIEVAL"}'
-    timeout_arg = client_cls.call_args.kwargs["timeout"]
-    assert timeout_arg <= 10.0
+    client_cls.assert_called_once()
+    assert client_cls.call_args.kwargs["timeout"] <= 10.0
+
+
+def test_gemini_synthesizer_call_with_tools():
+    """Verify call_with_tools sends functionDeclarations and parses functionCall responses."""
+    mock_client = MagicMock()
+    mock_response = MagicMock()
+    mock_response.status_code = 200
+    mock_response.json.return_value = {
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {"functionCall": {"name": "count_jobs", "args": {"skills": ["Docker"]}}},
+                        {"functionCall": {"name": "salary_stats", "args": {"skills": ["Docker"]}}},
+                    ]
+                }
+            }
+        ]
+    }
+    mock_client.post.return_value = mock_response
+
+    synth = GeminiSynthesizer(api_key="fake-test-key", http_client=mock_client)
+    result = synth.call_with_tools(
+        prompt="Count and salary for Docker",
+        tool_declarations=[{"name": "count_jobs", "description": "Count", "parameters": {"type": "OBJECT"}}],
+    )
+    assert result is not None
+    assert result["function_calls"] == [
+        {"name": "count_jobs", "args": {"skills": ["Docker"]}},
+        {"name": "salary_stats", "args": {"skills": ["Docker"]}},
+    ]
+    sent_payload = mock_client.post.call_args.kwargs["json"]
+    assert "tools" in sent_payload
+    assert sent_payload["toolConfig"]["functionCallingConfig"]["mode"] == "ANY"
+
+
+def test_gemini_synthesizer_call_with_tools_returns_none_offline_or_error():
+    """Verify call_with_tools returns None when unconfigured or on HTTP error."""
+    assert GeminiSynthesizer(api_key="").call_with_tools("q", []) is None
+
+    mock_client = MagicMock()
+    mock_resp = MagicMock()
+    mock_resp.status_code = 500
+    mock_resp.text = "error"
+    mock_client.post.return_value = mock_resp
+    assert GeminiSynthesizer(api_key="fake-key", http_client=mock_client).call_with_tools("q", []) is None

@@ -12,9 +12,11 @@ from typing import Any
 import pandas as pd
 
 from careerpilot.router import (
+    ANALYTICS_TOOL_NAMES,
     QueryPlan,
-    TriModalRouter,
+    ToolCallSpec,
     normalize_qdrant_experience_level,
+    tool_call_to_query_plan,
 )
 
 logger = logging.getLogger(__name__)
@@ -212,7 +214,7 @@ class PandasAnalyticsEngine:
             active_filters["roles"] = list(plan.roles)
 
         if include_location and plan.location and "location" in sub.columns:
-            sub = sub[sub["location"].str.contains(re.escape(plan.location), case=False, na=False)]
+            sub = sub[sub["location"].str.contains(plan.location, case=False, na=False, regex=False)]
             active_filters["location"] = plan.location
 
         effective_remote = (
@@ -233,7 +235,7 @@ class PandasAnalyticsEngine:
             )
             norm_exp = self._normalize_experience_level(plan.experience_level)
             if exp_col is not None:
-                sub = sub[sub[exp_col].astype(str).str.contains(re.escape(norm_exp), case=False, na=False)]
+                sub = sub[sub[exp_col].astype(str).str.contains(norm_exp, case=False, na=False, regex=False)]
             active_filters["experience_level"] = norm_exp
 
         if include_skills and plan.skills:
@@ -357,7 +359,7 @@ class PandasAnalyticsEngine:
         else:
             sub = self.df
             if include_location and location and "location" in sub.columns:
-                sub = sub[sub["location"].str.contains(re.escape(location), case=False, na=False)]
+                sub = sub[sub["location"].str.contains(location, case=False, na=False, regex=False)]
             if title_query:
                 sub = sub[self._role_mask(title_query, sub)]
 
@@ -400,27 +402,13 @@ class PandasAnalyticsEngine:
                 | sub["description"].str.contains(pattern, case=False, na=False, regex=True)
             ]
         if location and "location" in sub.columns:
-            sub = sub[sub["location"].str.contains(re.escape(location), case=False, na=False)]
+            sub = sub[sub["location"].str.contains(location, case=False, na=False, regex=False)]
         if remote_only and "remote_allowed" in sub.columns:
             sub = sub[sub["remote_allowed"].fillna(False).astype(bool)]
 
         return len(sub)
 
-    @staticmethod
-    def _plan_from_query(query: str) -> QueryPlan:
-        """Convert a raw natural-language query string into a deterministic QueryPlan."""
-        router = TriModalRouter(offline=True)
-        plan, _, _ = router.plan_deterministic(query)
-        op = router._infer_analytics_op(
-            query.strip(),
-            plan.skills,
-            plan.roles,
-            plan.location,
-            plan.remote_allowed,
-        )
-        return plan.model_copy(update={"intent": "COUNTING_ANALYTICS", "analytics_op": op})
-
-    def _execute_top_skills(self, plan: QueryPlan) -> dict[str, Any]:
+    def _execute_top_skills(self, plan: QueryPlan, *, limit: int = 10) -> dict[str, Any]:
         from careerpilot.cv_matcher import TECHNICAL_SKILLS_TAXONOMY
 
         sub, active_filters = self._apply_plan_filters(self.df, plan, include_skills=False)
@@ -434,7 +422,7 @@ class PandasAnalyticsEngine:
                     ranked.append({"skill": skill, "count": c, "percentage": pct})
 
         ranked.sort(key=lambda x: (-x["count"], x["skill"]))
-        top_skills = ranked[:10]
+        top_skills = ranked[: max(1, limit)]
 
         role_label = ", ".join(plan.roles) if plan.roles else "all tech roles"
         filters_text = self._format_filters_echo(active_filters)
@@ -625,18 +613,68 @@ class PandasAnalyticsEngine:
             "summary": f"The CareerPilot tech dataset contains {total:,} cleaned job postings.",
         }
 
+    def run_tool(self, name: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Execute a single validated analytics tool call against the job DataFrame."""
+        if name not in ANALYTICS_TOOL_NAMES:
+            raise ValueError(f"Unsupported analytics tool: '{name}'.")
+        call_args = dict(args or {})
+        spec = ToolCallSpec(name=name, args=call_args)  # type: ignore[arg-type]
+        plan = tool_call_to_query_plan(spec)
+        if name == "top_skills":
+            limit = int(call_args.get("limit") or 10)
+            return self._execute_top_skills(plan, limit=limit)
+        if name == "salary_stats":
+            return self._execute_salary_stats(plan)
+        if name == "compare_skills":
+            return self._execute_compare_or_multi_skill(plan, is_comparison=True)
+        if len(plan.skills) >= 2:
+            return self._execute_compare_or_multi_skill(plan, is_comparison=False)
+        return self._execute_count(plan)
+
+    def execute_tool_calls(self, tool_calls: list[ToolCallSpec | dict[str, Any]]) -> dict[str, Any]:
+        """Execute one or more validated analytics tool calls and return a combined result."""
+        specs: list[ToolCallSpec] = [
+            tc if isinstance(tc, ToolCallSpec) else ToolCallSpec.model_validate(tc)
+            for tc in tool_calls
+        ]
+        if not specs:
+            raise ValueError("execute_tool_calls requires at least one tool call.")
+        if len(specs) == 1:
+            single = self.run_tool(specs[0].name, specs[0].args)
+            return {**single, "tool_calls": [specs[0].model_dump()]}
+
+        results: list[dict[str, Any]] = []
+        summaries: list[str] = []
+        for spec in specs:
+            res = self.run_tool(spec.name, spec.args)
+            results.append({"tool": spec.name, "args": spec.args, "result": res})
+            summaries.append(res.get("summary", ""))
+
+        combined_filters = {
+            k: v
+            for entry in results
+            for k, v in (entry["result"].get("filters") or {}).items()
+        }
+        return {
+            "type": "multi_tool_analytics",
+            "tool_calls": [s.model_dump() for s in specs],
+            "tool_results": results,
+            "filters": combined_filters,
+            "summary": "\n\n".join(s for s in summaries if s),
+        }
+
     def execute_analytics_query(
         self,
-        query_or_plan: str | QueryPlan,
+        query_or_plan: QueryPlan,
         plan: QueryPlan | None = None,
     ) -> dict[str, Any]:
-        """Execute deterministic pandas aggregation from a QueryPlan or natural-language query."""
-        if isinstance(query_or_plan, QueryPlan):
-            active_plan = query_or_plan
-        elif plan is not None:
-            active_plan = plan
-        else:
-            active_plan = self._plan_from_query(str(query_or_plan))
+        """Execute deterministic pandas aggregation from a structured QueryPlan."""
+        active_plan = query_or_plan if isinstance(query_or_plan, QueryPlan) else plan
+        if active_plan is None:
+            raise TypeError(
+                "execute_analytics_query requires a structured QueryPlan; "
+                "use TriModalRouter tool calling to plan natural-language queries."
+            )
 
         op = active_plan.analytics_op or "count"
 

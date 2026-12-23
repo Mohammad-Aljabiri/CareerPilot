@@ -31,6 +31,11 @@ export interface SourceCitation {
 
 export type QueryIntent = 'cv_matching' | 'counting_analytics' | 'semantic_retrieval';
 
+export interface ToolCallSpec {
+  name: string;
+  args: Record<string, any>;
+}
+
 export interface UnifiedQueryResponse {
   query: string;
   intent: QueryIntent;
@@ -40,6 +45,10 @@ export interface UnifiedQueryResponse {
   summary: string;
   citations: SourceCitation[];
   data: Record<string, any>;
+  mode?: 'online' | 'offline';
+  offline_reason?: string | null;
+  filters_applied?: boolean;
+  tool_calls?: ToolCallSpec[];
 }
 
 export interface CandidateProfile {
@@ -239,5 +248,9 @@ export interface ChatMessage {
   citations?: SourceCitation[];
   cvReport?: CVMatchReport;
   analyticsData?: Record<string, any>;
+  mode?: 'online' | 'offline';
+  offlineReason?: string | null;
+  filtersApplied?: boolean;
+  toolCalls?: ToolCallSpec[];
   error?: string;
 }

@@ -81,18 +81,37 @@ def test_unified_query_request_validation() -> None:
 
 
 def test_api_query_counting_route():
-    """Verify route_and_execute_query handles counting queries via Pandas Engine."""
-    req = UnifiedQueryRequest(query="how many jobs mention Python?")
-    res = route_and_execute_query(req)
-    assert res.intent == QueryIntent.COUNTING_ANALYTICS
-    assert res.target_engine == "PandasAnalyticsEngine"
-    assert "Python" in res.summary
+    """Verify route_and_execute_query dispatches tool calls to Pandas Analytics Engine."""
+    mock_synth = MagicMock()
+    mock_synth.is_configured = True
+    mock_synth.call_with_tools.return_value = {
+        "function_calls": [{"name": "count_jobs", "args": {"skills": ["Python"]}}],
+        "raw_text": None,
+    }
+    with patch("careerpilot.api.get_gemini_synthesizer", return_value=mock_synth):
+        req = UnifiedQueryRequest(query="how many jobs mention Python?")
+        res = route_and_execute_query(req)
+        assert res.mode == "online"
+        assert res.intent == QueryIntent.COUNTING_ANALYTICS
+        assert res.target_engine == "PandasAnalyticsEngine"
+        assert res.filters_applied is True
+        assert res.tool_calls == [{"name": "count_jobs", "args": {"roles": [], "skills": ["Python"]}}]
+        assert "Python" in res.summary
 
 
 def test_api_query_cv_route():
-    """Verify route_and_execute_query handles CV text routing."""
+    """Verify route_and_execute_query dispatches match_cv tool call to CVMatcher."""
+    mock_synth = MagicMock()
+    mock_synth.is_configured = True
+    mock_synth.call_with_tools.return_value = {
+        "function_calls": [{"name": "match_cv", "args": {}}],
+        "raw_text": None,
+    }
     req = UnifiedQueryRequest(query="here is my resume: Senior Python engineer with FastAPI and Docker")
-    with patch("careerpilot.api.get_cv_matcher") as mock_get_matcher:
+    with (
+        patch("careerpilot.api.get_gemini_synthesizer", return_value=mock_synth),
+        patch("careerpilot.api.get_cv_matcher") as mock_get_matcher,
+    ):
         mock_matcher = MagicMock()
         mock_matcher.match_cv.return_value = MagicMock(top_matches=[])
         mock_get_matcher.return_value = mock_matcher
@@ -100,6 +119,7 @@ def test_api_query_cv_route():
         res = route_and_execute_query(req)
         assert res.intent == QueryIntent.CV_MATCHING
         assert res.target_engine == "CVMatcher"
+        assert res.mode == "online"
 
 
 def test_api_query_semantic_route_with_synthesis():
@@ -121,22 +141,30 @@ def test_api_query_semantic_route_with_synthesis():
         grounded_context="[1] Machine Learning Intern at DeepMind\nRequires Python, PyTorch.",
     )
 
-    with patch("careerpilot.api.get_retriever") as mock_get_retriever:
+    with (
+        patch("careerpilot.api.get_retriever") as mock_get_retriever,
+        patch("careerpilot.api.get_gemini_synthesizer") as mock_get_synth,
+    ):
         mock_retriever = MagicMock()
         mock_retriever.retrieve.return_value = mock_retrieval
         mock_get_retriever.return_value = mock_retriever
 
-        with patch("careerpilot.api.get_gemini_synthesizer") as mock_get_synth:
-            mock_synth = MagicMock()
-            mock_synth.synthesize_response.return_value = "ML internships require Python and PyTorch [1]."
-            mock_get_synth.return_value = mock_synth
+        mock_synth = MagicMock()
+        mock_synth.is_configured = True
+        mock_synth.call_with_tools.return_value = {
+            "function_calls": [{"name": "search_jobs", "args": {}}],
+            "raw_text": None,
+        }
+        mock_synth.synthesize_response.return_value = "ML internships require Python and PyTorch [1]."
+        mock_get_synth.return_value = mock_synth
 
-            req = UnifiedQueryRequest(query="What do ML internships look for?")
-            res = route_and_execute_query(req)
+        req = UnifiedQueryRequest(query="What do ML internships look for?")
+        res = route_and_execute_query(req)
 
-            assert res.intent == QueryIntent.SEMANTIC_RETRIEVAL
-            assert "Python and PyTorch [1]" in res.summary
-            assert len(res.citations) == 1
+        assert res.intent == QueryIntent.SEMANTIC_RETRIEVAL
+        assert res.mode == "online"
+        assert "Python and PyTorch [1]" in res.summary
+        assert len(res.citations) == 1
 
 
 def test_api_search_endpoint_mocked():
@@ -373,7 +401,16 @@ def test_api_query_cv_route_returns_full_report_payload():
         common_missing_skills=[("Kubernetes", 1)],
     )
     req = UnifiedQueryRequest(query="Here is my resume: Python, FastAPI, Docker, 4 years experience")
-    with patch("careerpilot.api.get_cv_matcher") as mock_get_matcher:
+    mock_synth = MagicMock()
+    mock_synth.is_configured = True
+    mock_synth.call_with_tools.return_value = {
+        "function_calls": [{"name": "match_cv", "args": {}}],
+        "raw_text": None,
+    }
+    with (
+        patch("careerpilot.api.get_gemini_synthesizer", return_value=mock_synth),
+        patch("careerpilot.api.get_cv_matcher") as mock_get_matcher,
+    ):
         mock_matcher = MagicMock()
         mock_matcher.match_cv.return_value = mock_report
         mock_get_matcher.return_value = mock_matcher
@@ -428,6 +465,9 @@ def test_health_check_exposes_qdrant_counts_and_fallback(monkeypatch):
     assert live_health["status"] == "healthy"
     assert live_health["indexed_jobs"] == 6804
     assert live_health["indexed_chunks"] == 35963
+    assert live_health["mode"] in ("online", "offline")
+    assert isinstance(live_health["llm_configured"], bool)
+    assert live_health["offline_mode"] == (live_health["mode"] == "offline")
 
     # Simulate unreachable Qdrant
     monkeypatch.setattr(api_mod, "_health_counts_cache", None)
@@ -441,7 +481,7 @@ def test_health_check_exposes_qdrant_counts_and_fallback(monkeypatch):
 
 
 def test_api_query_cv_route_forwards_filters():
-    """Verify /api/v1/query forwards location, remote_allowed, and experience_level to CVMatcher."""
+    """Verify /api/v1/query forwards explicit location, remote_allowed, and experience_level to CVMatcher."""
     req = UnifiedQueryRequest(
         query="here is my resume: Python engineer with FastAPI and Docker",
         location="San Francisco",
@@ -449,13 +489,23 @@ def test_api_query_cv_route_forwards_filters():
         experience_level="Mid-Senior level",
         top_k=7,
     )
-    with patch("careerpilot.api.get_cv_matcher") as mock_get_matcher:
+    mock_synth = MagicMock()
+    mock_synth.is_configured = True
+    mock_synth.call_with_tools.return_value = {
+        "function_calls": [{"name": "match_cv", "args": {}}],
+        "raw_text": None,
+    }
+    with (
+        patch("careerpilot.api.get_gemini_synthesizer", return_value=mock_synth),
+        patch("careerpilot.api.get_cv_matcher") as mock_get_matcher,
+    ):
         mock_matcher = MagicMock()
         mock_matcher.match_cv.return_value = MagicMock(top_matches=[])
         mock_get_matcher.return_value = mock_matcher
 
         res = route_and_execute_query(req)
         assert res.intent == QueryIntent.CV_MATCHING
+        assert res.filters_applied is True
         mock_matcher.match_cv.assert_called_once_with(
             cv_source=req.query,
             top_k=7,
@@ -484,18 +534,29 @@ def test_cv_match_request_defaults_and_reranker_wiring():
 
 
 def test_api_query_compound_analytics_and_qualitative_comparison():
-    """Verify /api/v1/query wires QueryPlan for compound analytics and qualitative comparisons."""
-    # Compound analytics query executes all extracted filters via Pandas
-    req = UnifiedQueryRequest(query="How many remote Python jobs in Austin?")
-    res = route_and_execute_query(req)
-    assert res.intent == QueryIntent.COUNTING_ANALYTICS
-    assert res.target_engine == "PandasAnalyticsEngine"
-    assert res.data["filters"]["skills"] == ["Python"]
-    assert res.data["filters"]["remote_allowed"] is True
-    assert res.data["filters"]["location"] == "Austin"
-    assert res.data["plan"]["analytics_op"] == "count"
-    assert "Austin" in res.summary
-    assert "Python" in res.summary
+    """Verify /api/v1/query dispatches tool calls for compound analytics and qualitative comparisons."""
+    mock_synth = MagicMock()
+    mock_synth.is_configured = True
+    mock_synth.call_with_tools.return_value = {
+        "function_calls": [
+            {
+                "name": "count_jobs",
+                "args": {"skills": ["Python"], "remote_allowed": True, "location": "Austin"},
+            }
+        ],
+        "raw_text": None,
+    }
+    with patch("careerpilot.api.get_gemini_synthesizer", return_value=mock_synth):
+        req = UnifiedQueryRequest(query="How many remote Python jobs in Austin?")
+        res = route_and_execute_query(req)
+        assert res.intent == QueryIntent.COUNTING_ANALYTICS
+        assert res.target_engine == "PandasAnalyticsEngine"
+        assert res.data["filters"]["skills"] == ["Python"]
+        assert res.data["filters"]["remote_allowed"] is True
+        assert res.data["filters"]["location"] == "Austin"
+        assert res.data["plan"]["analytics_op"] == "count"
+        assert "Austin" in res.summary
+        assert "Python" in res.summary
 
     # Qualitative comparison routes to HybridRAGRetriever instead of Pandas
     mock_retrieval = RetrievalResponse(
@@ -522,10 +583,14 @@ def test_api_query_compound_analytics_and_qualitative_comparison():
         mock_retriever.retrieve.return_value = mock_retrieval
         mock_get_retriever.return_value = mock_retriever
 
-        mock_synth = MagicMock()
-        mock_synth.is_configured = False
-        mock_synth.synthesize_response.return_value = "**Takeaway:** ML engineers focus on production pipelines [1]."
-        mock_get_synth.return_value = mock_synth
+        mock_synth2 = MagicMock()
+        mock_synth2.is_configured = True
+        mock_synth2.call_with_tools.return_value = {
+            "function_calls": [{"name": "search_jobs", "args": {}}],
+            "raw_text": None,
+        }
+        mock_synth2.synthesize_response.return_value = "**Takeaway:** ML engineers focus on production pipelines [1]."
+        mock_get_synth.return_value = mock_synth2
 
         cmp_req = UnifiedQueryRequest(query="Compare responsibilities of ML engineer vs data scientist")
         cmp_res = route_and_execute_query(cmp_req)
@@ -534,10 +599,71 @@ def test_api_query_compound_analytics_and_qualitative_comparison():
         assert "production pipelines" in cmp_res.summary
 
 
+def test_api_offline_skips_inferred_filters_but_keeps_explicit_filters(monkeypatch):
+    """Offline /api/v1/query must skip inferred filters while preserving explicit user filters."""
+    monkeypatch.setenv("CAREERPILOT_OFFLINE", "1")
+    mock_citation = SourceCitation(
+        chunk_id="c1",
+        job_id="j1",
+        title="Backend Engineer",
+        company_name="Acme",
+        location="Austin, TX",
+        job_posting_url="https://www.linkedin.com/jobs/view/j1",
+        content="Build scalable Python APIs.",
+    )
+    retrieval_res = RetrievalResponse(
+        query="How many remote senior Python jobs in Seattle?",
+        total_candidates=1,
+        citations=[mock_citation],
+        grounded_context="[1] Backend Engineer: Build scalable Python APIs.",
+    )
+    with (
+        patch("careerpilot.api.get_retriever") as mock_get_retriever,
+        patch("careerpilot.api.get_gemini_synthesizer") as mock_get_synth,
+    ):
+        mock_retriever = MagicMock()
+        mock_retriever.retrieve.return_value = retrieval_res
+        mock_get_retriever.return_value = mock_retriever
+
+        mock_synth = MagicMock()
+        mock_synth.is_configured = True
+        mock_synth.extract_offline_summary.return_value = "Offline plain summary [1]."
+        mock_get_synth.return_value = mock_synth
+
+        # 1. No explicit filters -> zero filters passed (inferred location/remote/exp skipped)
+        res_unfiltered = route_and_execute_query(
+            UnifiedQueryRequest(query="How many remote senior Python jobs in Seattle?")
+        )
+        assert res_unfiltered.mode == "offline"
+        assert res_unfiltered.offline_reason == "offline_env"
+        assert res_unfiltered.filters_applied is False
+        assert res_unfiltered.tool_calls == []
+        passed_filters = mock_retriever.retrieve.call_args.kwargs["filters"]
+        assert passed_filters.location is None
+        assert passed_filters.remote_allowed is None
+        assert passed_filters.experience_level is None
+        mock_synth.call_with_tools.assert_not_called()
+        mock_synth.synthesize_response.assert_not_called()
+
+        # 2. Explicit user filters -> preserved even in offline mode
+        res_explicit = route_and_execute_query(
+            UnifiedQueryRequest(
+                query="How many remote senior Python jobs in Seattle?",
+                location="Austin",
+                remote_allowed=True,
+                experience_level="junior",
+            )
+        )
+        assert res_explicit.mode == "offline"
+        assert res_explicit.filters_applied is True
+        explicit_filters = mock_retriever.retrieve.call_args.kwargs["filters"]
+        assert explicit_filters.location == "Austin"
+        assert explicit_filters.remote_allowed is True
+        assert explicit_filters.experience_level == "Entry level"
+
+
 def test_api_semantic_retrieval_normalizes_experience_and_relaxes_inferred_filters():
     """Verify Qdrant experience_level normalization and automatic relaxation of inferred filters."""
-    import json
-
     mock_citation = SourceCitation(
         chunk_id="c1",
         job_id="j1",
@@ -560,18 +686,6 @@ def test_api_semantic_retrieval_normalizes_experience_and_relaxes_inferred_filte
         grounded_context="[1] Backend Engineer: Build scalable Python APIs.",
     )
 
-    llm_plan_json = json.dumps(
-        {
-            "intent": "SEMANTIC_RETRIEVAL",
-            "analytics_op": None,
-            "roles": ["backend engineer"],
-            "skills": [],
-            "location": "Silicon Valley",
-            "remote_allowed": None,
-            "experience_level": "senior",
-        }
-    )
-
     with (
         patch("careerpilot.api.get_retriever") as mock_get_retriever,
         patch("careerpilot.api.get_gemini_synthesizer") as mock_get_synth,
@@ -583,7 +697,15 @@ def test_api_semantic_retrieval_normalizes_experience_and_relaxes_inferred_filte
 
         mock_synth = MagicMock()
         mock_synth.is_configured = True
-        mock_synth.generate_json.return_value = llm_plan_json
+        mock_synth.call_with_tools.return_value = {
+            "function_calls": [
+                {
+                    "name": "search_jobs",
+                    "args": {"location": "Silicon Valley", "experience_level": "senior"},
+                }
+            ],
+            "raw_text": None,
+        }
         mock_synth.synthesize_response.return_value = "**Takeaway:** Backend engineers build APIs [1]."
         mock_get_synth.return_value = mock_synth
 
@@ -591,6 +713,7 @@ def test_api_semantic_retrieval_normalizes_experience_and_relaxes_inferred_filte
         res = route_and_execute_query(req)
 
         assert res.intent == QueryIntent.SEMANTIC_RETRIEVAL
+        assert res.mode == "online"
         assert mock_retriever.retrieve.call_count == 2
         first_filters = mock_retriever.retrieve.call_args_list[0].kwargs["filters"]
         assert first_filters.experience_level == "Mid-Senior level"
@@ -600,21 +723,121 @@ def test_api_semantic_retrieval_normalizes_experience_and_relaxes_inferred_filte
         assert second_filters.experience_level is None
         assert len(res.citations) == 1
 
-        # Unrecognized experience_level from LLM planner is ignored rather than sent to Qdrant
+        # Unrecognized experience_level from LLM tool call fails validation -> offline unfiltered fallback
         mock_retriever.retrieve.reset_mock()
         mock_retriever.retrieve.side_effect = [relaxed_res]
-        mock_synth.generate_json.return_value = json.dumps(
-            {
-                "intent": "SEMANTIC_RETRIEVAL",
-                "analytics_op": None,
-                "roles": ["backend engineer"],
-                "skills": [],
-                "location": None,
-                "remote_allowed": None,
-                "experience_level": "ninja-level",
-            }
-        )
+        mock_synth.call_with_tools.return_value = {
+            "function_calls": [
+                {"name": "search_jobs", "args": {"experience_level": "ninja-level"}}
+            ],
+            "raw_text": None,
+        }
+        mock_synth.extract_offline_summary.return_value = "Offline fallback [1]."
         res2 = route_and_execute_query(UnifiedQueryRequest(query="What do ninja backend engineers do?"))
         assert res2.intent == QueryIntent.SEMANTIC_RETRIEVAL
+        assert res2.mode == "offline"
+        assert res2.offline_reason == "invalid_tool_call"
         passed_filters = mock_retriever.retrieve.call_args_list[0].kwargs["filters"]
         assert passed_filters.experience_level is None
+
+
+def test_api_mixed_analytics_and_search_runs_both():
+    """Mixed analytics + search tool calls must run Pandas AND HybridRAGRetriever and return citations."""
+    mock_citation = SourceCitation(
+        chunk_id="c1",
+        job_id="j1",
+        title="Remote Python Engineer",
+        company_name="Acme",
+        location="Remote",
+        job_posting_url="https://www.linkedin.com/jobs/view/j1",
+        content="Builds FastAPI services and data pipelines in Python.",
+    )
+    mock_retrieval = RetrievalResponse(
+        query="How many remote Python jobs are there and what do they ask for?",
+        total_candidates=1,
+        citations=[mock_citation],
+        grounded_context="[1] Remote Python Engineer: Builds FastAPI services in Python.",
+    )
+    mock_synth = MagicMock()
+    mock_synth.is_configured = True
+    mock_synth.call_with_tools.return_value = {
+        "function_calls": [
+            {"name": "count_jobs", "args": {"skills": ["Python"], "remote_allowed": True}},
+            {"name": "search_jobs", "args": {"remote_allowed": True}},
+        ],
+        "raw_text": None,
+    }
+    mock_synth.synthesize_response.return_value = (
+        "**Takeaway:** Remote Python roles focus on FastAPI services [1]."
+    )
+
+    with (
+        patch("careerpilot.api.get_gemini_synthesizer", return_value=mock_synth),
+        patch("careerpilot.api.get_retriever") as mock_get_retriever,
+    ):
+        mock_retriever = MagicMock()
+        mock_retriever.retrieve.return_value = mock_retrieval
+        mock_get_retriever.return_value = mock_retriever
+
+        res = route_and_execute_query(
+            UnifiedQueryRequest(query="How many remote Python jobs are there and what do they ask for?")
+        )
+
+    assert res.intent == QueryIntent.COUNTING_ANALYTICS
+    assert res.target_engine == "PandasAnalyticsEngine + HybridRAGRetriever"
+    assert res.data["mixed_tools"] is True
+    assert res.data["count"] > 0
+    assert len(res.citations) == 1
+    assert [tc["name"] for tc in res.tool_calls] == ["count_jobs", "search_jobs"]
+    assert "Python" in res.summary
+    assert "FastAPI services [1]" in res.summary
+    passed_filters = mock_retriever.retrieve.call_args.kwargs["filters"]
+    assert passed_filters.remote_allowed is True
+
+
+def test_api_match_cv_without_attachment_handles_empty_prompt():
+    """Bare match_cv prompt with no attachment or skills asks user to provide resume input."""
+    empty_report = CVMatchReport(
+        candidate_profile=CandidateProfile(
+            summary="Match my skills against remote AI roles...",
+            technical_skills=[],
+            tools_and_frameworks=[],
+        ),
+        total_jobs_evaluated=1,
+        top_matches=[
+            SkillGapAnalysis(
+                job_id="1",
+                title="AI Engineer",
+                company_name="Acme",
+                location="Remote",
+                job_posting_url="https://www.linkedin.com/jobs/view/1",
+                match_score=0.5,
+                fit_percentage=0.0,
+                matched_skills=[],
+                missing_skills=["Python"],
+                required_skills=["Python"],
+            )
+        ],
+    )
+    mock_synth = MagicMock()
+    mock_synth.is_configured = True
+    mock_synth.call_with_tools.return_value = {
+        "function_calls": [{"name": "match_cv", "args": {"remote_allowed": True}}],
+        "raw_text": None,
+    }
+    with (
+        patch("careerpilot.api.get_gemini_synthesizer", return_value=mock_synth),
+        patch("careerpilot.api.get_cv_matcher") as mock_get_matcher,
+    ):
+        mock_matcher = MagicMock()
+        mock_matcher.match_cv.return_value = empty_report
+        mock_get_matcher.return_value = mock_matcher
+
+        res = route_and_execute_query(
+            UnifiedQueryRequest(query="Match my skills against remote AI roles")
+        )
+
+    assert res.intent == QueryIntent.CV_MATCHING
+    assert res.data["requires_cv_input"] is True
+    assert res.data["matches"] == []
+    assert "paste your resume" in res.summary.lower()

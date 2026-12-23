@@ -38,9 +38,17 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message }) => 
   }
 
   const getIntentLabel = () => {
+    if (message.mode === 'offline') {
+      return 'Offline search';
+    }
     if (!message.intent) return null;
+    if (message.analyticsData?.mixed_tools) {
+      return 'Market statistics + role retrieval';
+    }
     if (message.intent === 'counting_analytics') {
-      return 'Market statistics';
+      return message.analyticsData?.type === 'multi_tool_analytics'
+        ? 'Multi-tool market statistics'
+        : 'Market statistics';
     }
     if (message.intent === 'cv_matching') {
       return 'Resume analysis';
@@ -50,13 +58,29 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message }) => 
 
   const intentLabel = getIntentLabel();
   const hasCitations = message.citations && message.citations.length > 0;
+  const toolCalls = message.toolCalls ?? [];
+  const multiToolResults: Array<{
+    tool: string;
+    args?: Record<string, any>;
+    result?: { summary?: string; filters?: Record<string, any> };
+  }> =
+    message.analyticsData?.type === 'multi_tool_analytics' &&
+    Array.isArray(message.analyticsData?.tool_results)
+      ? message.analyticsData.tool_results
+      : [];
+  const mixedSearchSummary: string | null =
+    message.analyticsData?.mixed_tools && typeof message.analyticsData?.search_summary === 'string'
+      ? message.analyticsData.search_summary
+      : null;
+
+  const formatToolLabel = (name: string) => name.replace(/_/g, ' ');
 
   return (
     <div className="group/msg border-b border-[var(--border-hairline)] py-6 transition-colors">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Top quiet header */}
-        <div className="mb-3.5 flex items-center justify-between text-xs text-[var(--text-muted)]">
-          <div className="flex items-center gap-2.5">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-editorial text-base font-medium tracking-tight text-[var(--text-primary)]">
               CareerPilot
             </span>
@@ -65,6 +89,18 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message }) => 
                 <span className="text-[var(--border-strong)]">·</span>
                 <span>{intentLabel}</span>
               </>
+            )}
+            {toolCalls.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1" aria-label="Tools used">
+                {toolCalls.map((tc, idx) => (
+                  <span
+                    key={`${tc.name}-${idx}`}
+                    className="rounded border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[10px] leading-none text-[var(--text-muted)]"
+                  >
+                    {tc.name}
+                  </span>
+                ))}
+              </div>
             )}
           </div>
 
@@ -108,13 +144,66 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message }) => 
         )}
 
         {/* Main Content Layout: Single reading column + Cited jobs below */}
-        <div className={message.cvReport ? 'w-full' : 'max-w-3xl'}>
-          <MarkdownRenderer
-            content={message.content}
-            highlightedCitation={highlightedCitation}
-            onSelectCitation={(idx) => setHighlightedCitation(idx)}
-            onHoverCitation={(idx) => setHighlightedCitation(idx)}
-          />
+        <div className={message.cvReport || multiToolResults.length > 0 ? 'w-full' : 'max-w-3xl'}>
+          {multiToolResults.length > 0 ? (
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                {multiToolResults.map((entry, idx) => {
+                  const activeFilters = Object.entries(entry.result?.filters ?? {}).filter(
+                    ([, v]) => v !== null && v !== undefined && (!Array.isArray(v) || v.length > 0),
+                  );
+                  return (
+                    <section
+                      key={`${entry.tool}-${idx}`}
+                      className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
+                    >
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2">
+                        <h3 className="text-xs font-semibold capitalize tracking-tight text-[var(--text-primary)]">
+                          {formatToolLabel(entry.tool)}
+                        </h3>
+                        {activeFilters.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {activeFilters.map(([k, v]) => (
+                              <span
+                                key={k}
+                                className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]"
+                              >
+                                {k}={Array.isArray(v) ? v.join(', ') : String(v)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <MarkdownRenderer
+                        content={entry.result?.summary || 'No result summary returned.'}
+                        highlightedCitation={highlightedCitation}
+                        onSelectCitation={(i) => setHighlightedCitation(i)}
+                        onHoverCitation={(i) => setHighlightedCitation(i)}
+                      />
+                    </section>
+                  );
+                })}
+              </div>
+
+              {mixedSearchSummary && (
+                <div className="max-w-3xl border-t border-[var(--border-hairline)] pt-4">
+                  <MarkdownRenderer
+                    content={mixedSearchSummary}
+                    highlightedCitation={highlightedCitation}
+                    onSelectCitation={(idx) => setHighlightedCitation(idx)}
+                    onHoverCitation={(idx) => setHighlightedCitation(idx)}
+                  />
+                </div>
+              )}
+            </div>
+          ) : (
+            <MarkdownRenderer
+              content={message.content}
+              highlightedCitation={highlightedCitation}
+              onSelectCitation={(idx) => setHighlightedCitation(idx)}
+              onHoverCitation={(idx) => setHighlightedCitation(idx)}
+            />
+          )}
 
           {message.cvReport && (
             <div className="mt-6 w-full">

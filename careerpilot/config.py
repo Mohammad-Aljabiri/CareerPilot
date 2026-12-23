@@ -83,6 +83,12 @@ class Settings(BaseModel):
     gemini_model: str = Field(
         default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
     )
+    offline_mode: bool | None = Field(
+        default_factory=lambda: _parse_optional_bool_env("CAREERPILOT_OFFLINE", "OFFLINE_MODE")
+    )
+    llm_tool_timeout_s: float = Field(
+        default_factory=lambda: float(os.getenv("LLM_TOOL_TIMEOUT_S", "10.0"))
+    )
 
     # Qdrant & Embedding Settings
     embedding_model_name: str = Field(
@@ -159,3 +165,17 @@ class Settings(BaseModel):
 def get_settings() -> Settings:
     """Returns application configuration instance."""
     return Settings()
+
+
+def resolve_runtime_mode(
+    offline_override: bool | None = None,
+    llm_configured: bool = True,
+) -> tuple[str, str | None]:
+    """Return ('online', None) or ('offline', reason) consistently across backend services."""
+    if offline_override is True:
+        return "offline", "offline_env"
+    if offline_override is None and get_settings().offline_mode is True:
+        return "offline", "offline_env"
+    if not llm_configured:
+        return "offline", "missing_api_key"
+    return "online", None

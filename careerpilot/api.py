@@ -7,7 +7,7 @@ import logging
 import threading
 import time
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import httpx
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from qdrant_client import QdrantClient
 from qdrant_client.http.exceptions import ApiException, ResponseHandlingException
 
-from careerpilot.config import get_settings
+from careerpilot.config import get_settings, resolve_runtime_mode
 from careerpilot.cv_matcher import CVMatcher, CVMatchReport
 from careerpilot.cv_parser import CVParser
 from careerpilot.gemini_synthesizer import GeminiSynthesizer
@@ -28,6 +28,7 @@ from careerpilot.retriever import (
     SourceCitation,
 )
 from careerpilot.router import (
+    ANALYTICS_TOOL_NAMES,
     QueryIntent,
     TriModalRouter,
     normalize_qdrant_experience_level,
@@ -203,6 +204,22 @@ class HealthResponse(BaseModel):
         description="Number of indexed chunks in Qdrant (None if Qdrant is unreachable)",
         json_schema_extra={"example": 35963},
     )
+    mode: Literal["online", "offline"] = Field(
+        default="online",
+        description="Current runtime mode: online (LLM tool calling) or offline (hybrid search + reranker)",
+    )
+    llm_configured: bool = Field(
+        default=False,
+        description="Whether a Gemini API key is configured",
+    )
+    offline_mode: bool = Field(
+        default=False,
+        description="Whether runtime is operating in offline mode",
+    )
+    offline_reason: str | None = Field(
+        default=None,
+        description="Reason for offline mode when active (offline_env, missing_api_key)",
+    )
 
 
 class SampleRequest(BaseModel):
@@ -276,6 +293,10 @@ class UnifiedQueryResponse(BaseModel):
     summary: str
     citations: list[SourceCitation] = Field(default_factory=list)
     data: dict[str, Any] = Field(default_factory=dict)
+    mode: Literal["online", "offline"] = "online"
+    offline_reason: str | None = None
+    filters_applied: bool = False
+    tool_calls: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class CVMatchRequest(BaseModel):
@@ -293,14 +314,20 @@ class CVMatchRequest(BaseModel):
 
 @app.get("/health", response_model=HealthResponse)
 def health_check() -> dict[str, Any]:
-    """Basic health-check endpoint confirming service availability and index counts."""
+    """Basic health-check endpoint confirming service availability, index counts, and runtime mode."""
     indexed_jobs, indexed_chunks = _get_index_counts()
+    llm_configured = get_gemini_synthesizer().is_configured
+    mode, offline_reason = resolve_runtime_mode(llm_configured=llm_configured)
     return {
         "status": "healthy",
         "service": settings.project_name,
         "version": settings.version,
         "indexed_jobs": indexed_jobs,
         "indexed_chunks": indexed_chunks,
+        "mode": mode,
+        "llm_configured": llm_configured,
+        "offline_mode": mode == "offline",
+        "offline_reason": offline_reason,
     }
 
 
@@ -349,7 +376,7 @@ def search_jobs(payload: SearchRequest) -> RetrievalResponse:
 
 @app.post("/api/v1/query", response_model=UnifiedQueryResponse)
 def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryResponse:
-    """Tri-modal query execution: routes between Pandas Engine, CV Matcher, and Hybrid RAG."""
+    """Tri-modal query execution: routes via LLM tool calling, or runs unfiltered offline retrieval."""
     router = get_router()
     synthesizer = get_gemini_synthesizer()
     decision = router.route(
@@ -357,6 +384,15 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
         has_file_attachment=payload.has_file_attachment,
         file_name=payload.file_name,
         synthesizer=synthesizer,
+    )
+
+    is_offline = decision.mode == "offline"
+    raw_tool_calls = [tc.model_dump() for tc in decision.tool_calls]
+
+    explicit_exp = (
+        normalize_qdrant_experience_level(payload.experience_level) or payload.experience_level
+        if payload.experience_level is not None
+        else None
     )
 
     effective_plan = decision.plan
@@ -377,47 +413,178 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
             }
         )
 
-    # 1. Quantitative / Statistical intent -> Pandas Engine
+    # 1. Quantitative / Statistical intent -> Pandas Analytics Tools (+ optional mixed search_jobs)
     if decision.intent == QueryIntent.COUNTING_ANALYTICS:
         engine = get_pandas_engine()
-        result = engine.execute_analytics_query(
-            effective_plan if effective_plan is not None else payload.query
-        )
+        merged_calls = []
+        for tc in decision.tool_calls:
+            merged_args = dict(tc.args)
+            if payload.location is not None:
+                merged_args["location"] = payload.location
+            if payload.remote_allowed is not None:
+                merged_args["remote_allowed"] = payload.remote_allowed
+            if payload.experience_level is not None:
+                merged_args["experience_level"] = explicit_exp
+            merged_calls.append(tc.model_copy(update={"args": merged_args}))
+
+        analytics_calls = [tc for tc in merged_calls if tc.name in ANALYTICS_TOOL_NAMES]
+        search_calls = [tc for tc in merged_calls if tc.name == "search_jobs"]
+
+        if analytics_calls:
+            result = engine.execute_tool_calls(analytics_calls)
+            raw_tool_calls = [tc.model_dump() for tc in merged_calls]
+        elif effective_plan is not None:
+            result = engine.execute_analytics_query(effective_plan)
+        else:
+            raise HTTPException(
+                status_code=500,
+                detail="Analytics route produced neither tool calls nor a query plan.",
+            )
+
         if effective_plan is not None:
             result = {**result, "plan": effective_plan.model_dump()}
+
+        summary = result.get("summary", "Statistical calculation completed.")
+        citations: list[SourceCitation] = []
+        filters_applied = bool(result.get("filters"))
+
+        if search_calls:
+            search_args = search_calls[0].args
+            s_inferred_loc = search_args.get("location")
+            s_inferred_rem = search_args.get("remote_allowed")
+            s_inferred_exp = normalize_qdrant_experience_level(search_args.get("experience_level"))
+            s_loc = payload.location if payload.location is not None else s_inferred_loc
+            s_rem = payload.remote_allowed if payload.remote_allowed is not None else s_inferred_rem
+            s_exp = explicit_exp if payload.experience_level is not None else s_inferred_exp
+
+            retriever = get_retriever()
+            search_filters = RetrievalFilter(
+                location=s_loc,
+                remote_allowed=s_rem,
+                experience_level=s_exp,
+            )
+            retrieval_res = retriever.retrieve(
+                query=payload.query,
+                top_k=payload.top_k,
+                filters=search_filters,
+            )
+            s_used_inferred = (
+                (payload.location is None and s_inferred_loc is not None)
+                or (payload.remote_allowed is None and s_inferred_rem is not None)
+                or (payload.experience_level is None and s_inferred_exp is not None)
+            )
+            s_filters_applied = any(v is not None for v in (s_loc, s_rem, s_exp))
+            if not retrieval_res.citations and s_used_inferred:
+                explicit_only_filters = RetrievalFilter(
+                    location=payload.location,
+                    remote_allowed=payload.remote_allowed,
+                    experience_level=explicit_exp,
+                )
+                retrieval_res = retriever.retrieve(
+                    query=payload.query,
+                    top_k=payload.top_k,
+                    filters=explicit_only_filters,
+                )
+                s_filters_applied = any(
+                    v is not None for v in (payload.location, payload.remote_allowed, explicit_exp)
+                )
+
+            citations = retrieval_res.citations
+            filters_applied = filters_applied or s_filters_applied
+            search_summary = (
+                synthesizer.synthesize_response(
+                    query=payload.query,
+                    grounded_context=retrieval_res.grounded_context,
+                    citations=citations,
+                )
+                if citations
+                else "No matching job postings found for the qualitative part of the query."
+            )
+            result = {
+                **result,
+                "mixed_tools": True,
+                "search_summary": search_summary,
+                "grounded_context": retrieval_res.grounded_context,
+                "tool_calls": raw_tool_calls,
+            }
+            summary = f"{summary}\n\n---\n\n{search_summary}"
+
         return UnifiedQueryResponse(
             query=payload.query,
             intent=decision.intent,
             confidence=decision.confidence,
             reasoning=decision.reasoning,
             target_engine=decision.target_engine,
-            summary=result.get("summary", "Statistical calculation completed."),
-            citations=[],
+            summary=summary,
+            citations=citations,
             data=result,
+            mode=decision.mode,
+            offline_reason=decision.offline_reason,
+            filters_applied=filters_applied,
+            tool_calls=raw_tool_calls,
         )
 
     # 2. CV matching intent -> CV Matcher Pipeline
     if decision.intent == QueryIntent.CV_MATCHING:
         matcher = get_cv_matcher()
+        resolved_loc = (
+            payload.location
+            if payload.location is not None
+            else (None if is_offline else (effective_plan.location if effective_plan else None))
+        )
+        resolved_rem = (
+            payload.remote_allowed
+            if payload.remote_allowed is not None
+            else (None if is_offline else (effective_plan.remote_allowed if effective_plan else None))
+        )
+        resolved_exp = (
+            explicit_exp
+            if payload.experience_level is not None
+            else (None if is_offline else (effective_plan.experience_level if effective_plan else None))
+        )
         report = matcher.match_cv(
             cv_source=payload.query,
             top_k=payload.top_k,
-            location=(
-                payload.location
-                if payload.location is not None
-                else (effective_plan.location if effective_plan else None)
-            ),
-            remote_allowed=(
-                payload.remote_allowed
-                if payload.remote_allowed is not None
-                else (effective_plan.remote_allowed if effective_plan else None)
-            ),
-            experience_level=(
-                payload.experience_level
-                if payload.experience_level is not None
-                else (effective_plan.experience_level if effective_plan else None)
-            ),
+            location=resolved_loc,
+            remote_allowed=resolved_rem,
+            experience_level=resolved_exp,
         )
+
+        # Bare request without attachment or resume content (e.g., "Match my skills to remote AI jobs")
+        profile_has_skills = False
+        if isinstance(report, BaseModel) and hasattr(report, "candidate_profile"):
+            prof = report.candidate_profile
+            profile_has_skills = bool(
+                (getattr(prof, "technical_skills", None) or [])
+                or (getattr(prof, "tools_and_frameworks", None) or [])
+            )
+            if (
+                not payload.has_file_attachment
+                and not payload.file_name
+                and not profile_has_skills
+                and len(payload.query.split()) < 15
+            ):
+                return UnifiedQueryResponse(
+                    query=payload.query,
+                    intent=decision.intent,
+                    confidence=decision.confidence,
+                    reasoning=decision.reasoning,
+                    target_engine=decision.target_engine,
+                    summary=(
+                        "To match jobs against your background, please paste your resume text "
+                        "(including your skills and experience) or upload a PDF, TXT, or MD file "
+                        "in the **Resume Gap Analysis** tab."
+                    ),
+                    citations=[],
+                    data={"requires_cv_input": True, "matches": []},
+                    mode=decision.mode,
+                    offline_reason=decision.offline_reason,
+                    filters_applied=any(
+                        v is not None for v in (resolved_loc, resolved_rem, resolved_exp)
+                    ),
+                    tool_calls=raw_tool_calls,
+                )
+
         analyses = report.top_matches
         summary = (
             f"Evaluated CV against tech postings: identified {len(analyses)} matching roles."
@@ -438,23 +605,26 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
             summary=summary,
             citations=[],
             data=cv_data,
+            mode=decision.mode,
+            offline_reason=decision.offline_reason,
+            filters_applied=any(v is not None for v in (resolved_loc, resolved_rem, resolved_exp)),
+            tool_calls=raw_tool_calls,
         )
 
-    # 3. Qualitative / Semantic intent -> Hybrid Retrieval + Cross-Encoder Reranker + Gemini Synthesis
+    # 3. Qualitative / Semantic intent (and Offline Mode) -> Hybrid Retrieval + Cross-Encoder Reranker
     retriever = get_retriever()
-    inferred_location = effective_plan.location if effective_plan else None
-    inferred_remote = effective_plan.remote_allowed if effective_plan else None
+    inferred_location = None if is_offline else (effective_plan.location if effective_plan else None)
+    inferred_remote = None if is_offline else (effective_plan.remote_allowed if effective_plan else None)
     inferred_exp = (
-        normalize_qdrant_experience_level(effective_plan.experience_level)
-        if effective_plan
-        else None
+        None
+        if is_offline
+        else (
+            normalize_qdrant_experience_level(effective_plan.experience_level)
+            if effective_plan
+            else None
+        )
     )
 
-    explicit_exp = (
-        normalize_qdrant_experience_level(payload.experience_level) or payload.experience_level
-        if payload.experience_level is not None
-        else None
-    )
     resolved_location = payload.location if payload.location is not None else inferred_location
     resolved_remote = (
         payload.remote_allowed if payload.remote_allowed is not None else inferred_remote
@@ -472,13 +642,14 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
         filters=filters,
     )
 
-    used_inferred_filter = (
+    used_inferred_filter = (not is_offline) and (
         (payload.location is None and inferred_location is not None)
         or (payload.remote_allowed is None and inferred_remote is not None)
         or (payload.experience_level is None and inferred_exp is not None)
     )
+    filters_applied = any(v is not None for v in (resolved_location, resolved_remote, resolved_exp))
     if not retrieval_res.citations and used_inferred_filter:
-        # Relax inferred QueryPlan filters when casual phrasing yields zero Qdrant matches
+        # Relax inferred tool-call filters when casual phrasing yields zero Qdrant matches
         explicit_only_filters = RetrievalFilter(
             location=payload.location,
             remote_allowed=payload.remote_allowed,
@@ -489,9 +660,39 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
             top_k=payload.top_k,
             filters=explicit_only_filters,
         )
+        filters_applied = any(
+            v is not None for v in (payload.location, payload.remote_allowed, explicit_exp)
+        )
 
     if not retrieval_res.citations:
         summary = "No matching job postings found for the query."
+    elif is_offline:
+        offline_notice = {
+            "offline_env": (
+                "⚠️ **Offline Mode Enabled**\n"
+                "Running plain hybrid search + reranker (inferred filters, analytics tools, and AI synthesis disabled; "
+                "explicit user filters are still applied)."
+            ),
+            "llm_unavailable": (
+                "⚠️ **Gemini Temporarily Unavailable**\n"
+                "Falling back to plain hybrid search + reranker (inferred filters and AI synthesis skipped; "
+                "explicit user filters are still applied)."
+            ),
+            "invalid_tool_call": (
+                "⚠️ **Tool Routing Fallback**\n"
+                "Showing plain hybrid search + reranker results (inferred filters and AI synthesis skipped; "
+                "explicit user filters are still applied)."
+            ),
+            "llm_disabled": (
+                "⚠️ **LLM Routing Disabled**\n"
+                "Showing plain hybrid search + reranker results (explicit user filters are still applied)."
+            ),
+        }.get(decision.offline_reason or "")
+        summary = synthesizer.extract_offline_summary(
+            query=payload.query,
+            citations=retrieval_res.citations,
+            warning_message=offline_notice,
+        )
     else:
         summary = synthesizer.synthesize_response(
             query=payload.query,
@@ -512,6 +713,10 @@ def route_and_execute_query(payload: UnifiedQueryRequest) -> UnifiedQueryRespons
         summary=summary,
         citations=retrieval_res.citations,
         data=sem_data,
+        mode=decision.mode,
+        offline_reason=decision.offline_reason,
+        filters_applied=filters_applied,
+        tool_calls=raw_tool_calls,
     )
 
 

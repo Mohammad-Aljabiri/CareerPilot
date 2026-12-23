@@ -9,14 +9,12 @@ from __future__ import annotations
 
 import logging
 import re
-from collections import Counter
 from contextlib import nullcontext
 from typing import Any
 
 import httpx
 
 from careerpilot.config import get_settings
-from careerpilot.cv_matcher import extract_skills
 from careerpilot.retriever import SourceCitation
 
 logger = logging.getLogger(__name__)
@@ -136,42 +134,31 @@ class GeminiSynthesizer:
         citations: list[SourceCitation],
         warning_message: str | None = None,
     ) -> str:
-        """Extract key skills, qualifications, and structured summary without external LLM."""
+        """Format retrieved postings into a plain snippet summary without LLM or regex extraction."""
         if not citations:
             return "No matching job postings found in the knowledge base."
 
-        # Aggregate skills across retrieved citations
-        all_skills: list[str] = []
-        for cite in citations:
-            text = f"{cite.title} {cite.section_title} {cite.content}"
-            all_skills.extend(extract_skills(text))
-
-        skill_counts = Counter(all_skills)
-        top_skills = [skill for skill, _ in skill_counts.most_common(12)]
-        top_skills_str = (
-            ", ".join(top_skills)
-            if top_skills
-            else "General software engineering and analytical skills"
-        )
-
         notice = warning_message or (
             "⚠️ **Gemini API Key Not Configured**\n"
-            "To enable natural language AI synthesis, please add `GEMINI_API_KEY=your_key` "
-            "to your `.env` file or environment variables."
+            "Running in offline mode (hybrid search + reranker; inferred filters and AI synthesis disabled). "
+            "Add `GEMINI_API_KEY=your_key` to your `.env` file to enable online tool calling and synthesis."
         )
 
         lines: list[str] = []
         if notice:
             lines.extend([notice, ""])
 
-        lines.append(f"**Takeaway:** Analyzed {len(citations)} top postings for *\"{query}\"*; core employer demand prioritizes **{top_skills_str}**.")
+        lines.append(
+            f"**Takeaway:** Retrieved {len(citations)} matching postings for *\"{query}\"* "
+            "via offline hybrid search and reranking."
+        )
         lines.append("")
 
-        for idx, cite in enumerate(citations[:4], start=1):
-            sec = cite.section_title or cite.section_type.capitalize()
+        for idx, cite in enumerate(citations[:5], start=1):
+            sec = cite.section_title or (cite.section_type.capitalize() if cite.section_type else "General")
             snippet = cite.content.strip().replace("\n", " ")
-            if len(snippet) > 130:
-                snippet = snippet[:127] + "..."
+            if len(snippet) > 160:
+                snippet = snippet[:157] + "..."
             lines.append(f"• **{cite.title}** ({cite.company_name}) [{sec}]: {snippet} [{idx}]")
 
         return "\n".join(lines)
@@ -258,6 +245,67 @@ class GeminiSynthesizer:
             cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
             cleaned = re.sub(r"\s*```$", "", cleaned)
         return cleaned.strip()
+
+    @staticmethod
+    def _extract_function_calls(data: Any) -> list[dict[str, Any]]:
+        """Extract Gemini functionCall entries from the first candidate response."""
+        if not isinstance(data, dict):
+            return []
+        candidates = data.get("candidates", [])
+        if not candidates:
+            return []
+        parts = candidates[0].get("content", {}).get("parts", [])
+        calls: list[dict[str, Any]] = []
+        for part in parts:
+            if not isinstance(part, dict):
+                continue
+            fc = part.get("functionCall")
+            if isinstance(fc, dict) and isinstance(fc.get("name"), str) and fc["name"].strip():
+                raw_args = fc.get("args")
+                calls.append(
+                    {
+                        "name": fc["name"].strip(),
+                        "args": raw_args if isinstance(raw_args, dict) else {},
+                    }
+                )
+        return calls
+
+    def call_with_tools(
+        self,
+        prompt: str,
+        tool_declarations: list[dict[str, Any]],
+        temperature: float = 0.0,
+        timeout: float | None = None,
+        mode: str = "ANY",
+    ) -> dict[str, Any] | None:
+        """Call Gemini with native function declarations, returning None if unconfigured or on failure."""
+        if not self.is_configured:
+            return None
+
+        effective_timeout = timeout if timeout is not None else get_settings().llm_tool_timeout_s
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "tools": [{"functionDeclarations": tool_declarations}],
+            "toolConfig": {"functionCallingConfig": {"mode": mode}},
+            "generationConfig": {
+                "temperature": temperature,
+            },
+        }
+
+        try:
+            with self._client_context(timeout=effective_timeout) as client:
+                status_code, data = self._execute_gemini_call(client, payload)
+            if status_code == 200:
+                function_calls = self._extract_function_calls(data)
+                raw_text = self._extract_candidate_text(data)
+                return {
+                    "function_calls": function_calls,
+                    "raw_text": raw_text,
+                }
+            logger.warning("Gemini tool-calling request failed (status %d)", status_code)
+        except (httpx.HTTPError, ValueError, OSError, KeyError, IndexError, TypeError) as exc:
+            logger.warning("Failed calling Gemini with tools: %s", exc)
+        return None
 
     def generate_json(
         self,
