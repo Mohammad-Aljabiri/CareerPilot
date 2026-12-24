@@ -57,8 +57,9 @@ Evaluated via `eval/run.py` against the full Qdrant server (`35,963` chunks, `6,
 | Hybrid RRF (`1:1`) | 78.0% / 31.9% | 0.4957 | 0.4884 [0.448, 0.531] | 0.5766 | 35.9% | 0.0% | 109.5 / 120.9 |
 | **Hybrid + Reranker (3:1, Depth 15, FP32, len=192)** | **87.3% / 44.2%** | **0.6195** | **0.5799** [0.540, 0.623] | **0.6685** | 30.9% | **0.0%** | **753.5 / 767.0** |
 
+*Recall@20 for the reranked pipeline is limited by the rerank depth of 15.*
+
 - **Measured End-to-End Latency** (`cuda`, `torch.float32`, `max_length=192`, GTX 1660 SUPER, 3 warmups, 90 queries): p50 **753.52 ms** / p95 **767.01 ms** / mean **748.83 ms** (encoding **84.76 ms**, Qdrant search **18.58 ms**, GPU rerank **645.36 ms**).
-- **Live Pipeline Latency Delta vs. 1:1 Hybrid RRF Baseline**: `753.52 ms` vs. `110.22 ms` (`+643.30 ms` p50), `767.01 ms` vs. `124.21 ms` (`+642.80 ms` p95).
 
 ### 3. Phase 2 CV Matching Benchmark (25 Synthetic Profiles, Production Parity)
 
@@ -71,7 +72,7 @@ Evaluated end-to-end with `BGEReranker` (`cuda`, `torch.float32`, `reranker_max_
 | **Zero-Skill Leak Rate** | **0.0%** | `0/1` zero-skill top-5 matches > 0% fit |
 | **Forbidden Role Bias Rate** | **0.0%** | `0/18` non-AI CVs triggered AI-role bias |
 | **Seniority Mismatch@5** | **0.0%** | `0/25` senior top-5 roles for 5 entry-level CVs |
-| **Mean Match Latency** | **4,571.6 ms** | `p50=3,385.4 ms`, `p95=12,862.4 ms` |
+| **Mean Match Latency** | **4,571.6 ms** | `p50=3,385.4 ms`, `p95=12,862.4 ms`; includes Gemini skill extraction |
 
 <details>
 <summary>Track-by-track CV benchmark breakdown (9 tracks, 25 synthetic CVs)</summary>
@@ -94,9 +95,9 @@ Evaluated end-to-end with `BGEReranker` (`cuda`, `torch.float32`, `reranker_max_
 
 ## Engineering Trade-offs
 
-- **Weighted 3:1 Sparse:Dense RRF vs. 1:1 Baseline**: Shifting Qdrant RRF weights from `1:1` to `3:1` Sparse:Dense lifted live Job nDCG@10 from `0.5986` (prior `1:1 → Rerank` run) to `0.6049` and Depth-15 Chunk nDCG@10 from `0.5659` (`1:1 -> Rerank`) to `0.5799` (and unreranked Hybrid RRF Chunk nDCG@10 from `0.4884` to `0.5103`) because keyword-dense tech job postings reward exact lexical precision on frameworks, languages, and titles.
-- **Reranker `max_length=192` vs. `384` Ablation**: From a separate prior ablation run (not included in the latest `eval/results.md`), increasing cross-encoder `max_length` from `192` to `384` more than doubled retrieval p50 latency from `753.52 ms` to `1,610.76 ms` (and pre-LLM-extraction CV matching mean latency from `1,569.1 ms` to `2,720.3 ms`; the current LLM-extracted `max_length=192` CV mean latency is `4,571.6 ms`), while *lowering* Job nDCG@10 from `0.6049` to `0.5919` and CV Role Hit@5 from `100.0%` to `95.0%` because longer windows pull in trailing company/EEO boilerplate.
-- **Auto-FP16 Gated on CUDA Compute Capability >= 8.0**: `BGEReranker` (`careerpilot/reranker.py`) enables FP16 automatically only on Ampere+ GPUs (`SM >= 8.0`) and stays in `torch.float32` on older CUDA architectures or CPU, avoiding a measured **5.33x FP16 slowdown** on the GTX 1660 SUPER (Turing / SM 7.5) caused by the absence of FP16 Tensor Cores.
+- **Weighted 3:1 Sparse:Dense RRF**: Qdrant weights sparse results over dense ones, favoring exact matches on frameworks, languages, and job titles in keyword-dense tech postings.
+- **Reranker `max_length=192`**: The cross-encoder reads at most 192 tokens per query-chunk pair, which keeps p50 retrieval latency at `753.52 ms` on a GTX 1660 SUPER and truncates text beyond that limit, such as trailing company/EEO boilerplate.
+- **Auto-FP16 Gated on CUDA Compute Capability >= 8.0**: `BGEReranker` (`careerpilot/reranker.py`) enables FP16 only on Ampere+ GPUs and uses `torch.float32` on older CUDA architectures and CPU, where FP16 can be much slower.
 - **Gemini Tool Calling, Explicit-Only Offline Fallback & Filter Relaxation**: `TriModalRouter` (`careerpilot/router.py`) uses Gemini native function calling to dispatch single or multiple analytics tools (`PandasAnalyticsEngine`), `match_cv`, and `search_jobs` (including mixed analytics + search and match-any `locations`). When offline or if Gemini fails/returns invalid args, inferred filters are skipped and plain hybrid search + reranker runs with explicit user filters preserved; online, `careerpilot/api.py` relaxes inferred filters if overly strict phrasing yields zero Qdrant matches.
 
 ### Known Limitations
